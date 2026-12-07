@@ -1,0 +1,38 @@
+# Example NtrSystem Custom Resource applied by ntr-control-plane (or directly in local K8s dev).
+apiVersion: ntr.agencegro.com/v1alpha1
+kind: NtrSystem
+metadata:
+  name: starter
+  namespace: ntr-os
+spec:
+  systemId: acme.internal/ntr/starter
+  releaseVersion: "0.1.0"
+  desiredState: ENABLED
+  instanceRef: default
+  imageDigest: "registry.instance/acme.internal/ntr/starter:0.1.0"
+  # Copy approved hosts/ports from system.ntr.yaml network.egress (default-deny per ADR-02):
+  approvedEgress: []
+  manifestYaml: |
+    api_version: ntr.core/v1
+    system:
+      id: acme.internal/ntr/starter
+      display_name: Starter System
+      version: 0.1.0
+      min_core_version: 0.1.0
+    modules:
+      - name: items
+        proto_package: acme.ntr.starter.items.v1
+    infrastructure:
+      postgres:
+        enabled: true
+        migrations_dir: /migrations
+        outbox: true
+        upgrade_strategy: quiesce
+      valkey:
+        use_core_shared: true
+    workloads:
+      api:
+        kind: grpc_service
+        image: registry.instance/acme.internal/ntr/starter:0.1.0
+        port: 9090
+        resources: small

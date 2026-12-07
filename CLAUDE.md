@@ -18,6 +18,9 @@ This repository is an **NTR-OS System** built to plug dynamically into an NTR-OS
    - Use **Arc UI** (Free components for third-party/external Systems; Arc UI Pro for Agence Gro first-party Systems) and `@ntr-os/ui` / `@ntr-os/sdk`.
    - Always maintain `system.branding` and `ui/assets/icon.svg` (XSS-safe `<= 32 KB`, `viewBox` required, targeting `data-ntr-hover`, `data-ntr-active`, `data-ntr-notif-pending`, `data-ntr-notif-pulse`, `data-ntr-status`, and `--ntr-sys-accent`).
 7. **Mock Data Seeding:** Implement `ntr.dev.v1.SeedService` deterministically (`ntr.NewDeterministicRand`) for local dev parity; NTR-OS blocks it unconditionally outside `NTR_ENV=development`.
+8. **Kubernetes Hardening & Upgrade Safety (`ADR-24`):**
+   - Workloads run under `ntr-operator` with `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, and `automountServiceAccountToken: false`. Write temporary files only to `/tmp`.
+   - Default `upgrade_strategy: quiesce` automatically takes a KMS-encrypted pre-upgrade snapshot and rolls back losslessly on migration or probe failure. If opting into `upgrade_strategy: rolling`, all SQL migrations **must** be strictly additive (`DROP COLUMN`, `DROP TABLE`, `ALTER TYPE`, and `RENAME` are rejected by `ntr lint` and `ntr-operator`).
 
 ## Verification Loop
 Always run before pushing:
