@@ -1,0 +1,10 @@
+roles:
+  starter.admin:
+    description: Full read/write access to Starter System items.
+    permissions:
+      - starter.items.read
+      - starter.items.write
+  starter.viewer:
+    description: Read-only access to Starter System items.
+    permissions:
+      - starter.items.read

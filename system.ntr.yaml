@@ -1,0 +1,68 @@
+api_version: ntr.core/v1
+system:
+  id: acme.internal/ntr/starter
+  display_name: Starter System
+  version: 0.1.0
+  min_core_version: 0.1.0
+  description: Template NTR-OS System demonstrating manifests, custom animated SVG rail icons, Rego policies, and MCP tools.
+  branding:
+    short_name: STR
+    tagline: Custom NTR-OS System
+    accent_color: "#2563EB"
+    accent_color_dark: "#60A5FA"
+    icon:
+      custom_svg_path: /ui/assets/icon.svg
+      hover_animation: custom
+      animations:
+        on_hover: custom
+        on_active: none
+        on_notification_pending: custom
+        on_notification_receive: ping
+        on_warning: pulse
+        on_error: shake
+
+modules:
+  - name: items
+    proto_package: acme.ntr.starter.items.v1
+
+infrastructure:
+  postgres:
+    enabled: true
+    migrations_dir: /migrations
+    outbox: true
+    upgrade_strategy: quiesce
+  valkey:
+    use_core_shared: true
+    dedicated: false
+
+workloads:
+  api:
+    kind: grpc_service
+    image: registry.instance/acme.internal/ntr/starter:0.1.0
+    port: 9090
+    resources: small
+    replicas:
+      min: 1
+      max: 2
+
+events:
+  publishes:
+    - acme.ntr.starter.items.v1.ItemCreatedEvent
+
+security:
+  rego_dir: /policies
+  roles_file: /policies/roles.yaml
+
+ui:
+  bundle: /ui/dist
+  mount_path: /starter
+  nav_items:
+    - label: Items
+      path: /starter/items
+      icon: box
+      required_permission: starter.items.read
+
+seeding:
+  supported: true
+  service_rpc: ntr.dev.v1.SeedService/Seed
+  profiles: ["minimal", "realistic"]

@@ -1,0 +1,16 @@
+# Binaries & build artifacts
+bin/
+dist/
+ui/dist/
+ui/node_modules/
+*.test
+*.out
+
+# OS & Editors
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets & local env
+.env
+!.env.example
