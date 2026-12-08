@@ -32,6 +32,10 @@ This repository is an **NTR-OS System** built to plug dynamically into an NTR-OS
 10. **Singleton by Default, Opt-In Multi-Install & Dependency Binding (`ADR-39`):**
     - Systems are **singleton by default** (`multi_install: false`) — one GA installation per NTR-OS Instance (while temporary `PRIVATE` Canary previews are always permitted for safe production testing per `ADR-41`).
     - Set `multi_install: true` under `system:` in `system.ntr.yaml` **only** if your System is explicitly designed to run multiple isolated GA copies side by side. When another System depends on a multi-installed System with 2+ GA copies, Admins wire them explicitly via Install-Time **Dependency Binding** (`dependency_bindings`).
+11. **Command Palette (`Cmd+K`) Actions & Cross-System Typed URN Slots (`ADR-47`):**
+    - Declare executable quick-actions under `ui.actions` in `system.ntr.yaml` (`text`, `number`, `select`, `boolean`, `entity_urn`, `date` inputs). The Shell automatically hides unauthorized or gated actions and executes RPCs using binary Protobuf through `ntr-gateway` → `ntr-pdp` (zero security bypass).
+    - Declare typed UI slots under `ui.slots` (`entity_panel`, `entity_badge`, `overview_widget`, `topbar_pill`) with URN glob patterns (`ntr://<system>/<class>/*`) and export matching React components accepting `NtrSlotComponentProps`.
+    - Mount other Systems' contextual panels inside your entity detail pages using `<NtrEntitySlots urn={entity.urn} />` and `<NtrEntityBadges urn={entity.urn} />` from `@ntr-os/ui` (isolated per-slot ErrorBoundaries are enforced automatically by the Core Shell).
 
 ## Verification Loop
 Always run before pushing:

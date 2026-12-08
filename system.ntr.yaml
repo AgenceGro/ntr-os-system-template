@@ -61,6 +61,37 @@ ui:
       path: /starter/items
       icon: box
       required_permission: starter.items.read
+  slots:
+    - slot_id: starter-overview-kpi
+      placement: overview_widget
+      title: Starter inventory
+      export_name: StarterOverviewWidget
+      preferred_size: sm
+      required_permission: starter.items.read
+      priority: 10
+    - slot_id: starter-item-notes
+      placement: entity_panel
+      target_urn_pattern: ntr://acme.internal/ntr/starter/item/*
+      title: Item activity
+      export_name: ItemActivityPanel
+      required_permission: starter.items.read
+      priority: 10
+  actions:
+    - id: create_item
+      label: Create starter item
+      description: Quick-create a new item directly from the Core Shell Cmd+K palette
+      keywords: ["add", "new", "item"]
+      icon: plus
+      target_rpc: /acme.ntr.starter.items.v1.ItemService/CreateItem
+      required_permission: starter.items.write
+      success_redirect_template: /starter/items/{{id}}
+      inputs:
+        - name: title
+          label: Item title
+          kind: text
+          required: true
+          placeholder: Quarterly checklist
+          field_number: 1
 
 seeding:
   supported: true
