@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package acme.ntr.starter.items.v1;
+
+import "ntr/settings/v1/settings.proto";
+
+// StarterSettings is auto-discovered by NTR-OS Core Settings UI from your System's FileDescriptorSet.
+message StarterSettings {
+  option (.ntr.settings.v1.settings_schema) = {
+    display_name: "Starter System Settings"
+    description: "Instance-level configuration for Starter System"
+  };
+
+  string default_currency = 1 [(.ntr.settings.v1.setting) = {
+    display_name: "Default Currency"
+    description: "ISO-4217 currency code used for new items"
+    widget: SETTING_WIDGET_CURRENCY
+    required: true
+  }];
+
+  string external_webhook_secret = 2 [(.ntr.settings.v1.setting) = {
+    display_name: "Webhook Signing Secret"
+    description: "Write-only secret stored with KMS envelope encryption"
+    secret: true
+    widget: SETTING_WIDGET_SECRET
+  }];
+}
