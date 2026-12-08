@@ -21,6 +21,17 @@ This repository is an **NTR-OS System** built to plug dynamically into an NTR-OS
 8. **Kubernetes Hardening & Upgrade Safety (`ADR-24`):**
    - Workloads run under `ntr-operator` with `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, and `automountServiceAccountToken: false`. Write temporary files only to `/tmp`.
    - Default `upgrade_strategy: quiesce` automatically takes a KMS-encrypted pre-upgrade snapshot and rolls back losslessly on migration or probe failure. If opting into `upgrade_strategy: rolling`, all SQL migrations **must** be strictly additive (`DROP COLUMN`, `DROP TABLE`, `ALTER TYPE`, and `RENAME` are rejected by `ntr lint` and `ntr-operator`).
+9. **Strict Semantic Versioning & Automated BSR Contract Enforcement (`ADR-43`):**
+   - Both NTR-OS Core and Systems strictly follow `<major>.<minor>.<patch>` SemVer. While still pre-deployment in development, stay pinned at `0.0.1`.
+   - **Core Major Targeting (`min_core_version`):** `min_core_version` pins your System to that exact NTR-OS Core **Major** version (`^` caret semantics: `instance >= min` AND `major(instance) == major(min)`). A System targeting `2.3.0` runs on `2.3.x` / `2.4.x` and is automatically incompatible with `3.0.0` until you ship a release targeting `3.x.x`.
+   - **Hard BSR Auto-SemVer Guard on `ntr push`:** For releases past `0.0.1`, NTR-OS diffs your compiled `FileDescriptorSet` against your previous release automatically:
+     - **Breaking Protobuf change** (removed/renumbered field, changed type, deleted RPC) → **REJECTED unless `major` is bumped.**
+     - **Additive Protobuf change** (new RPC, message, field, or enum value) → **REJECTED unless `minor` (or `major`) is bumped.**
+     - **No contract change** (bug fixes, internal refactors, UI/Rego tweaks) → **`patch` bump allowed.**
+   - **System-to-System Pinning:** Declare required dependencies under `dependencies.hard` and optional dependencies under `dependencies.soft` with SemVer constraints (e.g., `^1.2.0`). NTR-OS blocks breaking upstream upgrades that violate active `hard` dependents.
+10. **Singleton by Default, Opt-In Multi-Install & Dependency Binding (`ADR-39`):**
+    - Systems are **singleton by default** (`multi_install: false`) — one GA installation per NTR-OS Instance (while temporary `PRIVATE` Canary previews are always permitted for safe production testing per `ADR-41`).
+    - Set `multi_install: true` under `system:` in `system.ntr.yaml` **only** if your System is explicitly designed to run multiple isolated GA copies side by side. When another System depends on a multi-installed System with 2+ GA copies, Admins wire them explicitly via Install-Time **Dependency Binding** (`dependency_bindings`).
 
 ## Verification Loop
 Always run before pushing:

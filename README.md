@@ -37,3 +37,13 @@ Official starter repository for building a dynamically loadable **NTR-OS System*
    make push
    ```
    Your release appears as **Registered** in NTR-OS Systems Manager, ready for an Instance Admin to approve declared egress hosts and click **Install**.
+
+## Versioning & Multi-Install Rules
+
+- **Strict SemVer (`<major>.<minor>.<patch>`):** Stay on `0.0.1` while pre-deployment in development. Once released, NTR-OS enforces contract bumps automatically on `ntr push`:
+  - **Breaking Protobuf change** → requires a **Major** bump (rejected otherwise).
+  - **Additive Protobuf change** (new RPC, message, field, or event) → requires at least a **Minor** bump.
+  - **Internal bug fixes / UI tweaks** (unchanged `.proto` contracts) → **Patch** bump allowed.
+- **Core Compatibility (`min_core_version`):** Targets a specific NTR-OS Core Major version (`^` semantics — e.g., `2.1.0` runs on `2.1.x`–`2.x.x` and is automatically blocked on `3.0.0`).
+- **System Dependencies:** Pin upstream Systems under `dependencies.hard` (required) or `dependencies.soft` (optional) using SemVer constraints (e.g., `^1.0.0`).
+- **Singleton by Default:** Systems run as a single GA installation per Instance unless you explicitly opt into `multi_install: true` under `system:` in `system.ntr.yaml` (temporary `PRIVATE` Preview/Canary installations are always supported).
