@@ -1,16 +1,3 @@
-# Binaries & build artifacts
-bin/
-dist/
-ui/dist/
+.ntr-dev/
 ui/node_modules/
-*.test
-*.out
-
-# OS & Editors
-.DS_Store
-.idea/
-.vscode/
-
-# Secrets & local env
-.env
-!.env.example
+ui/dist/
