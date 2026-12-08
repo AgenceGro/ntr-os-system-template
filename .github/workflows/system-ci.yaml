@@ -1,0 +1,105 @@
+name: System CI & Multi-Arch Release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - uses: bufbuild/buf-setup-action@v1
+
+      - name: Install OPA
+        run: |
+          curl -fsSL -o /usr/local/bin/opa https://openpolicyagent.org/downloads/v1.3.0/opa_linux_amd64_static
+          chmod +x /usr/local/bin/opa
+
+      - name: Lint Protobuf schemas
+        run: buf lint
+
+      - name: Run Go race tests
+        run: go test -race ./...
+
+      - name: Test OPA Rego policies
+        run: opa test -v policies/
+
+      - name: Build static ESM UI bundle
+        if: hashFiles('ui/package.json') != ''
+        run: |
+          cd ui
+          npm ci || npm install
+          npm run build
+
+  publish:
+    name: Publish Multi-Arch OCI Index & Register Release
+    needs: verify
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine target NTR-OS environment
+        id: target
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "instance_url=${{ vars.NTR_PROD_INSTANCE_URL }}" >> "$GITHUB_OUTPUT"
+            echo "registry_host=${{ vars.NTR_PROD_REGISTRY_HOST }}" >> "$GITHUB_OUTPUT"
+            echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "instance_url=${{ vars.NTR_STAGING_INSTANCE_URL }}" >> "$GITHUB_OUTPUT"
+            echo "registry_host=${{ vars.NTR_STAGING_REGISTRY_HOST }}" >> "$GITHUB_OUTPUT"
+            echo "tag=0.1.0-sha.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip publish if target instance is not configured yet
+        if: steps.target.outputs.registry_host == ''
+        run: echo "Configure NTR_STAGING_* / NTR_PROD_* repository variables to enable automatic ntr push."
+
+      - name: Set up Docker Buildx (amd64 + arm64)
+        if: steps.target.outputs.registry_host != ''
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to NTR-OS Private OCI Registry
+        if: steps.target.outputs.registry_host != ''
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ steps.target.outputs.registry_host }}
+          username: ntr-dev
+          password: ${{ secrets.NTR_DEV_API_KEY }}
+
+      - name: Build & push multi-arch System image (linux/amd64 + linux/arm64)
+        id: build_image
+        if: steps.target.outputs.registry_host != ''
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.target.outputs.registry_host }}/acme.internal/ntr/starter:${{ steps.target.outputs.tag }}
+
+      - name: Register immutable release in NTR-OS Control Plane
+        if: steps.target.outputs.registry_host != ''
+        env:
+          NTR_DEV_API_KEY: ${{ secrets.NTR_DEV_API_KEY }}
+        run: |
+          echo "Push bundle, BSR protos, and register release with ntr push --image-digest ${{ steps.build_image.outputs.digest }}"
+          # Once the ntr CLI binary is installed in your runner image:
+          # ntr push . \
+          #   --registry "https://${{ steps.target.outputs.registry_host }}" \
+          #   --control-plane "${{ steps.target.outputs.instance_url }}" \
+          #   --image-digest "${{ steps.build_image.outputs.digest }}"
