@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package ntr.settings.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// SettingWidget controls how the NTR-OS Core Settings UI renders a setting field.
+enum SettingWidget {
+  SETTING_WIDGET_UNSPECIFIED = 0;
+  SETTING_WIDGET_TEXT = 1;
+  SETTING_WIDGET_TEXTAREA = 2;
+  SETTING_WIDGET_NUMBER = 3;
+  SETTING_WIDGET_TOGGLE = 4;
+  SETTING_WIDGET_SELECT = 5;
+  SETTING_WIDGET_SECRET = 6;
+  SETTING_WIDGET_EMAIL = 7;
+  SETTING_WIDGET_URL = 8;
+  SETTING_WIDGET_TIMEZONE = 9;
+  SETTING_WIDGET_CURRENCY = 10;
+  SETTING_WIDGET_DURATION = 11;
+  SETTING_WIDGET_PRINCIPAL_REF = 12;
+  SETTING_WIDGET_ROLE_REF = 13;
+  SETTING_WIDGET_RESOURCE_REF = 14;
+}
+
+// SettingsSchemaOptions marks a Protobuf message as a System's declarative settings schema.
+message SettingsSchemaOptions {
+  string display_name = 1;
+  string description = 2;
+}
+
+// SettingFieldOptions attaches UI, encryption, and reference metadata to a setting field.
+message SettingFieldOptions {
+  string display_name = 1;
+  string description = 2;
+  // Write-only in UI, KMS envelope-encrypted at rest, never returned in cleartext.
+  bool secret = 3;
+  SettingWidget widget = 4;
+  // Target resource class URN prefix when widget is SETTING_WIDGET_RESOURCE_REF.
+  string resource_class_ref = 5;
+  bool required = 6;
+}
+
+extend google.protobuf.MessageOptions {
+  SettingsSchemaOptions settings_schema = 51201;
+}
+
+extend google.protobuf.FieldOptions {
+  SettingFieldOptions setting = 51201;
+}

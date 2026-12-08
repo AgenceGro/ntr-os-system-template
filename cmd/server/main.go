@@ -1,13 +1,18 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/acme/ntr-system-starter/internal/items"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -21,14 +26,44 @@ func main() {
 		log.Fatalf("refusing non-loopback bind address %q (NTR-OS systems must bind to 127.0.0.1)", addr)
 	}
 
-	svc := items.NewService()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var svc *items.Service
+	if dbURL := strings.TrimSpace(os.Getenv("DATABASE_URL")); dbURL != "" {
+		pool, err := pgxpool.New(ctx, dbURL)
+		if err != nil {
+			log.Fatalf("connect postgres: %v", err)
+		}
+		defer pool.Close()
+		pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		if err := pool.Ping(pingCtx); err != nil {
+			cancel()
+			log.Fatalf("ping postgres: %v", err)
+		}
+		cancel()
+		svc = items.NewServiceWithPool(pool)
+		log.Printf("starter system (%s): PostgreSQL + _ntr.outbox enabled", items.SystemID)
+	} else {
+		svc = items.NewService()
+		log.Printf("starter system (%s): DATABASE_URL unset, running in-memory mode", items.SystemID)
+	}
+
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           svc.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shutdownCtx)
+	}()
+
 	log.Printf("starter system (%s) listening strictly on %s behind ntr-pdp", items.SystemID, addr)
-	if err := srv.ListenAndServe(); err != nil {
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("server exited: %v", err)
 	}
 }

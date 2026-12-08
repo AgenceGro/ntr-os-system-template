@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package ntr.options.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// PrivacyClass classifies sensitive or personally identifiable fields for
+// automatic Audit Log redaction and anonymized diagnostic snapshots.
+enum PrivacyClass {
+  PRIVACY_CLASS_UNSPECIFIED = 0;
+  PRIVACY_CLASS_PUBLIC = 1;
+  PRIVACY_CLASS_SENSITIVE_REDACT = 2;
+  PRIVACY_CLASS_PII_EMAIL = 3;
+  PRIVACY_CLASS_PII_NAME = 4;
+  PRIVACY_CLASS_PII_PHONE = 5;
+  PRIVACY_CLASS_PII_ADDRESS = 6;
+}
+
+// ResourceClassOptions marks a Protobuf message as a first-class NTR-OS Resource Class.
+message ResourceClassOptions {
+  string name = 1;
+  string singular = 2;
+  bool searchable = 3;
+  bool supports_local_ancestors = 4;
+}
+
+// AuthMethodOptions declares perimeter PDP authorization metadata for an RPC.
+message AuthMethodOptions {
+  string required_permission = 1;
+  bool allow_anonymous = 2;
+  bool allow_external = 3;
+  bool mutating = 4;
+  string feature_gate = 5;
+}
+
+extend google.protobuf.MessageOptions {
+  ResourceClassOptions resource = 51001;
+}
+
+extend google.protobuf.FieldOptions {
+  bool resource_id = 51001;
+  PrivacyClass privacy = 51002;
+}
+
+extend google.protobuf.MethodOptions {
+  AuthMethodOptions auth = 51001;
+}
