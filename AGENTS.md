@@ -12,6 +12,23 @@ Call Core Standard Services over binary Connect-RPC (never re-implement them ins
 - **Global Search (`ntr.core.search.v1.SearchService`)**: publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` to appear in `Cmd+K` (automatically OPA permission-filtered).
 - **Audit (`ntr.core.audit.v1.AuditService`)**: automatic via `ntr-pdp` sidecar on every RPC.
 
+## Integrating with Business Core (`ntr.os/apps/business-core`) — HARD RULE
+**NEVER create your own `clients`, `companies`, `organizations`, `suppliers`, `contacts`, `people`, `contracts`, or `projects` tables inside a new System.**
+
+Instead, depend on `ntr.os/apps/business-core`:
+1. Declare the dependency in `system.ntr.yaml`:
+   ```yaml
+   dependencies:
+     hard:
+       - system: ntr.os/apps/business-core
+         version: "^0.1.0"
+         reason: Canonical Organizations, People, Client/Supplier accounts, Contracts, and Projects
+   ```
+2. Store only canonical UUIDv7 IDs (`organization_id`, `person_id`, `contract_id`, `project_id`) or URNs (`ntr://ntr.os/apps/business-core/organization/<id>`) in your PostgreSQL tables.
+3. Hydrate display names via `BatchGetOrganizations` / `BatchGetPeople` / `BatchGetProjects` (never N+1 queries) and subscribe to `ntr.business.v1.OrganizationMergedEvent` / `PersonMergedEvent` to re-key merged records.
+4. In your React UI, use Core's **`<NtrEntityPicker />`** from `@ntr-os/ui` (`systemIds={["ntr.os/apps/business-core"]}`, `entityTypes={["organization"]}`) and **`<NtrPrincipalSelector />`** for users — never ask end-users to paste raw UUIDs!
+5. Surface your System's data directly inside Business Core entity pages by declaring an `entity_panel` or `entity_badge` UI Slot targeting `ntr://ntr.os/apps/business-core/organization/*` (or `person/*`, `project/*`, `contract/*`).
+
 ## Closed Verification Loop
 ```bash
 ntr introspect .

@@ -36,6 +36,10 @@ This repository is an **NTR-OS System** built to plug dynamically into an NTR-OS
     - Declare executable quick-actions under `ui.actions` in `system.ntr.yaml` (`text`, `number`, `select`, `boolean`, `entity_urn`, `date` inputs). The Shell automatically hides unauthorized or gated actions and executes RPCs using binary Protobuf through `ntr-gateway` → `ntr-pdp` (zero security bypass).
     - Declare typed UI slots under `ui.slots` (`entity_panel`, `entity_badge`, `overview_widget`, `topbar_pill`) with URN glob patterns (`ntr://<system>/<class>/*`) and export matching React components accepting `NtrSlotComponentProps`.
     - Mount other Systems' contextual panels inside your entity detail pages using `<NtrEntitySlots urn={entity.urn} />` and `<NtrEntityBadges urn={entity.urn} />` from `@ntr-os/ui` (isolated per-slot ErrorBoundaries are enforced automatically by the Core Shell).
+12. **Canonical Business Entities (`ntr.os/apps/business-core`) — Do Not Duplicate:**
+    - Never invent local `clients`, `companies`, `suppliers`, `contacts`, `contracts`, or `projects` tables in a downstream System.
+    - Depend on `ntr.os/apps/business-core`, reference its canonical UUIDv7 IDs/URNs (`ntr://ntr.os/apps/business-core/{organization,person,contract,project}/<id>`), subscribe to `OrganizationMergedEvent` / `PersonMergedEvent` to handle duplicate merges, and use `<NtrEntityPicker />` + `<NtrPrincipalSelector />` from `@ntr-os/ui` in forms.
+    - Prefer attaching your System's domain UI onto Business Core detail pages via `entity_panel` / `entity_badge` slots (`target_urn_pattern: ntr://ntr.os/apps/business-core/organization/*`) rather than rebuilding client profile screens.
 
 ## Verification Loop
 Always run before pushing:
