@@ -26,7 +26,7 @@ Instead, depend on `ntr.os/apps/business-core`:
    ```
 2. Store only canonical UUIDv7 IDs (`organization_id`, `person_id`, `contract_id`, `project_id`) or URNs (`ntr://ntr.os/apps/business-core/organization/<id>`) in your PostgreSQL tables.
 3. Hydrate display names via `BatchGetOrganizations` / `BatchGetPeople` / `BatchGetProjects` (never N+1 queries) and subscribe to `ntr.business.v1.OrganizationMergedEvent` / `PersonMergedEvent` to re-key merged records.
-4. In your React UI, use Core's **`<NtrEntityPicker />`** from `@ntr-os/ui` (`systemIds={["ntr.os/apps/business-core"]}`, `entityTypes={["organization"]}`) and **`<NtrPrincipalSelector />`** for users — never ask end-users to paste raw UUIDs!
+4. In your React UI, use Core's **`<NtrEntityPicker />`** from `@ntr-os/ui` (`systemIds={["ntr.os/apps/business-core"]}`, `entityTypes={["organization"]}`), **`<NtrPrincipalSelector />`** for users, and **`<NtrDataGrid />`** (Arc Pro server-virtualized editable grid with `dataSource.getRows` + `dataSource.updateRows` + `onRowOpen`) for any collection that can grow past a few hundred rows — never load unbounded lists into a raw HTML `<table>`!
 5. Surface your System's data directly inside Business Core entity pages by declaring an `entity_panel` or `entity_badge` UI Slot targeting `ntr://ntr.os/apps/business-core/organization/*` (or `person/*`, `project/*`, `contract/*`).
 
 ## Closed Verification Loop
