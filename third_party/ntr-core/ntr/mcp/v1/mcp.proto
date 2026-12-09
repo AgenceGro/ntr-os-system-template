@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package ntr.mcp.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// ToolOptions configures opt-in exposure of a gRPC RPC through the NTR-OS MCP Gateway.
+// RPCs are never exposed to MCP unless enabled is explicitly set to true.
+message ToolOptions {
+  // Opt-in toggle for exposing this RPC as an MCP tool.
+  bool enabled = 1;
+  // Unique MCP tool name (e.g., "crm_mark_deal_won").
+  string name = 2;
+  // Human- and LLM-readable description of what the tool does.
+  string description = 3;
+  // Hints to MCP clients that this tool does not mutate state.
+  bool read_only = 4;
+  // Hints to MCP clients (e.g., Claude) to prompt user confirmation before execution.
+  bool destructive = 5;
+}
+
+extend google.protobuf.MethodOptions {
+  ToolOptions tool = 51101;
+}

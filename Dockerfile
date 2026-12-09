@@ -1,13 +1,28 @@
-# Multi-stage minimal static Go binary for NTR-OS System workloads
-FROM golang:1.26-alpine AS builder
+# syntax=docker/dockerfile:1
+
+# Stage 1: Build System micro-frontend ESM bundle (embedded into Go binary)
+FROM node:22-alpine AS ui-builder
+WORKDIR /ui
+RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
+COPY ui/package.json ui/pnpm-workspace.yaml ui/pnpm-lock.yaml* ./
+RUN pnpm install --frozen-lockfile || pnpm install
+COPY ui/ ./
+RUN pnpm build
+
+# Stage 2: Build minimal static Go binary with embedded UI bundle
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS go-builder
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
+COPY --from=ui-builder /ui/dist ./ui/dist
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
+# Stage 3: Minimal distroless runtime
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=builder /out/server /server
+COPY --from=go-builder /out/server /server
 USER nonroot:nonroot
 # NTR-OS Systems bind strictly to 127.0.0.1:9090 behind the unmodifiable ntr-pdp sidecar.
 ENV NTR_BIND_ADDR=127.0.0.1:9090

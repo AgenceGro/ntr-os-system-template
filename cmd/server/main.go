@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	starter "github.com/acme/ntr-system-starter"
 	"github.com/acme/ntr-system-starter/internal/items"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -49,9 +50,15 @@ func main() {
 		log.Printf("starter system (%s): DATABASE_URL unset, running in-memory mode", items.SystemID)
 	}
 
+	mux := http.NewServeMux()
+	if uiFS := starter.UIDistFS(); uiFS != nil {
+		mux.Handle("/_ntr/ui/", http.StripPrefix("/_ntr/ui/", http.FileServer(http.FS(uiFS))))
+	}
+	mux.Handle("/", svc.Handler())
+
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           svc.Handler(),
+		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
