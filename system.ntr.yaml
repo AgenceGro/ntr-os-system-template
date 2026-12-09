@@ -97,3 +97,8 @@ seeding:
   supported: true
   service_rpc: ntr.dev.v1.SeedService/Seed
   profiles: ["minimal", "realistic"]
+
+access_defaults:
+  suggested_audience: assigned_only
+  default_role: starter.viewer
+  rationale: Start with least-privilege assigned access until an administrator opens broader team access.

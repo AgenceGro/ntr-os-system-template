@@ -1,10 +1,13 @@
 roles:
+  starter.viewer:
+    display_name: Viewer
+    description: Read-only access to Starter System items.
+    default: true
+    permissions:
+      - starter.items.read
   starter.admin:
+    display_name: Admin
     description: Full read/write access to Starter System items.
     permissions:
       - starter.items.read
       - starter.items.write
-  starter.viewer:
-    description: Read-only access to Starter System items.
-    permissions:
-      - starter.items.read
