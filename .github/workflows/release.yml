@@ -1,0 +1,60 @@
+name: Release & Publish to NTR Hub
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch System OCI image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+
+      - name: Print pinned immutable image digest
+        run: |
+          echo "IMAGE_REF=ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}" >> "$GITHUB_ENV"
+          echo "Published immutable image: ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}"
+
+      - name: Submit signed release to NTR Hub (when Hub secrets are configured)
+        if: ${{ secrets.NTR_HUB_TOKEN != '' && secrets.NTR_PUBLISHER_KEY_PEM != '' && secrets.NTR_PUBLISHER_ID != '' }}
+        env:
+          NTR_HUB_URL: ${{ vars.NTR_HUB_URL || 'https://hub.ntr-os.com' }}
+          NTR_HUB_TOKEN: ${{ secrets.NTR_HUB_TOKEN }}
+          NTR_PUBLISHER_ID: ${{ secrets.NTR_PUBLISHER_ID }}
+          NTR_PUBLISHER_SLUG: ${{ vars.NTR_PUBLISHER_SLUG }}
+        run: |
+          printf '%s' "${{ secrets.NTR_PUBLISHER_KEY_PEM }}" > /tmp/publisher.key.pem
+          chmod 600 /tmp/publisher.key.pem
+          # Install ntr CLI (or cache it in your org runner)
+          ntr publish . \
+            --hub-url "$NTR_HUB_URL" \
+            --token "$NTR_HUB_TOKEN" \
+            --publisher-id "$NTR_PUBLISHER_ID" \
+            --publisher-slug "$NTR_PUBLISHER_SLUG" \
+            --key /tmp/publisher.key.pem \
+            --image-digest "$IMAGE_REF"
+          rm -f /tmp/publisher.key.pem

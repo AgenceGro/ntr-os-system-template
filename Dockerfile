@@ -20,9 +20,15 @@ COPY . .
 COPY --from=ui-builder /ui/dist ./ui/dist
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
-# Stage 3: Minimal distroless runtime
+# Stage 3: Minimal distroless runtime embedding /ntr/* metadata & proto layer
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=go-builder /out/server /server
+COPY system.ntr.yaml /ntr/system.yaml
+COPY policies/roles.yaml /ntr/roles.yaml
+COPY ui/assets/icon.svg /ntr/icon.svg
+COPY migrations/ /ntr/migrations/
+COPY policies/ /ntr/policies/
+COPY proto/ /ntr/proto/
 USER nonroot:nonroot
 # NTR-OS Systems bind strictly to 127.0.0.1:9090 behind the unmodifiable ntr-pdp sidecar.
 ENV NTR_BIND_ADDR=127.0.0.1:9090

@@ -40,6 +40,18 @@ This repository is an **NTR-OS System** built to plug dynamically into an NTR-OS
     - Never invent local `clients`, `companies`, `suppliers`, `contacts`, `contracts`, or `projects` tables in a downstream System.
     - Depend on `ntr.os/apps/business-core`, reference its canonical UUIDv7 IDs/URNs (`ntr://ntr.os/apps/business-core/{organization,person,contract,project}/<id>`), subscribe to `OrganizationMergedEvent` / `PersonMergedEvent` to handle duplicate merges, and use `<NtrEntityPicker />`, `<NtrPrincipalSelector />`, and `<NtrDataGrid />` (for server-virtualized editable tables over large datasets) from `@ntr-os/ui`.
     - Prefer attaching your System's domain UI onto Business Core detail pages via `entity_panel` / `entity_badge` slots (`target_urn_pattern: ntr://ntr.os/apps/business-core/organization/*`) rather than rebuilding client profile screens.
+13. **Managed Topbar, Dynamic Breadcrumbs & Full-Viewport Tables (`Phase 30`):**
+    - Use `useNtrTopbar({ breadcrumbs, items, canvas })` from `@ntr-os/sdk` so your System renders dynamic breadcrumbs, primary action buttons, toggles, segmented controls, and overflow menus natively in the Core Shell topbar.
+    - For dense table-first views, pass `canvas: "flush"` to `useNtrTopbar` and `fillHeight` to `<NtrDataGrid />` so the table fills 100% of the viewport height edge-to-edge.
+14. **Remote Instance Discovery & Live Developer Loop (`Phase 31`):**
+    - Authenticate with a Developer API Key (`ntr_dev_...`) minted in `/admin/iam`:
+      ```bash
+      ntr login https://<your-instance> --api-key ntr_dev_...
+      ntr introspect --remote              # lists Core + installed Systems, RPCs, events, UI slots & buf.yaml BSR deps
+      ntr introspect --remote --json       # structured JSON for AI coding agents
+      ```
+    - Add the discovered BSR modules (e.g. `<instance>/ntr/core` and `<instance>/ntr/business-core`) to `buf.yaml` under `deps:` and run `buf dep update && buf generate` (authenticates automatically via `~/.netrc`).
+    - Run `make dev-remote` (`ntr dev up --remote .`) alongside `make dev-backend` and `make dev-ui` to test your System live on `http://localhost:8080` against the remote instance's Core SDK and installed Business Core data.
 
 ## Verification Loop
 Always run before pushing:
