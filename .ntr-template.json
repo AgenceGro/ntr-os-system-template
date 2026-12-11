@@ -1,0 +1,40 @@
+{
+  "template_repo": "https://github.com/AgenceGro/ntr-os-system-template",
+  "branch": "main",
+  "last_synced_commit": "",
+  "last_synced_at": "",
+  "tier1_auto_update": [
+    "docs/*",
+    ".agents/skills/*",
+    ".cursor/rules/*",
+    "ui/src/ntr-env.d.ts",
+    "third_party/ntr-core/*",
+    "ntr",
+    "ntr.ps1",
+    "ntr.cmd",
+    "scripts/sync-template.sh"
+  ],
+  "tier2_smart_merge": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "Makefile",
+    "Dockerfile",
+    ".github/workflows/*",
+    "buf.yaml",
+    "buf.gen.yaml",
+    ".gitignore",
+    ".dockerignore"
+  ],
+  "tier3_never_overwrite": [
+    "system.ntr.yaml",
+    "proto/*",
+    "internal/*",
+    "cmd/*",
+    "migrations/*",
+    "policies/*",
+    "ui/src/index.tsx",
+    "README.md",
+    "go.mod",
+    "go.sum"
+  ]
+}

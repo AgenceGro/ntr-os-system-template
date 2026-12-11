@@ -1,0 +1,14 @@
+---
+description: NTR-OS System onboarding, architecture, SDK usage, template sync, and Arc UI rules (always applied)
+alwaysApply: true
+---
+
+# NTR-OS System Rules
+
+0. **First-Session Onboarding (Run Immediately):** When starting a new project, check `./ntr catalog list` (`.\ntr.ps1` on Windows — the repo includes zero-install wrappers that auto-download the verified CLI binary). If not logged in, immediately ask the developer for their NTR-OS instance URL and a read-only Developer API Key (`ntr_dev_...` from Administration → IAM and API keys), run `./ntr login`, and run `./ntr introspect --remote --json`. Follow `.agents/skills/ntr-onboarding/SKILL.md`.
+1. **Hosted Inside NTR-OS Only:** Never introduce Vercel, Railway, Netlify, Next.js, Express, Supabase, Firebase, or external auth/hosting. Systems compile into one distroless container (Go Connect-RPC backend on `127.0.0.1:9090` + static React ESM UI in `ui/dist/`).
+2. **Use `@ntr-os/ui` + Bundled NTR-OS Arc UI Skill:** Before building or modifying UI, read `.agents/skills/ntr-arc-ui/SKILL.md`. Prefer the 45+ pre-exposed Arc components in `@ntr-os/ui` first. For additional Arc components, use Arc's free skill (`https://uiarc.dev/r/skills/arc/SKILL.md`) or Arc MCP (`https://uiarc.dev/api/mcp`). Arc Pro is available at `https://uiarc.dev/?ref=tiger`.
+3. **Never Re-Invent Auth or Platform SDKs:** Never build users, logins, passwords, or JWTs. Use NTR-OS Core Services (`docs/SDKS_AND_CORE_SERVICES.md`): IAM/Guests, Storage, AI & Models, OAuth2 Connectors, Email, Notifications, Public Sharing, Realtime WebSockets/Presence, Search, Activity, Settings, and Scheduler.
+4. **Never Duplicate Chrome or Hardcode Themes:** Drive the NTR-OS Shell sidebar via `useNtrSidebar(...)` and topbar breadcrumbs/controls via `useNtrTopbar(...)` instead of rendering a second sidebar. Always use NTR-OS runtime CSS variables (`--background`, `--surface`, `--foreground`, `--border`, `--accent`, etc.) so Light/Dark mode and density match the host workspace.
+5. **Syncing from Template:** When asked to sync from the NTR-OS template, follow `.agents/skills/ntr-sync-template/SKILL.md` (`./scripts/sync-template.sh`).
+6. **Verification Loop:** Binary Connect-RPC (Protobuf) only, UUIDv7 IDs, OPA Rego v1 policies, Transactional Outbox, Business Core canonical entities (`ntr.os/apps/business-core`), and run `./ntr lint . && opa test -v policies/ && go test ./... && (cd ui && pnpm build)`.

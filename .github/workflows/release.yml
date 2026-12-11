@@ -42,15 +42,14 @@ jobs:
       - name: Submit signed release to NTR Hub (when Hub secrets are configured)
         if: ${{ secrets.NTR_HUB_TOKEN != '' && secrets.NTR_PUBLISHER_KEY_PEM != '' && secrets.NTR_PUBLISHER_ID != '' }}
         env:
-          NTR_HUB_URL: ${{ vars.NTR_HUB_URL || 'https://hub.ntr-os.com' }}
+          NTR_HUB_URL: ${{ vars.NTR_HUB_URL || 'https://hub.os.ntr.dev' }}
           NTR_HUB_TOKEN: ${{ secrets.NTR_HUB_TOKEN }}
           NTR_PUBLISHER_ID: ${{ secrets.NTR_PUBLISHER_ID }}
           NTR_PUBLISHER_SLUG: ${{ vars.NTR_PUBLISHER_SLUG }}
         run: |
           printf '%s' "${{ secrets.NTR_PUBLISHER_KEY_PEM }}" > /tmp/publisher.key.pem
           chmod 600 /tmp/publisher.key.pem
-          # Install ntr CLI (or cache it in your org runner)
-          ntr publish . \
+          ./ntr publish . \
             --hub-url "$NTR_HUB_URL" \
             --token "$NTR_HUB_TOKEN" \
             --publisher-id "$NTR_PUBLISHER_ID" \

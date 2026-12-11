@@ -1,0 +1,95 @@
+#!/usr/bin/env sh
+# Zero-install NTR-OS CLI wrapper (macOS & Linux).
+# Uses a globally installed `ntr` on PATH if present, or automatically downloads
+# the SHA-256-verified binary for your OS/arch from NTR Hub into .ntr-dev/bin/ntr.
+set -eu
+
+REPO_ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+LOCAL_BIN="${REPO_ROOT}/.ntr-dev/bin/ntr"
+BASE_URL="${NTR_CLI_BASE_URL:-https://hub.os.ntr.dev}"
+
+# Allow explicit refresh: ./ntr --upgrade-wrapper
+FORCE_DOWNLOAD=0
+if [ "${1:-}" = "--upgrade-wrapper" ]; then
+  FORCE_DOWNLOAD=1
+  shift
+fi
+
+# Prefer global `ntr` if installed and wrapper download wasn't explicitly forced.
+if [ "$FORCE_DOWNLOAD" -eq 0 ] && [ "${NTR_USE_LOCAL_WRAPPER:-0}" != "1" ]; then
+  if GLOBAL_NTR="$(command -v ntr 2>/dev/null || true)"; then
+    if [ -n "$GLOBAL_NTR" ] && [ "$GLOBAL_NTR" != "${REPO_ROOT}/ntr" ] && [ "$GLOBAL_NTR" != "./ntr" ]; then
+      exec "$GLOBAL_NTR" "$@"
+    fi
+  fi
+fi
+
+if [ "$FORCE_DOWNLOAD" -eq 1 ] || [ ! -x "$LOCAL_BIN" ]; then
+  OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+  ARCH="$(uname -m)"
+  case "$OS" in
+    darwin|linux) ;;
+    *) echo "Unsupported OS: $OS (use .\\ntr.ps1 on Windows)" >&2; exit 1 ;;
+  esac
+  case "$ARCH" in
+    x86_64|amd64) ARCH="amd64" ;;
+    arm64|aarch64) ARCH="arm64" ;;
+    *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
+  esac
+
+  TMPDIR="$(mktemp -d)"
+  trap 'rm -rf "$TMPDIR"' EXIT
+
+  MANIFEST="${TMPDIR}/manifest.json"
+  echo "[ntr-wrapper] Fetching NTR CLI release manifest from ${BASE_URL}/cli/manifest.json..." >&2
+  curl -fsSL "${BASE_URL}/cli/manifest.json" -o "$MANIFEST"
+
+  KEY="${OS}/${ARCH}"
+  parse_field() {
+    field="$1"
+    if command -v python3 >/dev/null 2>&1; then
+      python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); a=m.get("artifacts",{}).get(sys.argv[2]); print(a.get(sys.argv[3],"") if a else "")' "$MANIFEST" "$KEY" "$field"
+    elif command -v node >/dev/null 2>&1; then
+      node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); const a=(m.artifacts||{})[process.argv[2]]; console.log(a&&a[process.argv[3]]||"")' "$MANIFEST" "$KEY" "$field"
+    else
+      sed -n "/\"${KEY}\"/,/}/p" "$MANIFEST" | sed -n "s/.*\"${field}\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -n1
+    fi
+  }
+
+  REL_PATH="$(parse_field path)"
+  EXPECTED_SHA="$(parse_field sha256)"
+  if [ -z "$REL_PATH" ]; then
+    echo "[ntr-wrapper] No CLI binary published for ${KEY} in ${BASE_URL}/cli/manifest.json" >&2
+    exit 1
+  fi
+
+  BIN_TMP="${TMPDIR}/ntr"
+  echo "[ntr-wrapper] Downloading ${BASE_URL}/cli/bin/${REL_PATH}..." >&2
+  curl -fsSL "${BASE_URL}/cli/bin/${REL_PATH}" -o "$BIN_TMP"
+
+  if [ -n "$EXPECTED_SHA" ]; then
+    if command -v sha256sum >/dev/null 2>&1; then
+      ACTUAL_SHA="$(sha256sum "$BIN_TMP" | awk '{print $1}')"
+    elif command -v shasum >/dev/null 2>&1; then
+      ACTUAL_SHA="$(shasum -a 256 "$BIN_TMP" | awk '{print $1}')"
+    else
+      echo "[ntr-wrapper] Warning: neither sha256sum nor shasum found; skipping checksum verification" >&2
+      ACTUAL_SHA="$EXPECTED_SHA"
+    fi
+    if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+      echo "[ntr-wrapper] SHA-256 mismatch! expected=${EXPECTED_SHA} actual=${ACTUAL_SHA}" >&2
+      exit 1
+    fi
+  fi
+
+  mkdir -p "$(dirname -- "$LOCAL_BIN")"
+  chmod +x "$BIN_TMP"
+  mv "$BIN_TMP" "$LOCAL_BIN"
+  echo "[ntr-wrapper] Installed verified ntr CLI into .ntr-dev/bin/ntr" >&2
+fi
+
+if [ "$#" -eq 0 ] && [ "$FORCE_DOWNLOAD" -eq 1 ]; then
+  exec "$LOCAL_BIN" version
+fi
+
+exec "$LOCAL_BIN" "$@"

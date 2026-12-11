@@ -1,22 +1,112 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@connectrpc/connect";
-import { useNtrHost, useNtrSidebar, useNtrToast } from "@ntr-os/sdk";
+import {
+  useNtrHost,
+  useNtrSidebar,
+  useNtrSystemStyles,
+  useNtrToast,
+  useNtrTopbar,
+} from "@ntr-os/sdk";
+import {
+  NtrAlert,
+  NtrBadge,
+  NtrButton,
+  NtrEmptyState,
+  NtrInput,
+  NtrSkeleton,
+} from "@ntr-os/ui";
 import { ItemService, type Item } from "./gen/acme/ntr/starter/items/v1/items_pb.js";
 
 export interface SystemAppProps {
   path: string;
 }
 
+const STARTER_CSS = `
+.ntr-starter-root {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 920px;
+  padding: 24px 28px;
+  color: var(--foreground);
+  font-family: var(--font-body);
+}
+.ntr-starter-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ntr-starter-title {
+  margin: 0;
+  font-size: var(--text-lg, 1.375rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+.ntr-starter-subtitle {
+  margin: 4px 0 0;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--text-secondary);
+}
+.ntr-starter-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.ntr-starter-form-grow {
+  flex: 1;
+  min-width: 0;
+}
+.ntr-starter-surface {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface, 16px);
+  background: var(--surface);
+  overflow: hidden;
+}
+.ntr-starter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ntr-starter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-subtle, var(--border));
+}
+.ntr-starter-row:first-child {
+  border-top: none;
+}
+.ntr-starter-row-title {
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 500;
+  color: var(--foreground);
+}
+.ntr-starter-mono {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-muted);
+}
+`;
+
 /**
  * Default ESM micro-frontend entrypoint dynamically mounted by the NTR-OS Core Shell.
  *
- * Uses strict binary Protobuf Connect-RPC over the Shell's shared transport
- * (routed through ntr-gateway -> ntr-pdp -> your Go server) and wires the
- * Managed Main Menu via `useNtrSidebar()`.
+ * Demonstrates canonical NTR-OS patterns:
+ * - Binary Protobuf Connect-RPC over the Shell's shared transport (ntr-gateway -> ntr-pdp -> 127.0.0.1:9090)
+ * - Managed Main Menu sidebar via `useNtrSidebar()` (never render a duplicate app sidebar)
+ * - Managed Top Bar breadcrumbs & actions via `useNtrTopbar()`
+ * - Arc UI primitives pre-exposed by the Core Shell via `@ntr-os/ui`
+ * - Runtime Light/Dark theme inheritance via NTR-OS CSS custom properties
  */
 export default function SystemApp({ path }: SystemAppProps) {
   const host = useNtrHost();
   const toast = useNtrToast();
+  useNtrSystemStyles("acme-ntr-starter", STARTER_CSS);
+
   const client = useMemo(() => createClient(ItemService, host.transport), [host.transport]);
 
   const [items, setItems] = useState<Item[]>([]);
@@ -68,8 +158,25 @@ export default function SystemApp({ path }: SystemAppProps) {
     }),
     [items.length],
   );
-
   useNtrSidebar(sidebarConfig);
+
+  const topbarConfig = useMemo(
+    () => ({
+      breadcrumbs: [{ label: "All items" }],
+      items: [
+        {
+          id: "refresh",
+          kind: "button" as const,
+          label: "Refresh",
+          icon: "refresh",
+          disabled: loading,
+          onClick: () => void loadItems(),
+        },
+      ],
+    }),
+    [loading, loadItems],
+  );
+  useNtrTopbar(topbarConfig);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,127 +199,61 @@ export default function SystemApp({ path }: SystemAppProps) {
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 20,
-        maxWidth: 880,
-        padding: "24px 28px",
-        color: "var(--foreground, inherit)",
-      }}
-    >
-      <header style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em" }}>
-            Starter items
-          </h1>
-          <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary, #71717a)" }}>
-            Persisted in PostgreSQL with atomic Transactional Outbox events over binary Connect-RPC. Route:{" "}
-            <code style={{ fontSize: 13 }}>{path || "/"}</code>
+    <div className="ntr-starter-root">
+      <header className="ntr-starter-header">
+        <div>
+          <h1 className="ntr-starter-title">Starter items</h1>
+          <p className="ntr-starter-subtitle">
+            Persisted in PostgreSQL with atomic Transactional Outbox events over binary Connect-RPC.
+            {host.principal?.displayName ? ` Signed in as ${host.principal.displayName}.` : ""} Route:{" "}
+            <code className="ntr-starter-mono">{path || "/"}</code>
           </p>
         </div>
       </header>
 
-      <form onSubmit={(e) => void handleCreate(e)} style={{ display: "flex", gap: 10 }}>
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Add a new item title..."
-          aria-label="Item title"
-          style={{
-            flex: 1,
-            padding: "9px 12px",
-            borderRadius: 8,
-            border: "1px solid var(--border, rgba(128,128,128,0.28))",
-            background: "var(--surface, transparent)",
-            color: "var(--foreground, inherit)",
-            fontSize: 14,
-          }}
-        />
-        <button
-          type="submit"
-          disabled={submitting || !title.trim()}
-          style={{
-            padding: "9px 16px",
-            borderRadius: 8,
-            border: "1px solid transparent",
-            background: "var(--accent, #2563eb)",
-            color: "#ffffff",
-            fontSize: 14,
-            fontWeight: 500,
-            cursor: submitting || !title.trim() ? "default" : "pointer",
-            opacity: submitting || !title.trim() ? 0.6 : 1,
-          }}
-        >
+      <form className="ntr-starter-form" onSubmit={(e) => void handleCreate(e)}>
+        <div className="ntr-starter-form-grow">
+          <NtrInput
+            label="New item"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Add a new item title..."
+          />
+        </div>
+        <NtrButton type="submit" variant="primary" disabled={submitting || !title.trim()}>
           {submitting ? "Saving..." : "Create item"}
-        </button>
+        </NtrButton>
       </form>
 
       {error && (
-        <div
-          role="alert"
-          style={{
-            padding: "10px 14px",
-            borderRadius: 8,
-            border: "1px solid rgba(220,38,38,0.35)",
-            background: "rgba(220,38,38,0.08)",
-            fontSize: 13,
-          }}
-        >
+        <NtrAlert tone="danger" title="Request failed">
           {error}
-        </div>
+        </NtrAlert>
       )}
 
-      <section
-        style={{
-          border: "1px solid var(--border, rgba(128,128,128,0.22))",
-          borderRadius: 10,
-          background: "var(--surface, transparent)",
-          overflow: "hidden",
-        }}
-      >
+      <section className="ntr-starter-surface">
         {loading && items.length === 0 ? (
-          <div style={{ padding: 24, fontSize: 14, color: "var(--text-secondary, #71717a)" }}>
-            Loading items...
+          <div style={{ padding: 20 }}>
+            <NtrSkeleton lines={4} label="Loading starter items" />
           </div>
         ) : items.length === 0 ? (
-          <div style={{ padding: 28, fontSize: 14, color: "var(--text-secondary, #71717a)" }}>
-            No items yet. Create one above.
+          <div style={{ padding: 20 }}>
+            <NtrEmptyState
+              title="No items yet"
+              description="Create your first item above to test binary Connect-RPC persistence and Outbox events."
+            />
           </div>
         ) : (
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {items.map((item, idx) => (
-              <li
-                key={item.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  padding: "12px 16px",
-                  borderTop: idx === 0 ? "none" : "1px solid var(--border-subtle, rgba(128,128,128,0.16))",
-                }}
-              >
+          <ul className="ntr-starter-list">
+            {items.map((item) => (
+              <li key={item.id} className="ntr-starter-row">
                 <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                  <span style={{ fontSize: 14, fontWeight: 500 }}>{item.title}</span>
-                  <code style={{ fontSize: 12, color: "var(--text-secondary, #71717a)" }}>
-                    {item.id}
-                  </code>
+                  <span className="ntr-starter-row-title">{item.title}</span>
+                  <code className="ntr-starter-mono">{item.id}</code>
                 </div>
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 500,
-                    padding: "3px 8px",
-                    borderRadius: 999,
-                    border: "1px solid var(--border, rgba(128,128,128,0.24))",
-                    color: "var(--text-secondary, inherit)",
-                  }}
-                >
+                <NtrBadge size="sm" tone="neutral">
                   {item.status}
-                </span>
+                </NtrBadge>
               </li>
             ))}
           </ul>
@@ -221,23 +262,14 @@ export default function SystemApp({ path }: SystemAppProps) {
 
       {nextCursor && (
         <div>
-          <button
-            type="button"
+          <NtrButton
+            variant="secondary"
+            size="sm"
             onClick={() => void loadItems(nextCursor, true)}
             disabled={loading}
-            style={{
-              padding: "8px 14px",
-              borderRadius: 8,
-              border: "1px solid var(--border, rgba(128,128,128,0.25))",
-              background: "var(--surface, transparent)",
-              color: "var(--foreground, inherit)",
-              fontSize: 13,
-              fontWeight: 500,
-              cursor: "pointer",
-            }}
           >
             Load more
-          </button>
+          </NtrButton>
         </div>
       )}
     </div>

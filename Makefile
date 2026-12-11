@@ -1,4 +1,7 @@
-.PHONY: proto-gen proto-lint lint build test dev dev-remote dev-backend dev-ui sync-protos push
+.PHONY: proto-gen proto-lint lint build test dev dev-remote dev-backend dev-ui sync-protos sync-template push
+
+# Uses the repo's zero-install ./ntr wrapper (auto-downloads SHA-256-verified CLI if `ntr` isn't on PATH)
+NTR ?= ./ntr
 
 proto-gen:
 	buf generate
@@ -7,7 +10,7 @@ proto-lint:
 	buf lint
 
 lint: proto-lint
-	ntr lint .
+	$(NTR) lint .
 
 build:
 	go build ./...
@@ -18,11 +21,11 @@ test:
 
 # Boots the turnkey local NTR-OS Core stack (Postgres + db-init + NATS + Valkey + Core Shell + ntr-pdp + outbox relay)
 dev:
-	ntr dev up .
+	$(NTR) dev up .
 
 # Lightweight remote dev bridge: mounts your local System inside the live remote NTR-OS Shell & proxies Core + Business Core RPCs
 dev-remote:
-	ntr dev up --remote .
+	$(NTR) dev up --remote .
 
 # Runs your System Go backend natively on 127.0.0.1:9090 with DATABASE_URL & NTR_GATEWAY_URL auto-loaded
 dev-backend:
@@ -34,7 +37,11 @@ dev-ui:
 
 # Publishes this System's proto/ directory into the logged-in NTR-OS instance's private BSR
 sync-protos:
-	ntr catalog sync-protos .
+	$(NTR) catalog sync-protos .
+
+# Pulls upstream improvements from AgenceGro/ntr-os-system-template (Tier 1 auto-update + Tier 2 smart-merge diffs)
+sync-template:
+	./scripts/sync-template.sh
 
 push: lint test
-	ntr push .
+	$(NTR) push .
