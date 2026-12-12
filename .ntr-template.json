@@ -8,6 +8,7 @@
     ".agents/skills/*",
     ".cursor/rules/*",
     "ui/src/ntr-env.d.ts",
+    "pkg/ntrclient/*",
     "third_party/ntr-core/*",
     "ntr",
     "ntr.ps1",

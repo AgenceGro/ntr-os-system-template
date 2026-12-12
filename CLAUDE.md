@@ -17,17 +17,22 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
 
 ## Hard Architectural Rules
 
-1. **Protobuf & Binary Connect-RPC Only:** Define every API, Resource Class, Event, Settings schema, and MCP tool in `.proto` files under `proto/`. Zero JSON REST APIs, zero Swagger, zero server-side JavaScript (no Next.js).
+1. **Protobuf, Binary Connect-RPC Only & `pkg/ntrclient`:** Define every API, Resource Class, Event, Settings schema, and MCP tool in `.proto` files under `proto/`. Zero JSON REST APIs, zero Swagger, zero server-side JavaScript (no Next.js).
    - *Tip:* When your proto package contains `.ntr.` (e.g., `acme.ntr.starter.items.v1`), always prefix Core options with a leading dot (`.ntr.options.v1.auth`, `.ntr.mcp.v1.tool`, `.ntr.settings.v1.setting`).
+   - **Peer System RPC calls (`pkg/ntrclient`):** Always use the included `pkg/ntrclient` helper (`ntrclient.NewPeerClient(ctx, targetSystemID)`, `ntrclient.ConnectClient(...)`, `ntrclient.IdentityInterceptor()`, `ntrclient.ForwardIdentity(ctx, req)`) when calling Core or peer Systems from Go. It resolves `NTR_PDP_URL` / `NTR_GATEWAY_URL`, enforces binary Connect-RPC protobuf framing (`application/proto`), and forwards caller identity headers automatically.
 
-2. **Never Re-Invent Identity, Auth, or Platform Services:**
+2. **Never Re-Invent Identity, Auth, or Platform Services — Never Render Raw `principal:...` IDs:**
    - **Zero custom user tables, login forms, passwords, session cookies, or JWT verification.** NTR-OS IAM + `ntr-gateway` + `ntr-pdp` handles internal users, external guests (`NtrGuestInviteModal`), SSO, MFA, and API keys.
+   - **Always hydrate principals in UI:** Use `useNtrPrincipals(ids?)`, `<NtrPrincipalChip principalId={...} />`, and `<NtrAvatar principalId={...} />` (`@ntr-os/ui` / `@ntr-os/sdk`) so users see names and avatars — never raw `principal:<uuid>` identifiers.
    - Always use NTR-OS Core Services (`docs/SDKS_AND_CORE_SERVICES.md`) for Object Storage, AI & Model Routing, OAuth2 Connectors (`NtrConnectButton`), Email, Notifications, Public Sharing (`NtrShareDialog`), Realtime WebSockets/Presence, Activity/Comments, Scheduler, Search, Feature Gates, and Settings.
 
-3. **UI Cohesion, Chrome Ownership & Runtime Theming (`docs/UI_AND_ARC.md`):**
+3. **UI Cohesion, Managed Chrome v2 & Runtime Theming (`docs/UI_AND_ARC.md`):**
    - Compile React + TypeScript views as static ESM bundles (`ui/dist/`).
-   - **Use `@ntr-os/ui` (45+ Arc components pre-exposed by the Core Shell) and Arc UI** (Arc Pro: **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**). Follow the bundled skill in [`.agents/skills/ntr-arc-ui/SKILL.md`](.agents/skills/ntr-arc-ui/SKILL.md).
-   - **Do NOT render a second app sidebar** unless content-contextual; drive the Shell sidebar via `useNtrSidebar(...)` and the Shell top bar (breadcrumbs, action buttons, toggles, menus, presence) via `useNtrTopbar(...)`.
+   - **Use `@ntr-os/ui` (60+ zero-bundle-cost Arc components pre-exposed by the Core Shell) and Arc UI** (Arc Pro: **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**). Follow the bundled skill in [`.agents/skills/ntr-arc-ui/SKILL.md`](.agents/skills/ntr-arc-ui/SKILL.md).
+     - Includes `NtrSwitch`, `NtrPopover*`, `NtrCombobox`, `NtrDatePicker`, `NtrResizablePanels`, `NtrReorderableList`, lazy **`<NtrRichTextEditor />`** (**never bundle your own TipTap**), `<NtrEntityLink />`, anti-flicker `<NtrSkeleton delayMs={150} />`, `NtrTooltip`, `NtrKbd`, `NtrConfirmPopover`, `NtrCard`, `<NtrPrincipalChip />`, `<NtrAvatar />`, and `<NtrResourcePicker />` / `<NtrEntityPicker />` (backed by Core Search with instant empty-query recents).
+   - **Managed Chrome v2 — do NOT render a second app sidebar:** Drive the Shell sidebar via `useNtrSidebar(...)` and the Shell top bar (breadcrumbs, action buttons, toggles, `select` & `filter-menu` facets in topbar/subbar, menus, presence) via `useNtrTopbar(...)`.
+     - **Strict `NtrIconName` union:** Sidebar, topbar, inspector rail, and selection bar icons are type-checked against `NtrIconName` in `ui/src/ntr-env.d.ts` — type configs with `useMemo<NtrSidebarConfig>` / `useMemo<NtrTopbarConfig>`.
+     - Use **`useNtrInspectorRail(...)`** for a docked, resizable, persistent right inspector rail (auto-injects a topbar toggle button), **`useNtrShortcuts(...)`** for view shortcuts (auto-registered in the Shell `?` modal), and **`useNtrSelectionBar(...)`** for floating bulk-action bars.
    - **Inherit the NTR-OS runtime theme & skin:** always use NTR-OS / Arc CSS custom properties (`--background`, `--surface`, `--surface-muted`, `--foreground`, `--text-secondary`, `--text-muted`, `--border`, `--accent`, etc.) so Light/Dark mode and density work automatically with zero hardcoded hex backgrounds.
    - Keep `overflow: hidden` on rounded card surfaces containing tables so gray table headers clip cleanly inside `border-radius: 16px` (all `@ntr-os/ui` dropdowns/selects render in document portals).
    - Maintain `system.branding` and `ui/assets/icon.svg` (XSS-safe `<= 32 KB`, `viewBox` required, supporting `data-ntr-hover`, `data-ntr-active`, `data-ntr-notif-pending`, `data-ntr-notif-pulse`, `data-ntr-status`, and `--ntr-sys-accent`).
@@ -63,23 +68,28 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
     - Systems are singleton (`multi_install: false`) by default (while temporary `PRIVATE` Canary previews via `ntr preview` are always permitted per `ADR-41`).
 
 12. **Command Palette (`Cmd+K`) Actions & Cross-System Typed URN Slots (`ADR-47`):**
-    - Declare executable quick-actions under `ui.actions` and typed UI slots (`entity_panel`, `entity_badge`, `overview_widget`, `sidebar_panel`, `embed_block`, `admin_settings`) under `ui.slots`.
+    - Declare executable quick-actions under `ui.actions` and typed UI slots (`entity_panel`, `entity_badge`, `overview_widget`, `sidebar_panel`, `topbar_pill`, `embed_block`, `admin_settings`, **`quick_create`**, **`entity_hover_card`**) under `ui.slots`.
+    - `quick_create` slots let users create entities in your System directly from global `Cmd+K` while working inside any other System (receiving `quickCreateContext`).
+    - `entity_hover_card` slots (with `urn_prefix` / `url_patterns`) render rich inline link hover previews whenever any System renders `<NtrEntityLink urn={...} href={...} />`.
     - Mount other Systems' panels inside your entity detail pages using `<NtrEntitySlots urn={entity.urn} />` and `<NtrEntityBadges urn={entity.urn} />`.
 
 13. **Canonical Business Entities (`ntr.os/apps/business-core`) — Do Not Duplicate:**
     - Never invent local `clients`, `companies`, `suppliers`, `contacts`, `contracts`, or `projects` tables.
-    - Depend on `ntr.os/apps/business-core`, reference its canonical UUIDv7 IDs/URNs, subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`, and use `<NtrEntityPicker />`, `<NtrPrincipalSelector />`, and `<NtrDataGrid fillHeight />` (with `useNtrTopbar({ canvas: "flush" })` for full-viewport edge-to-edge tables) from `@ntr-os/ui`.
+    - Depend on `ntr.os/apps/business-core`, reference its canonical UUIDv7 IDs/URNs, subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`, and use **`<NtrResourcePicker />` / `<NtrEntityPicker />`** (backed by Core Search with instant empty-query recents), `<NtrPrincipalSelector />`, `<NtrPrincipalChip />`, `<NtrEntityLink />`, and `<NtrDataGrid fillHeight />` (with `useNtrTopbar({ canvas: "flush" })` for full-viewport edge-to-edge tables) from `@ntr-os/ui`.
 
 14. **Remote Discovery & Sandboxed Developer Loop:**
     - Authenticate with a read-only Developer API Key (`ntr_dev_...`) minted in `/admin/iam`:
       ```bash
-      ntr login https://<your-instance> --api-key ntr_dev_...
-      ntr introspect --remote        # lists Core + installed Systems, RPCs, events, UI slots & buf.yaml BSR deps
-      ntr introspect --remote --json # structured JSON for AI coding agents
+      ./ntr login https://<your-instance> --api-key ntr_dev_...
+      ./ntr introspect --remote        # lists Core + installed Systems, RPCs, events, UI slots & buf.yaml BSR deps
+      ./ntr introspect --remote --json # structured JSON for AI coding agents
       ```
     - Add discovered BSR modules to `buf.yaml` under `deps:` and run `buf dep update && buf generate` (authenticates automatically via `~/.netrc`).
-    - Publish this System's `proto/` to your instance's private BSR via `make sync-protos` (`ntr catalog sync-protos .`).
-    - Prefer `make dev` (fully sandboxed local NTR-OS stack — zero risk of mutating live data) during everyday development.
+    - Publish this System's `proto/` to your instance's private BSR via `make sync-protos` (`./ntr catalog sync-protos .`).
+    - Prefer `make dev` (fully sandboxed local NTR-OS stack — zero risk of mutating live data) during everyday development:
+      - Run `./ntr dev refresh-core` anytime to pull fresh local Core container images.
+      - `ntr dev` watches `.proto` files and rebuilds `descriptors.pb` automatically on edits.
+      - Local `NTR_DEV_SYSTEM_DIR` registration provides full parity for declared storage buckets, System settings schemas, and feature gates.
 
 ---
 

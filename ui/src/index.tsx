@@ -6,6 +6,8 @@ import {
   useNtrSystemStyles,
   useNtrToast,
   useNtrTopbar,
+  type NtrSidebarConfig,
+  type NtrTopbarConfig,
 } from "@ntr-os/sdk";
 import {
   NtrAlert,
@@ -137,7 +139,7 @@ export default function SystemApp({ path }: SystemAppProps) {
     void loadItems();
   }, [loadItems]);
 
-  const sidebarConfig = useMemo(
+  const sidebarConfig = useMemo<NtrSidebarConfig>(
     () => ({
       sections: [
         {
@@ -146,7 +148,7 @@ export default function SystemApp({ path }: SystemAppProps) {
           items: [
             {
               id: "starter-all",
-              kind: "link" as const,
+              kind: "link",
               label: "All items",
               path: "/starter",
               icon: "home",
@@ -160,13 +162,13 @@ export default function SystemApp({ path }: SystemAppProps) {
   );
   useNtrSidebar(sidebarConfig);
 
-  const topbarConfig = useMemo(
+  const topbarConfig = useMemo<NtrTopbarConfig>(
     () => ({
       breadcrumbs: [{ label: "All items" }],
       items: [
         {
           id: "refresh",
-          kind: "button" as const,
+          kind: "button",
           label: "Refresh",
           icon: "refresh",
           disabled: loading,

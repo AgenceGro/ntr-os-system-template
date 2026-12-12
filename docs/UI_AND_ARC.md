@@ -8,36 +8,43 @@ Every NTR-OS System should look, feel, and behave like a native part of **NTR-OS
 
 We strongly encourage using **Arc UI** as the visual component library for all NTR-OS Systems.
 
-- **Pre-Exposed Shell Bridge (`@ntr-os/ui`):** NTR-OS Core already bundles and exposes **45+ Arc components** through `@ntr-os/ui` at **zero extra bundle size**. Always import from `@ntr-os/ui` first!
+- **Pre-Exposed Shell Bridge (`@ntr-os/ui`):** NTR-OS Core already bundles and exposes **60+ Arc components** through `@ntr-os/ui` at **zero extra bundle size** (including lazy `<NtrRichTextEditor />` so you never bundle TipTap yourself). Always import from `@ntr-os/ui` first!
 - **Arc Pro Components & Workflows:** Arc UI includes free components and paid **Arc Pro** components (e.g., advanced DataGrids, Command menus, multi-series charts, full-page & audit workflows).
   - **Need an Arc Pro license?** Non-Pro developers and teams can purchase Arc Pro directly here: **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**
 - **Bundled First-Party Skill:** [`.agents/skills/ntr-arc-ui/SKILL.md`](../.agents/skills/ntr-arc-ui/SKILL.md) is committed directly inside this repository so AI coding agents automatically plan, build, polish, and audit NTR-OS interfaces using `@ntr-os/ui` and Arc standards without needing to be prompted. For additional Arc components, agents can also load Arc's free public skill (`https://uiarc.dev/r/skills/arc/SKILL.md`) or connect the Arc MCP server (`https://uiarc.dev/api/mcp`).
 
 ---
 
-## 2. All 45+ Components Available Out of the Box in `@ntr-os/ui`
+## 2. All 60+ Components Available Out of the Box in `@ntr-os/ui`
 
-All types are pre-declared in [`ui/src/ntr-env.d.ts`](../ui/src/ntr-env.d.ts). Every dropdown, select, dialog, and drawer renders in a **document-body portal** (`z-index: 1000+`), so menus never clip inside cards or tables.
+All types are pre-declared in [`ui/src/ntr-env.d.ts`](../ui/src/ntr-env.d.ts). Every dropdown, select, popover, combobox, date picker, dialog, and drawer renders in a **document-body portal** (`z-index: 1000+`), so menus never clip inside cards or tables.
 
 ### Actions & Inputs
 - `NtrButton` (`variant`: `"primary" | "secondary" | "ghost" | "danger"`, `size`: `"sm" | "md" | "lg"`)
 - `NtrDropdownMenu` (portal-backed action menu with icons, shortcuts, separators, danger tones)
 - `NtrSelect` (portal-backed accessible select dropdown — prefer over raw `<select>`)
-- `NtrInput`, `NtrSearchField`, `NtrCheckbox`, `NtrCopyButton`, `NtrEmojiPicker`
+- `NtrCombobox` (searchable portal combobox with optional `creatable` support)
+- `NtrDatePicker` (portal calendar picker with optional `presets`, `minDate`/`maxDate`, `clearable`)
+- `NtrInput`, `NtrSearchField`, `NtrCheckbox`, `NtrSwitch`, `NtrCopyButton`, `NtrEmojiPicker`
+- `NtrRichTextEditor` (lazy-loaded markdown/HTML rich text editor — **never bundle your own TipTap**)
 
-### Overlays & Navigation
+### Overlays, Layout & Navigation
 - `NtrDialog`, `NtrDialogTrigger`, `NtrDialogClose`, `NtrDialogContent`
 - `NtrDrawer`, `NtrDrawerTrigger`, `NtrDrawerClose`, `NtrDrawerContent`, `useNtrDrawerItem`
-- `NtrTabs`, `NtrTabsList`, `NtrTabsTrigger`, `NtrTabsContent`
-- `NtrSegmentedControl`
+- `NtrPopover`, `NtrPopoverTrigger`, `NtrPopoverContent`, `NtrPopoverClose`, `NtrPopoverAnchor`
+- `NtrTooltip`, `NtrConfirmPopover` (inline destructive/async confirmation popover with progress)
+- `NtrTabs`, `NtrTabsList`, `NtrTabsTrigger`, `NtrTabsContent`, `NtrSegmentedControl`
+- `NtrCard`, `NtrResizablePanels` (horizontal/vertical split with `storageKey` persistence), `NtrReorderableList` (pointer drag + keyboard accessible reorder)
 
-### Data Display & Feedback
+### Data Display, Identity & Feedback
 - `NtrDataGrid` (Arc Pro server-virtualized editable grid — **mandatory** for any collection that can grow past a few hundred rows!)
-- `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `StatusDot`, `NtrAvatarGroup`
-- `NtrAlert`, `NtrEmptyState`, `NtrSkeleton`, `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
+- `NtrPrincipalChip`, `NtrAvatar`, `useNtrPrincipals` (always hydrate principals — never display raw `principal:...` IDs!), `NtrAvatarGroup`
+- `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `StatusDot`
+- `NtrAlert`, `NtrEmptyState`, `NtrSkeleton` (built-in anti-flicker `delayMs={150}` default; pass `delayMs={0}` for immediate), `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
 
 ### NTR-OS Cross-System Widgets
-- `NtrEntityPicker` (pick Organizations, People, Projects, Contracts, or any System entity)
+- `NtrResourcePicker` / `NtrEntityPicker` (universal cross-system picker backed by Core Search with instant empty-query recents; supports single & multi-select)
+- `NtrEntityLink` (inline pill/text link for URNs & routes with automatic `entity_hover_card` hover previews)
 - `NtrPrincipalSelector` (pick NTR-OS workspace members)
 - `NtrEntitySlots` & `NtrEntityBadges` (mount other Systems' contextual slots inside your detail pages)
 - `NtrFilePreview` (inline/fullscreen previewer for Core Storage files)
@@ -69,12 +76,14 @@ Inject System-scoped CSS cleanly using `useNtrSystemStyles("my-system-id", css)`
 
 ---
 
-## 4. Chrome Ownership: No Duplicate Sidebars or Topbars
+## 4. Managed Chrome v2: No Duplicate Sidebars, Inspector Rails, or Bulk Bars
 
-NTR-OS Core Shell owns three pieces of application chrome:
+NTR-OS Core Shell owns five pieces of application chrome (with strict `NtrIconName` icon validation across all of them):
 1. **Far-left Systems Dock** (60px pinned) — displays your custom SVG icon from `ui/assets/icon.svg` and badge counts from `NotificationService/SetBadgeCount`.
 2. **Collapsible Managed Main Menu Sidebar** — populated by your System via `useNtrSidebar(config)`. **Do not render a second app-level sidebar inside your System canvas** unless it is strictly content-contextual (such as a document outline).
-3. **Managed Top Bar** — displays your System's breadcrumbs and inline/grouped/overflow controls via `useNtrTopbar(config)`. Use `canvas: "flush"` when building edge-to-edge data tables or infinite canvases (like Business Core).
+3. **Managed Top Bar & Subbar** — displays breadcrumbs, inline/grouped/overflow controls, `select` & `filter-menu` facets, search, and presence via `useNtrTopbar(config)`. Use `canvas: "flush"` when building edge-to-edge data tables or infinite canvases (like Business Core).
+4. **Docked Persistent Right Inspector Rail** — mount contextual detail panels with `useNtrInspectorRail(config)` (auto-persists width & open state via `storageKey` and auto-injects a topbar `PanelRight` toggle button).
+5. **View Shortcuts & Floating Bulk Bar** — register keyboard shortcuts via `useNtrShortcuts(bindings)` (auto-listed in the Shell `?` modal) and multi-select bulk actions via `useNtrSelectionBar(config)`.
 
 ---
 

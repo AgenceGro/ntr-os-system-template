@@ -9,14 +9,14 @@ Use this workflow automatically whenever building, editing, or reviewing UI in a
 
 ## 1. Visual Foundation: `@ntr-os/ui` First, Arc UI Second
 
-1. **Always start with `@ntr-os/ui`** — NTR-OS Core Shell pre-exposes **45+ Arc primitives and Pro-grade components** through `@ntr-os/ui` at **zero bundle cost** (full types in `ui/src/ntr-env.d.ts`):
-   - **Actions & Menus:** `NtrButton`, `NtrDropdownMenu`, `NtrCopyButton`
-   - **Inputs:** `NtrInput`, `NtrSearchField`, `NtrSelect`, `NtrCheckbox`, `NtrEmojiPicker`
-   - **Overlays:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`
+1. **Always start with `@ntr-os/ui`** — NTR-OS Core Shell pre-exposes **60+ Arc primitives and Pro-grade components** through `@ntr-os/ui` at **zero bundle cost** (full types in `ui/src/ntr-env.d.ts`):
+   - **Actions & Menus:** `NtrButton`, `NtrDropdownMenu`, `NtrCopyButton`, `NtrConfirmPopover`
+   - **Inputs & Pickers:** `NtrInput`, `NtrSearchField`, `NtrSelect`, `NtrCombobox`, `NtrDatePicker`, `NtrCheckbox`, `NtrSwitch`, `NtrEmojiPicker`, lazy **`NtrRichTextEditor`** (**never bundle your own TipTap**)
+   - **Overlays & Layout:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrPopover*`, `NtrTooltip`, `NtrCard`, `NtrResizablePanels`, `NtrReorderableList`
    - **Navigation:** `NtrTabs*`, `NtrSegmentedControl`
-   - **Data & Status:** `NtrDataGrid` (server-virtualized editable grid for large lists), `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `StatusDot`, `NtrAvatarGroup`
-   - **Feedback:** `NtrAlert`, `NtrEmptyState`, `NtrSkeleton`, `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
-   - **Cross-System Core Widgets:** `NtrEntityPicker`, `NtrPrincipalSelector`, `NtrEntitySlots`, `NtrEntityBadges`, `NtrFilePreview`
+   - **Data, Identity & Status:** `NtrDataGrid` (server-virtualized editable grid for large lists), `NtrPrincipalChip`, `NtrAvatar`, `useNtrPrincipals` (never render raw `principal:...` IDs!), `NtrAvatarGroup`, `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `StatusDot`
+   - **Feedback:** `NtrAlert`, `NtrEmptyState`, anti-flicker `NtrSkeleton` (`delayMs={150}` default), `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
+   - **Cross-System Core Widgets:** `NtrResourcePicker` / `NtrEntityPicker` (Core Search + instant empty-query recents), `NtrEntityLink` (inline hover previews via `entity_hover_card`), `NtrPrincipalSelector`, `NtrEntitySlots`, `NtrEntityBadges`, `NtrFilePreview`
    - **Drop-In SDK Components (`@ntr-os/sdk`):** `NtrConnectButton`, `NtrFilePicker`, `NtrGuestInviteModal`, `NtrCommentComposer`, `NtrActivityTimeline`, `NtrShareDialog`, `NtrEmbedBlockHost`
 
 2. **Need additional Arc UI components?**
@@ -25,8 +25,9 @@ Use this workflow automatically whenever building, editing, or reviewing UI in a
 
 ## 2. Hard NTR-OS UI Invariants
 
-1. **No Duplicate Sidebars or Topbars:**
-   - NTR-OS Core Shell already owns the far-left Systems Dock, the collapsible Managed Main Menu sidebar (`useNtrSidebar`), and the Managed Top Bar (`useNtrTopbar` — breadcrumbs, buttons, toggles, segmented controls, overflow menus, presence).
+1. **Managed Chrome v2 — No Duplicate Sidebars, Topbars, or Bulk Bars:**
+   - NTR-OS Core Shell already owns the far-left Systems Dock, the collapsible Managed Main Menu sidebar (`useNtrSidebar`), the Managed Top Bar (`useNtrTopbar` — breadcrumbs, buttons, toggles, segmented controls, `select` & `filter-menu` facets in topbar/subbar, overflow menus, presence), the docked persistent right inspector rail (`useNtrInspectorRail`), view shortcuts (`useNtrShortcuts`, auto-listed in `?`), and the floating bulk-action bar (`useNtrSelectionBar`).
+   - All chrome icon props use the strict `NtrIconName` union (`useMemo<NtrSidebarConfig>` / `useMemo<NtrTopbarConfig>`).
    - **Do NOT render a second app-level sidebar** inside your System canvas unless strictly content-contextual (e.g., an inline document outline).
    - For edge-to-edge data tables or full-viewport canvases, pass `canvas: "flush"` to `useNtrTopbar` and `fillHeight` to `<NtrDataGrid />`.
 
@@ -44,11 +45,11 @@ Use this workflow automatically whenever building, editing, or reviewing UI in a
    - Never hand-roll `position: absolute` dropdown menus inside cards (they clip or z-index collide). Always use portal-backed `NtrDropdownMenu` and `NtrSelect`.
    - Always apply `overflow: hidden` on rounded card surfaces (`border-radius: var(--radius-surface, 16px)`) that contain tables, so gray `<th>` headers and hover rows clip crisply inside the rounded corners.
 
-4. **Honest Loading States (Zero Fake Zeros!):**
-   - Never display `0`, `0%`, or `"No items found"` while an initial fetch or target switch is still in flight. Render `<NtrSkeleton />` matching the layout until real data arrives.
+4. **Honest Loading States (Zero Fake Zeros & Zero Flicker):**
+   - Never display `0`, `0%`, or `"No items found"` while an initial fetch or target switch is still in flight. Render `<NtrSkeleton />` (defaults to anti-flicker `delayMs={150}`; pass `delayMs={0}` when immediate feedback is desired) matching the layout until real data arrives.
 
-5. **No Auth / User Re-Invention:**
-   - Never render login forms, password fields, or user-account settings inside a System. Read `useNtrHost().principal`, pick members via `<NtrPrincipalSelector />`, and invite external collaborators via `<NtrGuestInviteModal />`.
+5. **No Auth / User Re-Invention — Never Display Raw `principal:...` IDs:**
+   - Never render login forms, password fields, or user-account settings inside a System. Read `useNtrHost().principal`, hydrate & render users with `useNtrPrincipals`, `<NtrPrincipalChip />`, and `<NtrAvatar />`, pick members via `<NtrPrincipalSelector />`, and invite external collaborators via `<NtrGuestInviteModal />`.
 
 ## 3. UI Quality & Polish Checklist (Verify Before Finishing)
 

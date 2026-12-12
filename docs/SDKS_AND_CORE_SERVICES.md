@@ -18,6 +18,7 @@ Every System has immediate access to NTR-OS's frontend React SDK (`@ntr-os/sdk`)
   const { principal, transport, theme, navigate, gates } = useNtrHost();
   // principal = { id, displayName, email, type?: "INTERNAL" | "EXTERNAL" }
   ```
+- **Principal Hydration (`useNtrPrincipals`, `<NtrPrincipalChip />`, `<NtrAvatar />`):** Never display raw `principal:<uuid>` IDs in tables, cards, or activity rows. Hydrate cached workspace principals via `useNtrPrincipals(ids?)` (from `@ntr-os/sdk` or `@ntr-os/ui`) or render `<NtrPrincipalChip principalId={sub} />` and `<NtrAvatar principalId={sub} />` directly.
 - **User Picker:** `<NtrPrincipalSelector />` from `@ntr-os/ui` — searchable workspace member picker backed by Core Directory.
 - **Invite External Collaborators / Clients:** `<NtrGuestInviteModal />` from `@ntr-os/sdk` — invites external users (e.g., clients into a specific Slack channel, portal, or document) strictly scoped to your System and resource; external guests can **never** see other Systems or Administration routes.
 
@@ -37,11 +38,13 @@ Every System has immediate access to NTR-OS's frontend React SDK (`@ntr-os/sdk`)
 > **HARD RULE:** Do **not** render a second application sidebar inside your System unless strictly content-contextual. The NTR-OS Core Shell owns the far-left Systems Dock, the collapsible Managed Main Menu sidebar, and the Top Bar.
 
 ### Managed Main Menu Sidebar (`useNtrSidebar`)
+> **Strict `NtrIconName` typing:** All `icon` props on `useNtrSidebar`, `useNtrTopbar`, `useNtrInspectorRail`, and `useNtrSelectionBar` use the strict `NtrIconName` union declared in `ui/src/ntr-env.d.ts`. Annotate `useMemo<NtrSidebarConfig>(...)` and `useMemo<NtrTopbarConfig>(...)` so TypeScript validates icon names at compile time.
+
 ```tsx
 import { useMemo } from "react";
-import { useNtrSidebar } from "@ntr-os/sdk";
+import { useNtrSidebar, type NtrSidebarConfig } from "@ntr-os/sdk";
 
-const sidebar = useMemo(
+const sidebar = useMemo<NtrSidebarConfig>(
   () => ({
     filterable: true, // Opt-in client-side quick filter input at the top of the sidebar
     filterPlaceholder: "Filter items…",
@@ -96,14 +99,14 @@ Supported sidebar slots & item features:
 - `widgets` — bounded collapsible mini-widgets pinned above the footer.
 - `bottomItems` — fixed non-scrolling utility links pinned above `footerStatus` (e.g. Trash, Templates, Import).
 
-### Managed Top Bar: Breadcrumbs, Status, Search, View Switcher, Actions & Subbar (`useNtrTopbar`)
-Let the NTR-OS Shell render your page breadcrumbs, live status, inline search, centered view switcher, toolbar controls, and contextual subbar cleanly inside the Shell Top Bar:
+### Managed Top Bar: Breadcrumbs, Status, Search, View Switcher, Facet Filters, Actions & Subbar (`useNtrTopbar`)
+Let the NTR-OS Shell render your page breadcrumbs, live status, inline search, centered view switcher, toolbar controls (including `kind: "select"` and multi-facet `kind: "filter-menu"` items on both `items` and `subbar.items`), and contextual subbar cleanly inside the Shell Top Bar:
 ```tsx
 import { useMemo } from "react";
-import { useNtrTopbar } from "@ntr-os/sdk";
+import { useNtrTopbar, type NtrTopbarConfig } from "@ntr-os/sdk";
 
 useNtrTopbar(
-  useMemo(
+  useMemo<NtrTopbarConfig>(
     () => ({
       breadcrumbs: [
         { label: "Starter", path: "/starter" },
@@ -122,15 +125,41 @@ useNtrTopbar(
         onChange: setViewMode,
       },
       search: { value: query, placeholder: "Filter items…", onChange: setQuery, onClear: () => setQuery("") },
-      subbar: selectedIds.length > 0
-        ? {
-            tone: "info",
-            label: `${selectedIds.length} selected`,
-            chips: query ? [{ id: "q", label: `Search: ${query}`, onRemove: () => setQuery("") }] : [],
-            items: [{ kind: "button", id: "bulk-archive", label: "Archive", icon: "archive", onClick: archiveSelected }],
-            onDismiss: clearSelection,
-          }
-        : undefined,
+      subbar: {
+        items: [
+          {
+            kind: "select",
+            id: "sort",
+            label: "Sort",
+            prefix: "Sort:",
+            value: sortBy,
+            options: [
+              { value: "updated", label: "Recently updated" },
+              { value: "title", label: "Title" },
+            ],
+            onChange: setSortBy,
+          },
+          {
+            kind: "filter-menu",
+            id: "filters",
+            label: "Filter",
+            facets: [
+              {
+                id: "status",
+                label: "Status",
+                mode: "multi",
+                options: [
+                  { value: "open", label: "Open" },
+                  { value: "done", label: "Done" },
+                ],
+              },
+            ],
+            values: filterValues,
+            onChange: setFilterValues,
+            onReset: () => setFilterValues({}),
+          },
+        ],
+      },
       canvas: "standard", // or "flush" for edge-to-edge tables/canvases
       items: [
         { id: "presence", kind: "presence", members: activeMembers },
@@ -155,16 +184,18 @@ useNtrTopbar(
         },
       ],
     }),
-    [currentItem, saving, viewMode, query, selectedIds.length, activeMembers, fullWidth, reload],
+    [currentItem, saving, viewMode, query, sortBy, filterValues, activeMembers, fullWidth, reload],
   ),
 );
 ```
 
-### Other Shell Chrome Hooks (`@ntr-os/sdk`)
+### Managed Chrome v2 & Shell SDK Hooks (`@ntr-os/sdk`)
+- **`useNtrInspectorRail(config)`** — mounts a docked, resizable, persistent right inspector rail (persists open state & width via `storageKey`, auto-injects a topbar `PanelRight` toggle button). Use `useNtrInspector()` for transient overlay drawers or programmatic `dock`/`undock`.
+- **`useNtrShortcuts(bindings)`** — registers keyboard shortcuts for the current view and automatically lists them in the Shell's `?` Keyboard Shortcuts modal (skips focused inputs unless `allowInInput: true` with a modifier).
+- **`useNtrSelectionBar(config)`** — renders the Shell's floating bottom bulk-action bar for multi-selected items (auto-hides when `count <= 0`).
 - `useNtrToast()` — `toast.success(title, desc)`, `toast.error(title, desc)`, `toast.show({ title, tone })`.
 - `useNtrConfirm()` — `await confirm({ title, description, tone: "danger", confirmLabel: "Delete" })`.
 - `useNtrCommands([...])` — register contextual `Cmd+K` commands dynamically.
-- `useNtrInspector()` — open/close the Shell's right-side contextual inspector drawer.
 - `useNtrBanners()` — publish non-blocking workspace banners.
 - `useNtrBackgroundTasks()` — report long-running background task progress in the Shell chrome.
 - `useNtrUnsavedChanges(isDirty)` — prompt before navigating away or hot-swapping during upgrades.
@@ -179,8 +210,20 @@ useNtrTopbar(
 1. Declare `ntr.os/apps/business-core` under `dependencies.hard` (or `dependencies.soft`) in `system.ntr.yaml`.
 2. Store only canonical UUIDv7 IDs or URNs (`ntr://ntr.os/apps/business-core/organization/<id>`).
 3. Hydrate names in batches via `BatchGetOrganizations` / `BatchGetPeople` / `BatchGetProjects` and subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`.
-4. Use **`<NtrEntityPicker />`** (`@ntr-os/ui`) in forms and **`<NtrDataGrid />`** (`@ntr-os/ui`) for large server-virtualized editable tables.
+4. Use **`<NtrResourcePicker />`** / **`<NtrEntityPicker />`** (`@ntr-os/ui`, backed by Core Search with instant empty-query recents) in forms, **`<NtrEntityLink />`** for inline URN/URL links with hover preview cards, and **`<NtrDataGrid />`** (`@ntr-os/ui`) for large server-virtualized editable tables.
 5. Embed your System's panels on Business Core detail screens via `ui.slots` (`placement: entity_panel`, `target_urn_pattern: "ntr://ntr.os/apps/business-core/organization/*"`).
+
+### Calling Peer Systems from Go (`pkg/ntrclient`)
+This starter includes a zero-Core-dependency Go helper at `pkg/ntrclient` for calling Core services and peer Systems (such as `ntr.os/apps/business-core`):
+```go
+// Register ntrclient.IdentityInterceptor() on your Connect server handler once, then:
+peer := ntrclient.NewPeerClient(ctx, "ntr.os/apps/business-core")
+orgs := ntrclient.ConnectClient(peer, businessv1connect.NewOrganizationServiceClient)
+resp, err := orgs.BatchGetOrganizations(ctx, ntrclient.ForwardIdentity(ctx, connect.NewRequest(&businessv1.BatchGetOrganizationsRequest{
+    Ids: orgIDs,
+})))
+```
+`pkg/ntrclient` resolves `NTR_PDP_URL` / `NTR_GATEWAY_URL` automatically, enforces binary Connect-RPC protobuf encoding (`application/proto`), and forwards caller identity headers (`Authorization`, `Cookie`, `X-Ntr-Internal-Jwt`, `X-Ntr-Sub`, `X-Ntr-Actor-Sub`, `X-Ntr-Caller-System`) across System-to-System hops.
 
 ---
 
@@ -192,8 +235,11 @@ Export named React components from `ui/src/index.tsx` accepting `NtrSlotComponen
 - `entity_badge` — compact pill mounted via `<NtrEntityBadges urn={entity.urn} />`.
 - `overview_widget` — dashboard card shown on the NTR-OS Home overview screen.
 - `sidebar_panel` — contextual sidebar widget.
+- `topbar_pill` — compact topbar status/action pill.
 - `embed_block` — interactive block embeddable inside **Notes** slash-command menus (`/business-core`, etc.) via `<NtrEmbedBlockHost />` and `useNtrBlockExtensions()`.
 - `admin_settings` — custom settings UI rendered directly inside **Administration → Installed Systems → Your System**.
+- **`quick_create`** — global creation modal surfaced in `Cmd+K` from *any* System; receives `quickCreateContext` (`activePath`, `activeSystemId`, `activeTitle`, `activeUrn`, `onClose`).
+- **`entity_hover_card`** — inline hover preview card triggered automatically whenever any System renders `<NtrEntityLink urn={...} href={...} />` matching your declared `urn_prefix` or `url_patterns`.
 
 ### Global Search (`ntr.core.search.v1.SearchService`)
 Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` with each record's URN, title, body snippet, and ACL metadata. Records automatically appear in `Cmd+K` with real-time OPA permission filtering.

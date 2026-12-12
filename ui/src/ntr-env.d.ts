@@ -2,6 +2,7 @@ declare module "@ntr-os/sdk" {
   import type { Transport } from "@connectrpc/connect";
   import type React from "react";
 
+  export type NtrSystemStatus = "ok" | "warning" | "error";
   export type NtrThemeMode = "light" | "dark";
   export type NtrDensity = "comfortable" | "compact";
 
@@ -12,12 +13,210 @@ declare module "@ntr-os/sdk" {
     type?: string;
   }
 
+  export interface NtrPrincipalRecord extends NtrPrincipalInfo {
+    /** Canonical subject identifier (e.g. `principal:<uuid>`). */
+    sub: string;
+    /** Raw ID as returned by IAM (typically without or with `principal:` prefix). */
+    rawId?: string;
+    /** Account active flag (true for ACTIVE / UNSPECIFIED). */
+    active: boolean;
+    /** Account status string when available (e.g. ACTIVE, SUSPENDED). */
+    status?: string;
+  }
+
+  export interface UseNtrPrincipalsResult {
+    /** Lookup map indexed by raw ID, normalized ID (without `principal:`), and `principal:<id>`. */
+    principalsById: Record<string, NtrPrincipalRecord>;
+    /** Ordered list of cached principals (filtered to requested `ids` when `ids` is passed). */
+    list: NtrPrincipalRecord[];
+    /** True while the initial or forced fetch is in flight. */
+    loading: boolean;
+    /** Last fetch error message, if any. */
+    error: string | null;
+    /** Forces a fresh `IamService.listPrincipals` fetch, bypassing the 5-minute TTL. */
+    refresh: () => Promise<NtrPrincipalRecord[]>;
+  }
+
+  /**
+   * Strict union of all icon names supported by the NTR-OS Shell icon registry
+   * across Managed Sidebar, Managed Topbar, Inspector Rail, and Selection Bar (Phase 41).
+   */
+  export type NtrIconName =
+    // Core & Admin sidebar icons
+    | "shield"
+    | "gates"
+    | "settings"
+    | "sliders"
+    | "sliders-horizontal"
+    | "audit"
+    | "file-search"
+    | "systems"
+    | "layers"
+    | "marketplace"
+    | "box"
+    | "updates"
+    | "arrow-up"
+    | "arrow-down"
+    | "arrow-left"
+    | "arrow-right"
+    | "network"
+    | "graph"
+    | "health"
+    | "activity"
+    | "ingress"
+    | "webhook"
+    | "notifications"
+    | "bell"
+    | "storage"
+    | "hard-drive"
+    | "drive"
+    | "cpu"
+    | "server"
+    | "home"
+    | "user"
+    | "users"
+    | "gear"
+    | "folder"
+    | "folder-open"
+    | "file"
+    | "file-text"
+    | "document"
+    | "note"
+    | "file-check"
+    | "file-signature"
+    | "contract"
+    | "mail"
+    | "message"
+    | "message-square"
+    | "message-circle"
+    | "comments"
+    | "chat"
+    | "globe"
+    | "terminal"
+    | "sparkles"
+    | "trending-up"
+    | "archive"
+    | "trash"
+    | "trash-2"
+    | "delete"
+    | "key"
+    | "link"
+    | "link-2"
+    | "share"
+    | "share-2"
+    | "external-link"
+    | "pin"
+    | "pin-off"
+    | "unpin"
+    | "plus"
+    | "search"
+    | "command"
+    | "layout-dashboard"
+    | "overview"
+    | "briefcase"
+    | "truck"
+    | "building"
+    | "building-2"
+    | "folder-kanban"
+    | "kanban"
+    | "upload"
+    | "download"
+    | "hash"
+    | "calendar"
+    | "database"
+    | "credit-card"
+    | "megaphone"
+    | "book-open"
+    | "brain"
+    // Topbar & action icons
+    | "maximize"
+    | "maximize-2"
+    | "fullscreen"
+    | "expand"
+    | "minimize"
+    | "minimize-2"
+    | "shrink"
+    | "history"
+    | "restore"
+    | "undo"
+    | "rotate-ccw"
+    | "refresh"
+    | "refresh-cw"
+    | "copy"
+    | "edit"
+    | "pencil"
+    | "eye"
+    | "preview"
+    | "outline"
+    | "toc"
+    | "panel-right"
+    | "panel-right-open"
+    | "panel-right-close"
+    | "sidebar-right"
+    | "panel-left"
+    | "sidebar-left"
+    | "filter"
+    | "x"
+    | "close"
+    | "more"
+    | "more-horizontal"
+    // Productivity, workflow & CRM icons (Phase 41)
+    | "inbox"
+    | "list"
+    | "columns"
+    | "columns-3"
+    | "table"
+    | "layout-grid"
+    | "circle-dot"
+    | "circle-dashed"
+    | "check-circle"
+    | "check-circle-2"
+    | "check-square"
+    | "check"
+    | "tag"
+    | "tags"
+    | "clock"
+    | "git-branch"
+    | "git-pull-request"
+    | "paperclip"
+    | "star"
+    | "bookmark"
+    | "flame"
+    | "flag"
+    | "lock"
+    | "unlock"
+    | "zap"
+    | "alert-triangle"
+    | "info"
+    | "help-circle"
+    | "chevron-down"
+    | "chevron-right"
+    | "send"
+    | "play"
+    | "pause"
+    | "code"
+    | "target"
+    | "bar-chart"
+    | "pie-chart"
+    | "wallet"
+    | "receipt"
+    | "phone"
+    | "map-pin"
+    | "wrench"
+    | "bug"
+    | "rocket"
+    | "heart";
+
   export interface NtrToastOptions {
     id?: string;
     title: string;
     description?: string;
     tone?: "default" | "success" | "warning" | "error";
     durationMs?: number;
+    action?: {
+      label: string;
+      onClick: () => void;
+    };
   }
 
   export interface NtrToastAPI {
@@ -33,12 +232,13 @@ declare module "@ntr-os/sdk" {
     tone?: "default" | "danger";
     confirmLabel?: string;
     cancelLabel?: string;
+    requireTypedValue?: string;
   }
 
   export interface NtrSidebarRowAction {
     id: string;
     label: string;
-    icon?: string;
+    icon?: NtrIconName;
     shortcut?: string;
     disabled?: boolean;
     tone?: "default" | "danger";
@@ -50,7 +250,7 @@ declare module "@ntr-os/sdk" {
 
   export interface NtrSidebarQuickAction {
     id: string;
-    icon: string;
+    icon: NtrIconName;
     label: string;
     tooltip?: string;
     tone?: "default" | "danger";
@@ -60,7 +260,7 @@ declare module "@ntr-os/sdk" {
 
   export interface NtrSidebarHeaderAction {
     id: string;
-    icon: string;
+    icon: NtrIconName;
     label: string;
     tooltip?: string;
     active?: boolean;
@@ -71,7 +271,7 @@ declare module "@ntr-os/sdk" {
   export interface NtrSidebarWidget {
     id: string;
     title: string;
-    icon?: string;
+    icon?: NtrIconName;
     value?: string;
     subtitle?: string;
     progress?: number;
@@ -87,7 +287,7 @@ declare module "@ntr-os/sdk" {
     kind?: "link" | "tree" | "divider";
     label?: string;
     path?: string;
-    icon?: string;
+    icon?: NtrIconName;
     dotColor?: string;
     badge?: number | string;
     badgeTone?: "neutral" | "accent" | "success" | "warning" | "danger";
@@ -109,6 +309,13 @@ declare module "@ntr-os/sdk" {
     items: NtrSidebarItem[];
   }
 
+  export interface NtrContextSwitcherOption {
+    id: string;
+    label: string;
+    meta?: string;
+    color?: string;
+  }
+
   export interface NtrSidebarConfig {
     filterable?: boolean;
     filterPlaceholder?: string;
@@ -117,6 +324,12 @@ declare module "@ntr-os/sdk" {
       label: string;
       shortcut?: string;
       onClick: () => void;
+    };
+    contextSwitcher?: {
+      label: string;
+      options: NtrContextSwitcherOption[];
+      selectedId: string;
+      onChange: (id: string) => void;
     };
     sections?: NtrSidebarSection[];
     widgets?: NtrSidebarWidget[];
@@ -140,6 +353,104 @@ declare module "@ntr-os/sdk" {
     onSelect: () => void;
   }
 
+  export interface NtrBackgroundTask {
+    id: string;
+    title: string;
+    detail?: string;
+    progress?: number;
+    status: "running" | "done" | "error";
+    action?: {
+      label: string;
+      onClick: () => void;
+    };
+  }
+
+  export interface NtrInspectorOptions {
+    title: string;
+    subtitle?: string;
+    resourceUrn?: string;
+    content: React.ReactNode;
+  }
+
+  export interface NtrInspectorRailConfig {
+    /** Stable key used to persist open/collapsed state and rail width in localStorage. */
+    storageKey?: string;
+    title: string;
+    subtitle?: string;
+    resourceUrn?: string;
+    icon?: NtrIconName;
+    headerActions?: React.ReactNode;
+    content: React.ReactNode;
+    /** Default open state when no persisted preference exists (defaults to true). */
+    defaultOpen?: boolean;
+    /** Optional controlled open state; omit to let the Shell manage & persist state. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /** Default width in px (clamped 240..520, defaults to 340). */
+    defaultWidth?: number;
+    minWidth?: number;
+    maxWidth?: number;
+    /** Tooltip label for the auto-injected topbar PanelRight toggle button. */
+    toggleLabel?: string;
+  }
+
+  export type NtrShortcutModifier = "mod" | "meta" | "ctrl" | "alt" | "shift";
+
+  export interface NtrShortcutBinding {
+    id: string;
+    /** Key value (e.g. "c", "n", "ArrowDown", "Enter"). Case-insensitive for letters. */
+    key: string;
+    /** Optional modifier(s); `true` or `"mod"` maps to Cmd on macOS and Ctrl elsewhere. */
+    mod?: NtrShortcutModifier | NtrShortcutModifier[] | boolean;
+    shift?: boolean;
+    alt?: boolean;
+    /** Human-readable description shown in the Shell `?` Keyboard Shortcuts modal. */
+    label: string;
+    /** Optional group heading in the `?` modal (defaults to "Current view"). */
+    group?: string;
+    /** Optional explicit display keycaps for the `?` modal. */
+    displayKeys?: string[];
+    /** Whether the binding is currently active (defaults to true). */
+    enabled?: boolean;
+    /** Allow firing while focused in inputs when paired with a modifier (defaults to false). */
+    allowInInput?: boolean;
+    onTrigger: (event: KeyboardEvent) => void;
+  }
+
+  export interface NtrSelectionBarAction {
+    id: string;
+    label: string;
+    icon?: NtrIconName;
+    tone?: "default" | "primary" | "danger";
+    disabled?: boolean;
+    loading?: boolean;
+    shortcut?: string;
+    onClick: () => void;
+  }
+
+  export interface NtrSelectionBarConfig {
+    /** Number of selected items; bar hides automatically when count <= 0. */
+    count: number;
+    /** Optional custom summary label (defaults to "selected"). */
+    label?: string;
+    actions: NtrSelectionBarAction[];
+    clearLabel?: string;
+    onClear: () => void;
+  }
+
+  export interface NtrQuickCreateContext {
+    /** Current browser pathname when Cmd+K was invoked. */
+    activePath: string;
+    /** Currently mounted System ID, if viewing a System. */
+    activeSystemId?: string;
+    /** Current page title. */
+    activeTitle?: string;
+    /** Active entity URN if an inspector/entity context is open. */
+    activeUrn?: string;
+    /** Closes the Shell quick-create modal. */
+    onClose: () => void;
+  }
+
   export interface NtrAdminSettingsSlotContext {
     targetSystemId: string;
     isInstanceAdmin: boolean;
@@ -156,6 +467,8 @@ declare module "@ntr-os/sdk" {
     theme: NtrThemeMode;
     context?: Record<string, unknown>;
     settingsContext?: NtrAdminSettingsSlotContext;
+    quickCreateContext?: NtrQuickCreateContext;
+    onClose?: () => void;
   }
 
   export interface NtrHostContextValue {
@@ -164,7 +477,17 @@ declare module "@ntr-os/sdk" {
     theme?: NtrThemeMode;
     navigate?: (path: string) => void;
     gates?: Record<string, boolean>;
+    featureGates?: Record<string, boolean>;
+    slots?: SlotRegistration[];
     isStandalone?: boolean;
+    setInspectorRailConfig?: (config: NtrInspectorRailConfig | null) => void;
+    inspectorRailOpen?: boolean;
+    setInspectorRailOpen?: (open: boolean) => void;
+    toggleInspectorRail?: () => void;
+    registerShortcuts?: (ownerId: string, bindings: NtrShortcutBinding[]) => () => void;
+    setSelectionBarConfig?: (config: NtrSelectionBarConfig | null) => void;
+    openInspector?: (opts: NtrInspectorOptions) => void;
+    closeInspector?: () => void;
   }
 
   export interface NtrRealtimeMessage<T = unknown> {
@@ -192,12 +515,21 @@ declare module "@ntr-os/sdk" {
     | "entity_badge"
     | "overview_widget"
     | "sidebar_panel"
-    | "embed_block";
+    | "topbar_pill"
+    | "embed_block"
+    | "admin_settings"
+    | "quick_create"
+    | "entity_hover_card";
+
+  export type NtrSlotPreferredSize = "sm" | "md" | "lg";
 
   export interface NtrEmbedBlockNoteContext {
     noteId?: string;
     noteUrn?: string;
     collectionId?: string;
+    documentId?: string;
+    documentUrn?: string;
+    title?: string;
   }
 
   export interface NtrEmbedBlockProps<TConfig = Record<string, unknown>> {
@@ -222,10 +554,13 @@ declare module "@ntr-os/sdk" {
     slotId: string;
     placement: NtrSlotPlacement;
     targetSlot?: string;
+    targetUrnPattern?: string;
     title: string;
     exportName: string;
+    componentExport?: string;
     entryUrl: string;
     requiredPermission?: string;
+    preferredSize?: NtrSlotPreferredSize;
     priority?: number;
     slashTrigger?: string;
     slashAliases?: string[];
@@ -233,6 +568,12 @@ declare module "@ntr-os/sdk" {
     icon?: string;
     blockType?: string;
     defaultConfigJson?: string;
+    targetSystem?: string;
+    description?: string;
+    /** Phase 43 Entity Hover Card URL route globs (e.g. ["/notes/*"]). */
+    urlPatterns?: string[];
+    /** Phase 43 Entity Hover Card URN prefix (e.g. "ntr://ntr.os/apps/notes/note/"). */
+    urnPrefix?: string;
   }
 
   export interface NtrPickedFile {
@@ -299,7 +640,7 @@ declare module "@ntr-os/sdk" {
   export interface NtrBreadcrumbItem {
     id?: string;
     label: string;
-    icon?: string;
+    icon?: NtrIconName;
     path?: string;
     onClick?: () => void;
   }
@@ -312,7 +653,7 @@ declare module "@ntr-os/sdk" {
     kind: "button";
     id: string;
     label: string;
-    icon?: string;
+    icon?: NtrIconName;
     iconOnly?: boolean;
     tone?: NtrTopbarTone;
     shortcut?: string;
@@ -327,7 +668,7 @@ declare module "@ntr-os/sdk" {
     kind: "toggle";
     id: string;
     label: string;
-    icon?: string;
+    icon?: NtrIconName;
     iconOnly?: boolean;
     pressed: boolean;
     tooltip?: string;
@@ -341,9 +682,64 @@ declare module "@ntr-os/sdk" {
     id: string;
     label: string;
     value: string;
-    options: Array<{ value: string; label: string; icon?: string; tooltip?: string }>;
+    options: Array<{ value: string; label: string; icon?: NtrIconName; tooltip?: string }>;
     overflow?: NtrTopbarOverflow;
     onChange: (value: string) => void;
+  }
+
+  export interface NtrTopbarSelectOption {
+    value: string;
+    label: string;
+    icon?: NtrIconName;
+    dotColor?: string;
+    count?: number;
+    disabled?: boolean;
+  }
+
+  export interface NtrTopbarSelectItem {
+    kind: "select";
+    id: string;
+    label: string;
+    prefix?: string;
+    icon?: NtrIconName;
+    value: string;
+    placeholder?: string;
+    options: NtrTopbarSelectOption[];
+    clearable?: boolean;
+    clearLabel?: string;
+    disabled?: boolean;
+    tooltip?: string;
+    overflow?: NtrTopbarOverflow;
+    onChange: (value: string) => void;
+  }
+
+  export interface NtrTopbarFilterFacetOption {
+    value: string;
+    label: string;
+    dotColor?: string;
+    count?: number;
+  }
+
+  export interface NtrTopbarFilterFacet {
+    id: string;
+    label: string;
+    icon?: NtrIconName;
+    mode?: "single" | "multi";
+    options: NtrTopbarFilterFacetOption[];
+  }
+
+  export interface NtrTopbarFilterMenuItem {
+    kind: "filter-menu";
+    id: string;
+    label?: string;
+    icon?: NtrIconName;
+    facets: NtrTopbarFilterFacet[];
+    values: Record<string, string[]>;
+    disabled?: boolean;
+    tooltip?: string;
+    overflow?: NtrTopbarOverflow;
+    onChange: (nextValues: Record<string, string[]>) => void;
+    onReset?: () => void;
   }
 
   export interface NtrTopbarGroupItem {
@@ -357,13 +753,14 @@ declare module "@ntr-os/sdk" {
     | NtrTopbarButtonItem
     | NtrTopbarToggleItem
     | NtrTopbarSegmentedItem
+    | NtrTopbarSelectItem
     | { kind: "separator"; id: string };
 
   export interface NtrTopbarMenuItem {
     kind: "menu";
     id: string;
     label?: string;
-    icon?: string;
+    icon?: NtrIconName;
     ariaLabel?: string;
     items: NtrTopbarMenuEntry[];
   }
@@ -387,6 +784,8 @@ declare module "@ntr-os/sdk" {
     | NtrTopbarButtonItem
     | NtrTopbarToggleItem
     | NtrTopbarSegmentedItem
+    | NtrTopbarSelectItem
+    | NtrTopbarFilterMenuItem
     | NtrTopbarGroupItem
     | NtrTopbarMenuItem
     | NtrTopbarBadgeItem
@@ -413,7 +812,7 @@ declare module "@ntr-os/sdk" {
     tone?: "neutral" | "info" | "warning" | "danger";
     label?: string;
     chips?: Array<{ id: string; label: string; onRemove?: () => void }>;
-    items?: Array<NtrTopbarButtonItem | NtrTopbarToggleItem>;
+    items?: Array<NtrTopbarButtonItem | NtrTopbarToggleItem | NtrTopbarSelectItem | NtrTopbarFilterMenuItem>;
     onDismiss?: () => void;
   }
 
@@ -439,7 +838,31 @@ declare module "@ntr-os/sdk" {
   export function injectSystemStyles(systemId: string, css: string): () => void;
   export function useNtrTheme(): NtrThemeMode;
   export function useNtrPreferences(): { theme: NtrThemeMode; density: NtrDensity };
-  export function useNtrUnsavedChanges(dirty: boolean): void;
+  export function useNtrUnsavedChanges(dirty: boolean, message?: string): void;
+  export function useNtrBeforeHotSwap(flush: () => Promise<void> | void): void;
+  export function useNtrBackgroundTasks(): {
+    upsert: (task: NtrBackgroundTask) => void;
+    remove: (id: string) => void;
+  };
+  export function useNtrInspector(): {
+    open: (opts: NtrInspectorOptions) => void;
+    close: () => void;
+    dock: (config: NtrInspectorRailConfig | null) => void;
+    undock: () => void;
+    railOpen: boolean;
+    setRailOpen: (open: boolean) => void;
+    toggleRail: () => void;
+  };
+  export function useNtrInspectorRail(config: NtrInspectorRailConfig | null): {
+    open: boolean;
+    setOpen: (open: boolean) => void;
+    toggle: () => void;
+  };
+  export function useNtrShortcuts(bindings: NtrShortcutBinding[]): void;
+  export function useNtrSelectionBar(config: NtrSelectionBarConfig | null): void;
+  export function useNtrPrincipals(ids?: string[]): UseNtrPrincipalsResult;
+  export function normalizePrincipalId(id: string): string;
+  export function matchNtrUrnPattern(pattern: string, entityUrn: string): boolean;
   export function useNtrBlockExtensions(targetSlot?: string): SlotRegistration[];
   export function useNtrChannel<T = unknown>(channel: string | null, listener: (msg: NtrRealtimeMessage<T>) => void): void;
   export function getSharedRealtimeClient(): NtrRealtimeClient;
@@ -521,6 +944,78 @@ declare module "@ntr-os/ui" {
     onPrincipalsLoaded?: (principals: NtrPrincipalOption[]) => void;
   }
 
+  export interface NtrCachedPrincipal {
+    sub: string;
+    id: string;
+    displayName: string;
+    email: string;
+    type: "internal" | "external" | "service_account";
+    active: boolean;
+    avatarUrl?: string;
+  }
+
+  export interface UseNtrPrincipalsResult {
+    principalsById: Record<string, NtrCachedPrincipal>;
+    list: NtrCachedPrincipal[];
+    loading: boolean;
+    error: string | null;
+    refresh: () => Promise<NtrCachedPrincipal[]>;
+  }
+
+  export interface NtrAvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
+    principalId?: string;
+    name?: string;
+    src?: string;
+    size?: "xs" | "sm" | "md" | "lg" | "xl";
+    status?: "online" | "offline";
+  }
+
+  export interface NtrPrincipalChipProps extends React.HTMLAttributes<HTMLSpanElement> {
+    principalId: string;
+    size?: "xs" | "sm" | "md";
+    showEmail?: boolean;
+    showAvatar?: boolean;
+    fallbackName?: string;
+  }
+
+  export interface NtrEntityOption {
+    urn: string;
+    id: string;
+    systemId: string;
+    resourceClass: string;
+    title: string;
+    subtitle: string;
+    uiPath: string;
+  }
+
+  export type NtrResourceOption = NtrEntityOption;
+
+  export interface NtrEntityPickerProps {
+    value?: string;
+    valueLabel?: string;
+    onChange?: (entityId: string, option: NtrEntityOption | null) => void;
+    multiple?: boolean;
+    values?: string[];
+    onMultiChange?: (entityIds: string[], options: NtrEntityOption[]) => void;
+    system?: string;
+    systemIds?: string[];
+    entityTypes?: string[];
+    resourceClasses?: string[];
+    options?: NtrEntityOption[];
+    trigger?: React.ReactNode;
+    side?: "top" | "right" | "bottom" | "left";
+    align?: "start" | "center" | "end";
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    limit?: number;
+    placeholder?: string;
+    ariaLabel?: string;
+    disabled?: boolean;
+    className?: string;
+  }
+
+  export type NtrResourcePickerProps = NtrEntityPickerProps;
+
   export interface NtrEmojiPickerProps {
     value?: string;
     onSelect: (emoji: string) => void;
@@ -554,6 +1049,8 @@ declare module "@ntr-os/ui" {
     className?: string;
     children?: React.ReactNode;
     loading?: boolean;
+    /** Anti-flicker delay in ms before rendering skeleton (defaults to 150; pass 0 for immediate). */
+    delayMs?: number;
   }
 
   export interface NtrTextShimmerProps {
@@ -743,8 +1240,263 @@ declare module "@ntr-os/ui" {
     showValue?: boolean;
   }
 
+  export interface NtrSwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onChange"> {
+    label?: string;
+    checked?: boolean;
+    defaultChecked?: boolean;
+    onCheckedChange?: (checked: boolean) => void;
+    required?: boolean;
+  }
+
+  export interface NtrPopoverProps {
+    open?: boolean;
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    modal?: boolean;
+    children?: React.ReactNode;
+  }
+
+  export interface NtrPopoverTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    asChild?: boolean;
+    children?: React.ReactNode;
+  }
+
+  export interface NtrPopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
+    side?: "top" | "right" | "bottom" | "left";
+    sideOffset?: number;
+    align?: "start" | "center" | "end";
+    alignOffset?: number;
+    avoidCollisions?: boolean;
+    collisionPadding?: number;
+    onOpenAutoFocus?: (event: Event) => void;
+    onCloseAutoFocus?: (event: Event) => void;
+    onEscapeKeyDown?: (event: KeyboardEvent) => void;
+    onInteractOutside?: (event: Event) => void;
+    children?: React.ReactNode;
+  }
+
+  export interface NtrPopoverCloseProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    asChild?: boolean;
+    children?: React.ReactNode;
+  }
+
+  export interface NtrPopoverAnchorProps extends React.HTMLAttributes<HTMLDivElement> {
+    asChild?: boolean;
+    children?: React.ReactNode;
+  }
+
+  export interface NtrTooltipProps {
+    content: React.ReactNode;
+    children: React.ReactElement;
+    side?: "top" | "bottom" | "left" | "right";
+  }
+
+  export type NtrKbdSize = "sm" | "md" | "lg";
+  export type NtrKbdPlatform = "auto" | "mac" | "pc";
+
+  export interface NtrKbdProps extends Omit<React.HTMLAttributes<HTMLElement>, "children"> {
+    keys?: string | readonly string[];
+    children?: React.ReactNode;
+    size?: NtrKbdSize;
+    platform?: NtrKbdPlatform;
+    listen?: boolean;
+    pressed?: boolean;
+    onTrigger?: (event: KeyboardEvent) => void;
+  }
+
+  export type NtrConfirmPopoverPhase = "idle" | "confirming" | "working" | "success" | "error";
+
+  export interface NtrConfirmPopoverContext {
+    setProgress: (value: number) => void;
+    signal: AbortSignal;
+  }
+
+  export interface NtrConfirmPopoverProps {
+    children: React.ReactNode;
+    icon?: React.ReactNode;
+    title: React.ReactNode;
+    description?: React.ReactNode;
+    confirmText?: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    pendingLabel?: string;
+    successLabel?: string;
+    errorTitle?: React.ReactNode;
+    retryLabel?: string;
+    tone?: "danger" | "neutral";
+    onConfirm?: (ctx: NtrConfirmPopoverContext) => void | Promise<unknown>;
+    onCancel?: () => void;
+    onDone?: () => void;
+    onError?: (error: unknown) => void;
+    open?: boolean;
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    onPhaseChange?: (phase: NtrConfirmPopoverPhase) => void;
+    align?: "start" | "center" | "end";
+    side?: "bottom" | "top" | "auto";
+    width?: number;
+    resultDuration?: number;
+    disabled?: boolean;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+
+  export interface NtrCardProps extends React.HTMLAttributes<HTMLElement> {
+    title: string;
+    description?: string;
+    media?: React.ReactNode;
+    action?: React.ReactNode;
+    avatar?: React.ReactNode;
+    meta?: React.ReactNode;
+    status?: string;
+    details?: React.ReactNode;
+    open?: boolean;
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+  }
+
+  export interface NtrComboboxOption {
+    value: string;
+    label: string;
+    description?: string;
+    group?: string;
+    keywords?: string[];
+    icon?: React.ReactNode;
+    disabled?: boolean;
+  }
+
+  export interface NtrComboboxProps {
+    options: NtrComboboxOption[];
+    value?: string;
+    onChange: (value: string, option: NtrComboboxOption | null) => void;
+    placeholder?: string;
+    searchPlaceholder?: string;
+    emptyLabel?: string;
+    ariaLabel?: string;
+    clearable?: boolean;
+    disabled?: boolean;
+    loading?: boolean;
+    filter?: boolean;
+    onSearchChange?: (query: string) => void;
+    trigger?: React.ReactNode;
+    side?: "top" | "right" | "bottom" | "left";
+    align?: "start" | "center" | "end";
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    creatable?: {
+      label?: (query: string) => string;
+      onCreate: (query: string) => void;
+    };
+    className?: string;
+  }
+
+  export interface NtrDatePreset {
+    label: string;
+    getDate: () => Date;
+  }
+
+  export interface NtrDatePickerProps {
+    value?: string | null;
+    onChange: (value: string | null) => void;
+    placeholder?: string;
+    ariaLabel?: string;
+    clearable?: boolean;
+    presets?: boolean | NtrDatePreset[];
+    minDate?: string | Date;
+    maxDate?: string | Date;
+    disabledDates?: (date: Date) => boolean;
+    locale?: string;
+    disabled?: boolean;
+    trigger?: React.ReactNode;
+    side?: "top" | "right" | "bottom" | "left";
+    align?: "start" | "center" | "end";
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    className?: string;
+  }
+
+  export interface NtrResizablePanelsProps {
+    direction?: "horizontal" | "vertical";
+    defaultSize?: number;
+    minSize?: number;
+    maxSize?: number;
+    unit?: "percent" | "px";
+    storageKey?: string;
+    onSizeChange?: (size: number) => void;
+    primary?: React.ReactNode;
+    secondary?: React.ReactNode;
+    children?: [React.ReactNode, React.ReactNode] | React.ReactNode;
+    handleAriaLabel?: string;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+
+  export interface NtrReorderMove<T> {
+    fromIndex: number;
+    toIndex: number;
+    item: T;
+  }
+
+  export interface NtrReorderItemMeta {
+    index: number;
+    isDragging: boolean;
+    dragHandleProps: React.HTMLAttributes<HTMLElement>;
+    moveUp: () => void;
+    moveDown: () => void;
+    canMoveUp: boolean;
+    canMoveDown: boolean;
+  }
+
+  export interface NtrReorderableListProps<T> {
+    items: T[];
+    getKey: (item: T) => string;
+    onReorder: (nextItems: T[], move: NtrReorderMove<T>) => void;
+    renderItem: (item: T, meta: NtrReorderItemMeta) => React.ReactNode;
+    showDefaultHandle?: boolean;
+    disabled?: boolean;
+    ariaLabel?: string;
+    gap?: number;
+    className?: string;
+    itemClassName?: string;
+    style?: React.CSSProperties;
+  }
+
+  export interface NtrRichTextEditorProps {
+    value?: string;
+    defaultValue?: string;
+    format?: "markdown" | "html";
+    onChange?: (value: string) => void;
+    placeholder?: string;
+    readOnly?: boolean;
+    autoFocus?: boolean;
+    showToolbar?: boolean;
+    minHeight?: number | string;
+    maxHeight?: number | string;
+    onLinkClick?: (href: string) => void;
+    ariaLabel?: string;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+
+  export interface NtrEntityLinkProps {
+    urn?: string;
+    href?: string;
+    children?: React.ReactNode;
+    fallbackLabel?: string;
+    variant?: "pill" | "inline";
+    disableHoverCard?: boolean;
+    className?: string;
+    style?: React.CSSProperties;
+    onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  }
+
   export const NtrFilePreview: React.FC<NtrFilePreviewProps>;
   export const NtrPrincipalSelector: React.FC<NtrPrincipalSelectorProps>;
+  export function useNtrPrincipals(ids?: string[]): UseNtrPrincipalsResult;
+  export const NtrPrincipalChip: React.FC<NtrPrincipalChipProps>;
+  export const NtrAvatar: React.FC<NtrAvatarProps>;
+  export const NtrEntityPicker: React.FC<NtrEntityPickerProps>;
+  export const NtrResourcePicker: React.FC<NtrResourcePickerProps>;
   export const NtrEmojiPicker: React.FC<NtrEmojiPickerProps>;
   export const NtrSelect: React.FC<NtrSelectProps>;
   export const NtrSkeleton: React.FC<NtrSkeletonProps>;
@@ -754,8 +1506,12 @@ declare module "@ntr-os/ui" {
   export const NtrButton: React.FC<NtrButtonProps>;
   export const NtrDropdownMenu: React.FC<NtrDropdownMenuProps>;
   export const NtrDialog: React.FC<NtrDialogProps>;
+  export const NtrDialogTrigger: React.FC<NtrPopoverTriggerProps>;
+  export const NtrDialogClose: React.FC<NtrPopoverCloseProps>;
   export const NtrDialogContent: React.FC<NtrDialogContentProps>;
   export const NtrDrawer: React.FC<NtrDrawerProps>;
+  export const NtrDrawerTrigger: React.FC<NtrPopoverTriggerProps>;
+  export const NtrDrawerClose: React.FC<NtrPopoverCloseProps>;
   export const NtrDrawerContent: React.FC<NtrDrawerContentProps>;
   export function useNtrDrawerItem<T>(item: T | null | undefined): T | null | undefined;
   export const NtrMetricCard: React.FC<NtrMetricCardProps>;
@@ -768,4 +1524,20 @@ declare module "@ntr-os/ui" {
   export const NtrCopyButton: React.FC<NtrCopyButtonProps>;
   export const NtrUsageMeter: React.FC<NtrUsageMeterProps>;
   export const NtrProgress: React.FC<NtrProgressProps>;
+  export const NtrSwitch: React.FC<NtrSwitchProps>;
+  export const NtrPopover: React.FC<NtrPopoverProps>;
+  export const NtrPopoverTrigger: React.FC<NtrPopoverTriggerProps>;
+  export const NtrPopoverContent: React.FC<NtrPopoverContentProps>;
+  export const NtrPopoverClose: React.FC<NtrPopoverCloseProps>;
+  export const NtrPopoverAnchor: React.FC<NtrPopoverAnchorProps>;
+  export const NtrTooltip: React.FC<NtrTooltipProps>;
+  export const NtrKbd: React.FC<NtrKbdProps>;
+  export const NtrConfirmPopover: React.FC<NtrConfirmPopoverProps>;
+  export const NtrCard: React.FC<NtrCardProps>;
+  export const NtrCombobox: React.FC<NtrComboboxProps>;
+  export const NtrDatePicker: React.FC<NtrDatePickerProps>;
+  export const NtrResizablePanels: React.FC<NtrResizablePanelsProps>;
+  export const NtrReorderableList: <T>(props: NtrReorderableListProps<T>) => React.ReactElement | null;
+  export const NtrRichTextEditor: React.FC<NtrRichTextEditorProps>;
+  export const NtrEntityLink: React.FC<NtrEntityLinkProps>;
 }

@@ -42,22 +42,23 @@ This repository includes first-party skills directly under `.agents/skills/` —
 - [`.agents/skills/ntr-arc-ui/SKILL.md`](.agents/skills/ntr-arc-ui/SKILL.md) — NTR-OS + Arc UI design, `@ntr-os/ui` components, runtime theming, motion, responsive, and accessibility checklists.
 - [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) — safe 3-tier sync & smart merge from upstream `AgenceGro/ntr-os-system-template`.
 
-> **Arc UI & Arc Pro:** Always prefer the **45+ Arc components already pre-exposed by the NTR-OS Core Shell via `@ntr-os/ui`** first (zero bundle cost, portal-backed dropdowns/dialogs/drawers). For additional Arc components, load Arc's free public skill (`https://uiarc.dev/r/skills/arc/SKILL.md`) or connect the Arc MCP server (`https://uiarc.dev/api/mcp`). Arc UI also offers paid **Pro** components and workflows — non-Pro developers can purchase Arc Pro at **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**.
+> **Arc UI & Arc Pro:** Always prefer the **60+ Arc components already pre-exposed by the NTR-OS Core Shell via `@ntr-os/ui`** first (zero bundle cost, portal-backed dropdowns/dialogs/drawers, lazy `<NtrRichTextEditor />` so you never bundle TipTap yourself). For additional Arc components, load Arc's free public skill (`https://uiarc.dev/r/skills/arc/SKILL.md`) or connect the Arc MCP server (`https://uiarc.dev/api/mcp`). Arc UI also offers paid **Pro** components and workflows — non-Pro developers can purchase Arc Pro at **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**.
 
 ---
 
 ## 3. Non-Negotiable UI & Platform Rules for AI Agents
 
-1. **NEVER re-invent Users, Authentication, Logins, Passwords, or Sessions:**
+1. **NEVER re-invent Users, Authentication, Logins, Passwords, or Sessions — and NEVER show raw `principal:...` IDs:**
    - Do **not** build login pages, signup forms, password reset flows, JWT issuers, or local `users` tables.
    - NTR-OS IAM + `ntr-gateway` + `ntr-pdp` manages all authentication, SSO, MFA, internal workspace members, external guests, API keys, and sessions.
    - Read the active user via `useNtrHost().principal` (frontend) and PDP-injected headers (`X-Ntr-Sub`, `X-Ntr-Principal-Email`, `X-Ntr-Principal-Type`) + `pdp.AuthorizeResource(...)` (backend).
-   - Pick workspace users with `<NtrPrincipalSelector />` (`@ntr-os/ui`) and invite external collaborators with `<NtrGuestInviteModal />` (`@ntr-os/sdk`).
+   - **Principal hydration:** Always hydrate and render workspace users via `useNtrPrincipals(ids?)`, `<NtrPrincipalChip principalId={...} />`, and `<NtrAvatar principalId={...} />` (`@ntr-os/ui` / `@ntr-os/sdk`) — **never display raw `principal:<uuid>` strings** in tables, cards, or headers. Pick workspace users with `<NtrPrincipalSelector />` (`@ntr-os/ui`) and invite external collaborators with `<NtrGuestInviteModal />` (`@ntr-os/sdk`).
 
-2. **NEVER render a second application sidebar (unless truly appropriate):**
+2. **NEVER render a second application sidebar or custom Chrome controls (use Managed Chrome v2):**
    - The NTR-OS Core Shell **already provides** the far-left Systems Dock and the collapsible Managed Main Menu sidebar.
-   - Drive the Shell's sidebar declaratively via `useNtrSidebar(config)` and drive the Shell's top bar (breadcrumbs, action buttons, toggles, segmented controls, overflow menus, presence avatars) via `useNtrTopbar(config)`.
-   - Only render an inner panel/outline inside the canvas when it is strictly content-contextual (e.g., a document table-of-contents or split-view detail inspector — or use `useNtrInspector()` / `<NtrDrawer>`).
+   - Drive the Shell's sidebar declaratively via `useNtrSidebar(config)` and drive the Shell's top bar (breadcrumbs, action buttons, toggles, segmented controls, `select` & `filter-menu` facets in topbar/subbar, overflow menus, presence avatars) via `useNtrTopbar(config)`.
+   - **Strict `NtrIconName` union:** All icon fields on `useNtrSidebar`, `useNtrTopbar`, `useNtrInspectorRail`, and `useNtrSelectionBar` accept the strict `NtrIconName` union (in `ui/src/ntr-env.d.ts`). Type configs with `useMemo<NtrSidebarConfig>` / `useMemo<NtrTopbarConfig>` so TypeScript catches invalid icon names at compile time.
+   - **Docked right inspector, shortcuts & bulk actions:** Use `useNtrInspectorRail(config)` for a docked, resizable, persistent right inspector rail (auto-injects a topbar toggle button), `useNtrShortcuts(bindings)` to register view keyboard shortcuts (auto-listed in the Shell `?` shortcuts modal), and `useNtrSelectionBar(config)` for the floating bulk-action bar (auto-hides when `count <= 0`). Only render an inner outline inside the canvas when strictly content-contextual.
 
 3. **ALWAYS favor the runtime NTR-OS theme & skin:**
    - Never hardcode light-only `#ffffff` / `#f8fafc` / `#111827` colors, custom dark-mode switches, or competing fonts.
@@ -66,7 +67,7 @@ This repository includes first-party skills directly under `.agents/skills/` —
 
 4. **NEVER duplicate Business Core entities (`ntr.os/apps/business-core`):**
    - Never create local `clients`, `companies`, `organizations`, `suppliers`, `contacts`, `people`, `contracts`, or `projects` tables.
-   - Depend on `ntr.os/apps/business-core`, store only canonical UUIDv7 IDs/URNs, hydrate via `BatchGet*`, subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`, and use `<NtrEntityPicker />` + `entity_panel` / `entity_badge` UI Slots.
+   - Depend on `ntr.os/apps/business-core`, store only canonical UUIDv7 IDs/URNs, hydrate via `BatchGet*`, subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`, and use **`<NtrResourcePicker />`** / **`<NtrEntityPicker />`** (backed by Core Search with instant empty-query recents), **`<NtrEntityLink />`** (for inline URN/URL links with hover preview cards), and `entity_panel` / `entity_badge` / `entity_hover_card` UI Slots.
 
 ---
 
@@ -74,8 +75,13 @@ This repository includes first-party skills directly under `.agents/skills/` —
 
 Always check [`docs/SDKS_AND_CORE_SERVICES.md`](docs/SDKS_AND_CORE_SERVICES.md) before writing custom infrastructure. Available out of the box:
 
-- **Shell Chrome (`@ntr-os/sdk`):** `useNtrHost`, `useNtrSidebar`, `useNtrTopbar`, `useNtrToast`, `useNtrConfirm`, `useNtrCommands`, `useNtrFeatureGate`, `useNtrTheme`, `useNtrPreferences`, `useNtrInspector`, `useNtrBanners`, `useNtrBackgroundTasks`, `useNtrUnsavedChanges`, `useNtrSystemStyles`.
-- **Arc UI Bridge (`@ntr-os/ui`):** `NtrButton`, `NtrDropdownMenu`, `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrSelect`, `NtrInput`, `NtrSearchField`, `NtrCheckbox`, `NtrTabs*`, `NtrSegmentedControl`, `NtrBadge`, `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrAlert`, `NtrEmptyState`, `NtrSkeleton`, `NtrTextShimmer`, `NtrCopyButton`, `NtrAvatarGroup`, `NtrEmojiPicker`, `NtrDataGrid`, `NtrEntityPicker`, `NtrPrincipalSelector`, `NtrEntitySlots`, `NtrEntityBadges`, `NtrFilePreview`.
+- **Managed Chrome v2 & Shell SDK (`@ntr-os/sdk`):** `useNtrHost`, `useNtrSidebar` (strict `NtrIconName`), `useNtrTopbar` (strict `NtrIconName`, plus `select` & `filter-menu` facets on topbar/subbar), `useNtrInspectorRail` (docked persistent resizable rail), `useNtrInspector`, `useNtrShortcuts` (auto-registered in `?`), `useNtrSelectionBar` (floating bulk bar), `useNtrPrincipals`, `useNtrToast`, `useNtrConfirm`, `useNtrCommands`, `useNtrFeatureGate`, `useNtrTheme`, `useNtrPreferences`, `useNtrBanners`, `useNtrBackgroundTasks`, `useNtrUnsavedChanges`, `useNtrSystemStyles`.
+- **Zero-Bundle-Cost `@ntr-os/ui` Primitives (60+ Arc components):**
+  - *Inputs & Pickers:* `NtrButton`, `NtrDropdownMenu`, `NtrSelect`, `NtrInput`, `NtrSearchField`, `NtrCheckbox`, `NtrSwitch`, `NtrCombobox` (searchable + creatable), `NtrDatePicker` (with presets), `NtrEmojiPicker`, `NtrCopyButton`, `NtrPrincipalSelector`, `NtrResourcePicker` / `NtrEntityPicker` (Core Search + instant empty-query recents).
+  - *Overlays, Layout & Rich Editing:* `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrPopover*`, `NtrTooltip`, `NtrConfirmPopover`, `NtrTabs*`, `NtrSegmentedControl`, `NtrCard`, `NtrResizablePanels` (persisted via `storageKey`), `NtrReorderableList` (drag + keyboard reorder), lazy **`NtrRichTextEditor`** (markdown/HTML — **never bundle your own TipTap**!).
+  - *Data, Identity & Cross-System Display:* `NtrDataGrid`, `NtrPrincipalChip`, `NtrAvatar`, `NtrAvatarGroup`, `NtrEntityLink` (automatic `entity_hover_card` previews), `NtrEntitySlots`, `NtrEntityBadges`, `NtrFilePreview`, `NtrBadge`, `NtrKbd`, `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrAlert`, `NtrEmptyState`, anti-flicker **`NtrSkeleton`** (`delayMs={150}` default), `NtrTextShimmer`.
+- **Cross-System Manifest Slots (`ui.slots` in `system.ntr.yaml`):** `entity_panel`, `entity_badge`, `overview_widget`, `sidebar_panel`, `topbar_pill`, `embed_block`, `admin_settings`, plus **`quick_create`** (global `Cmd+K` creation modal callable from any System) and **`entity_hover_card`** (inline URN/URL link hover preview cards for `<NtrEntityLink />`).
+- **Go Peer RPC Helper (`pkg/ntrclient`):** Zero-Core-dependency Connect-RPC helper included in this repo (`ntrclient.NewPeerClient(ctx, targetSystemID)`, `ntrclient.ConnectClient(...)`, `ntrclient.IdentityInterceptor()`, `ntrclient.ForwardIdentity(ctx, req)`) — automatically resolves `NTR_PDP_URL` / `NTR_GATEWAY_URL`, enforces binary Connect-RPC (`application/proto`), and propagates caller identity headers across System-to-System hops.
 - **Drop-In Domain Components (`@ntr-os/sdk`):** `NtrConnectButton`, `NtrFilePicker`, `NtrGuestInviteModal`, `NtrCommentComposer`, `NtrActivityTimeline`, `NtrShareDialog`, `NtrEmbedBlockHost`.
 - **Realtime WebSockets & Presence:** `getSharedRealtimeClient()`, `useNtrChannel`, `useNtrPresence`, `ntr.core.realtime.v1.RealtimeService`.
 - **AI & Models + RAG (`ntr.core.ai.v1.AiService`):** `Complete`, `StreamComplete`, `Embed` (zero LLM API keys inside your System) + `KnowledgeDocumentIndexedEvent`.
@@ -85,8 +91,9 @@ Always check [`docs/SDKS_AND_CORE_SERVICES.md`](docs/SDKS_AND_CORE_SERVICES.md) 
 - **Notifications & Custom Channels (`ntr.core.notifications.v1.NotificationService` & `ntr.ext.notifications.v1`):** In-app notifications, dock badges, banners, and pluggable dispatchers.
 - **Hardened Public Sharing (`ntr.core.sharing.v1.SharingService`):** Anonymous read-only links, password protection, expiry, and `allow_public_share` PDP enforcement (never leaks nested third-party System data).
 - **System Settings (`ntr.core.settings.v1.SystemSettingsService`):** Protobuf-annotated settings (`secret: true` = KMS-encrypted & write-only) + `admin_settings` custom UI slot directly in the Admin sidebar.
-- **Global Search (`ntr.core.search.v1.SearchService`):** Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` for OPA-filtered `Cmd+K` search.
+- **Global Search (`ntr.core.search.v1.SearchService`):** Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` for OPA-filtered `Cmd+K` search and `<NtrResourcePicker />` recents/results.
 - **Activity, Scheduler, Feature Gates, Webhooks, Audit & MCP:** `ntr.core.activity.v1`, `ntr.core.scheduler.v1`, `ntr.core.gates.v1`, `webhooks.inbound`, automatic PDP audit log, and `(.ntr.mcp.v1.tool)` automatic MCP tool exposure.
+- **Local Dev CLI DX:** Run `./ntr dev refresh-core` to pull fresh local Core container images; `ntr dev` automatically rebuilds `descriptors.pb` whenever `.proto` files change and mirrors full `NTR_DEV_SYSTEM_DIR` bucket, settings, and feature-gate registration parity locally.
 
 ---
 

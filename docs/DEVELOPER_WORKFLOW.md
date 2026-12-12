@@ -70,7 +70,10 @@ make dev-ui
 Open **http://localhost:8080** in your browser:
 - Your System appears automatically on the far-left Systems Dock.
 - Editing `ui/src/*` hot-reloads instantly via Vite HMR inside the real NTR-OS Shell.
+- Editing `.proto` files automatically rebuilds `descriptors.pb` during `ntr dev` so the local gateway/PDP picks up new RPCs without manual restarts.
 - Editing `policies/authz.rego`, `policies/roles.yaml`, or `system.ntr.yaml` hot-reloads within ~2 seconds.
+- Local `NTR_DEV_SYSTEM_DIR` registration provides full parity for declared storage buckets, System settings schemas, and feature gates — matching production installs.
+- Run `./ntr dev refresh-core` anytime to pull fresh pre-built local Core container images.
 - Outbound emails are captured locally in Mailpit (never sent to real users).
 
 ### Deterministic Mock Data Seeding

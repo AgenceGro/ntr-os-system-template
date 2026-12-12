@@ -34,10 +34,10 @@ We strongly encourage building every NTR-OS System with the provided, battle-tes
 
 | Layer | Recommended Technology | Notes |
 | --- | --- | --- |
-| **Backend** | **Go** + **Connect-RPC (Protobuf)** + **PostgreSQL** | Binary Protobuf only on the wire; isolated `sys_<hash>` database + `_ntr.outbox` provisioned automatically by NTR-OS. |
+| **Backend** | **Go** + **Connect-RPC (Protobuf)** + **PostgreSQL** | Binary Protobuf only on the wire; isolated `sys_<hash>` database + `_ntr.outbox` provisioned automatically by NTR-OS; includes `pkg/ntrclient` for peer System RPCs with automatic identity forwarding. |
 | **Authorization** | **OPA Rego v1** (`policies/authz.rego` + `policies/roles.yaml`) | Evaluated automatically by the unmodifiable `ntr-pdp` sidecar on every RPC. |
 | **Frontend** | **React 19 + TypeScript** (static Vite ESM bundle) | Mounted inside the NTR-OS Shell; uses shared `react`, `react-dom`, `@ntr-os/sdk`, and `@ntr-os/ui` from the Shell import map. |
-| **Visuals / UI** | **Arc UI** (`@ntr-os/ui` Shell bridge + Arc UI library) | 45+ Arc components are pre-exposed via `@ntr-os/ui` at zero bundle cost. **Need Arc Pro?** Purchase Arc Pro here: **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**. |
+| **Visuals / UI** | **Arc UI** (`@ntr-os/ui` Shell bridge + Arc UI library) | 60+ Arc components (including `NtrDataGrid`, lazy `NtrRichTextEditor`, `NtrResourcePicker`, `NtrPrincipalChip`, `NtrCombobox`, `NtrDatePicker`, `NtrResizablePanels`, `NtrReorderableList`) are pre-exposed via `@ntr-os/ui` at zero bundle cost. **Need Arc Pro?** Purchase Arc Pro here: **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**. |
 | **CLI Wrapper** | **Zero-install `./ntr` / `.\ntr.ps1`** | Bundled directly in this repo — automatically downloads the SHA-256-verified NTR CLI binary for macOS, Linux, or Windows on first run. |
 | **AI Agent Skills** | **Bundled NTR-OS skills** in [`.agents/skills/`](.agents/skills/) | First-party onboarding, NTR-OS + Arc UI, and smart template-sync skills auto-discovered by AI agents. |
 
@@ -55,10 +55,10 @@ Arc UI offers free components (free skill at `https://uiarc.dev/r/skills/arc/SKI
 ## Golden Rules for Developers & AI Agents
 
 1. **Use NTR-OS SDKs instead of re-inventing platform features** — see [`docs/SDKS_AND_CORE_SERVICES.md`](docs/SDKS_AND_CORE_SERVICES.md).
-2. **Never invent users, logins, passwords, or sessions** — NTR-OS IAM owns all internal members, external guests, SSO, MFA, API keys, and sessions. Read the active user from `useNtrHost().principal` (UI) and PDP headers (Go).
-3. **Never render a second app sidebar** unless genuinely needed (e.g., an inline document outline) — the NTR-OS Core Shell already provides the collapsible Managed Main Menu (`useNtrSidebar`), topbar breadcrumbs & controls (`useNtrTopbar`), and `Cmd+K` (`useNtrCommands`).
-4. **Always inherit the runtime NTR-OS theme/skin** — use the runtime CSS variables (`--background`, `--surface`, `--surface-muted`, `--foreground`, `--text-secondary`, `--text-muted`, `--border`, `--accent`, etc.) and `@ntr-os/ui` components so Light/Dark mode and density match every other System in the workspace.
-5. **Never duplicate Business Core entities** (`organizations`, `clients`, `companies`, `suppliers`, `people`, `contacts`, `contracts`, `projects`) — depend on `ntr.os/apps/business-core` instead.
+2. **Never invent users, logins, passwords, or sessions — and never show raw `principal:...` IDs** — NTR-OS IAM owns all internal members, external guests, SSO, MFA, API keys, and sessions. Read the active user from `useNtrHost().principal` (UI) and PDP headers (Go), and render users with `useNtrPrincipals`, `<NtrPrincipalChip />`, and `<NtrAvatar />`.
+3. **Use Managed Chrome v2 instead of duplicate sidebars/bars** — drive the Shell's Managed Main Menu (`useNtrSidebar`), topbar breadcrumbs/filters (`useNtrTopbar` with strict `NtrIconName` icons and `select` / `filter-menu` facets), docked right inspector (`useNtrInspectorRail`), shortcuts (`useNtrShortcuts`), floating bulk bar (`useNtrSelectionBar`), and `Cmd+K` (`useNtrCommands` + `quick_create` slots).
+4. **Always inherit the runtime NTR-OS theme/skin** — use the runtime CSS variables (`--background`, `--surface`, `--surface-muted`, `--foreground`, `--text-secondary`, `--text-muted`, `--border`, `--accent`, etc.) and zero-bundle-cost `@ntr-os/ui` components (including lazy `<NtrRichTextEditor />` and anti-flicker `<NtrSkeleton delayMs={150} />`) so Light/Dark mode and density match every other System in the workspace.
+5. **Never duplicate Business Core entities** (`organizations`, `clients`, `companies`, `suppliers`, `people`, `contacts`, `contracts`, `projects`) — depend on `ntr.os/apps/business-core`, call peers with `pkg/ntrclient`, pick entities with `<NtrResourcePicker />` / `<NtrEntityPicker />`, and link them with `<NtrEntityLink />`.
 
 ---
 
@@ -90,7 +90,7 @@ make dev          # pulls pre-built Core images, creates isolated sys_<hash> DB 
 make dev-backend  # loads .ntr-dev/system.env and runs your Go Connect-RPC server strictly on 127.0.0.1:9090 behind ntr-pdp
 make dev-ui       # starts Vite HMR on :5174, reverse-proxied live inside http://localhost:8080
 ```
-Open **http://localhost:8080** — your System appears automatically on the far-left **Systems Dock** with its custom SVG icon, and editing `policies/authz.rego`, `policies/roles.yaml`, or `system.ntr.yaml` hot-reloads within ~2 seconds.
+Open **http://localhost:8080** — your System appears automatically on the far-left **Systems Dock** with its custom SVG icon, declared storage buckets/settings/feature gates register with full parity via `NTR_DEV_SYSTEM_DIR`, `.proto` edits rebuild `descriptors.pb` automatically, and `policies/authz.rego`, `policies/roles.yaml`, or `system.ntr.yaml` hot-reload within ~2 seconds. Run `./ntr dev refresh-core` anytime to pull fresh local Core container images.
 
 ### 4. Generate Protobuf stubs, verify, and publish
 ```bash
@@ -119,6 +119,6 @@ See [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-templa
 | [`CLAUDE.md`](CLAUDE.md) | Non-negotiable NTR-OS platform invariants and authoring checklist for Claude Code & AI builders. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How Systems run inside NTR-OS, container hardening, 2-phase PDP auth, PostgreSQL + Outbox, SemVer & BSR contract enforcement. |
 | [`docs/SDKS_AND_CORE_SERVICES.md`](docs/SDKS_AND_CORE_SERVICES.md) | Complete reference for every NTR-OS Frontend (`@ntr-os/sdk`, `@ntr-os/ui`) and Backend Core Service SDK (Auth/Guests, Storage, AI & Models, Connectors, Email, Notifications, Public Sharing, Realtime, Search, Settings, Activity, Scheduler, Slots, MCP). |
-| [`docs/UI_AND_ARC.md`](docs/UI_AND_ARC.md) | Arc UI + Arc Pro ([https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)), all 45 pre-exposed `@ntr-os/ui` components, runtime theme CSS variables, sidebar/topbar chrome rules, and animated SVG rail icons. |
+| [`docs/UI_AND_ARC.md`](docs/UI_AND_ARC.md) | Arc UI + Arc Pro ([https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)), all 60+ pre-exposed `@ntr-os/ui` components, runtime theme CSS variables, Managed Chrome v2 rules, and animated SVG rail icons. |
 | [`docs/DEVELOPER_WORKFLOW.md`](docs/DEVELOPER_WORKFLOW.md) | End-to-end developer loop: `ntr` CLI install, Developer API Keys, pulling remote catalogs, local sandboxed `ntr dev`, mock seeding, `ntr preview`, and `ntr push` SemVer rules. |
 | [`.agents/skills/`](.agents/skills/) | Bundled Arc UI & Arc Pro skills directly inside the repository. |
