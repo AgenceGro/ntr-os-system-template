@@ -26,7 +26,7 @@ All types are pre-declared in [`ui/src/ntr-env.d.ts`](../ui/src/ntr-env.d.ts). E
 - `NtrCombobox` (searchable portal combobox with optional `creatable` support)
 - `NtrDatePicker` (portal calendar picker with optional `presets`, `minDate`/`maxDate`, `clearable`)
 - `NtrInput`, `NtrSearchField`, `NtrCheckbox`, `NtrSwitch`, `NtrCopyButton`, `NtrEmojiPicker`
-- `NtrRichTextEditor` (lazy-loaded markdown/HTML rich text editor — **never bundle your own TipTap**)
+- `NtrRichTextEditor` (lazy-loaded Markdown/HTML rich text editor with built-in `@` teammate mentions with real avatars and `#` cross-system entity links with hover preview cards — **never bundle your own TipTap**)
 
 ### Overlays, Layout & Navigation
 - `NtrDialog`, `NtrDialogTrigger`, `NtrDialogClose`, `NtrDialogContent`
@@ -36,15 +36,18 @@ All types are pre-declared in [`ui/src/ntr-env.d.ts`](../ui/src/ntr-env.d.ts). E
 - `NtrTabs`, `NtrTabsList`, `NtrTabsTrigger`, `NtrTabsContent`, `NtrSegmentedControl`
 - `NtrCard`, `NtrResizablePanels` (horizontal/vertical split with `storageKey` persistence), `NtrReorderableList` (pointer drag + keyboard accessible reorder)
 
-### Data Display, Identity & Feedback
+### Data Display, Charts, Identity & Feedback
 - `NtrDataGrid` (Arc Pro server-virtualized editable grid — **mandatory** for any collection that can grow past a few hundred rows!)
-- `NtrPrincipalChip`, `NtrAvatar`, `useNtrPrincipals` (always hydrate principals — never display raw `principal:...` IDs!), `NtrAvatarGroup`
+- **Theme-Aware Charts:** `NtrLineChart`, `NtrSparkline`, `NtrGauge`, `NtrSplitBar`, `NtrAnimatedCounter` (automatically inherit the user's chosen skin, accent, and `--series-1`..`--series-4` chart tokens!)
+- `NtrPrincipalChip`, `NtrAvatar`, `useNtrPrincipals` (automatically hydrate display names AND real user profile photos; clicking opens the Shell User Profile Drawer by default — pass `interactive={false}` to opt out), `NtrAvatarGroup`
 - `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `StatusDot`
 - `NtrAlert`, `NtrEmptyState`, `NtrSkeleton` (built-in anti-flicker `delayMs={150}` default; pass `delayMs={0}` for immediate), `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
 
 ### NTR-OS Cross-System Widgets
 - `NtrResourcePicker` / `NtrEntityPicker` (universal cross-system picker backed by Core Search with instant empty-query recents; supports single & multi-select)
 - `NtrEntityLink` (inline pill/text link for URNs & routes with automatic `entity_hover_card` hover previews)
+- `NtrPinButton` (one-click star/pin toggle pinning any entity URN to the user's Home Overview & `Cmd+K`)
+- `NtrEntityActions` (renders declarative `entity_action` buttons contributed by peer Systems targeting an entity URN)
 - `NtrPrincipalSelector` (pick NTR-OS workspace members)
 - `NtrEntitySlots` & `NtrEntityBadges` (mount other Systems' contextual slots inside your detail pages)
 - `NtrFilePreview` (inline/fullscreen previewer for Core Storage files)
@@ -53,9 +56,9 @@ All types are pre-declared in [`ui/src/ntr-env.d.ts`](../ui/src/ntr-env.d.ts). E
 
 ---
 
-## 3. Inherit the Runtime NTR-OS Theme & Skin
+## 3. Inherit the Runtime NTR-OS 4-Axis Theme & Skin
 
-**Never hardcode light-mode colors (`#fff`, `#f8fafc`, `#111827`) or add a custom dark-mode toggle.** NTR-OS injects semantic CSS custom properties onto `:root` at runtime and switches them seamlessly between **Light** and **Dark** mode (and between **Comfortable** and **Compact** density).
+**Never hardcode light-mode colors (`#fff`, `#f8fafc`, `#111827`) or add a custom dark-mode toggle.** Users customize **Mode** (`Light` / `Dark` / `System`), **Surface Skin** (`Default`, `Paper`, `Slate`, `Forest`, `High Contrast`), **Accent** (8 Arc palettes), and **Density** (`Compact` / `Comfortable`) per account in **Account → Appearance & locale**. NTR-OS injects semantic CSS custom properties onto `:root` at runtime so every System adapts automatically with zero extra code.
 
 Always use these runtime CSS variables in your stylesheets:
 

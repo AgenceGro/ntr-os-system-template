@@ -199,7 +199,12 @@ useNtrTopbar(
 - `useNtrBanners()` — publish non-blocking workspace banners.
 - `useNtrBackgroundTasks()` — report long-running background task progress in the Shell chrome.
 - `useNtrUnsavedChanges(isDirty)` — prompt before navigating away or hot-swapping during upgrades.
-- `useNtrTheme()` / `useNtrPreferences()` — read current `"light" | "dark"` theme and `"comfortable" | "compact"` density.
+- **`useNtrTheme()`** — read & update the user's 4-axis theme (`theme` resolved `"light" | "dark"`, `mode` `"light" | "dark" | "system"`, `skin` `"default" | "paper" | "slate" | "forest" | "high-contrast"`, `accent` `"neutral" | "blue" | "violet" | "green" | "amber" | "orange" | "coral" | "rose"`).
+- **`useNtrPreferences()`** — read/update per-user Core preferences (`mode`, `skin`, `accent`, `density`, `locale`, `timezone`, `hourFormat`, `sidebarCollapsed`).
+- **`useNtrLocale()`** — locale/timezone-aware formatters (`formatDate`, `formatTime`, `formatDateTime`, `formatNumber`, `formatCurrency`) respecting the user's Account → Appearance & Locale settings.
+- **`useNtrUserState<T>(systemId, key, defaultValue)`** — per-user, per-System persistent UI state stored in Core Postgres (`core_user_preferences.system_state`) and synced across devices.
+- **`useNtrPins()`** — cross-system favorites/pins (`pins`, `isPinned(urn)`, `pin(...)`, `unpin(urn)`, `toggle(...)`), surfaced automatically on Home Overview & `Cmd+K`. Pair with `<NtrPinButton />` from `@ntr-os/ui`.
+- **`useNtrUserProfile()`** — open the Shell-managed User Profile Drawer (`open(principalId)`, `close()`). Clicking any `<NtrPrincipalChip />` or `<NtrAvatar />` opens it automatically (opt out with `interactive={false}`).
 
 ---
 
@@ -242,6 +247,8 @@ Export named React components from `ui/src/index.tsx` accepting `NtrSlotComponen
 - `admin_settings` — custom settings UI rendered directly inside **Administration → Installed Systems → Your System**.
 - **`quick_create`** — global creation modal surfaced in `Cmd+K` from *any* System; receives `quickCreateContext` (`activePath`, `activeSystemId`, `activeTitle`, `activeUrn`, `onClose`).
 - **`entity_hover_card`** — inline hover preview card triggered automatically whenever any System renders `<NtrEntityLink urn={...} href={...} />` matching your declared `urn_prefix` or `url_patterns`.
+- **`user_profile_panel`** — contextual card mounted inside the global Shell **User Profile Drawer** whenever a user clicks any avatar or `<NtrPrincipalChip />` (receives `context.principalId`, `context.principalSub`, `context.email`, `context.displayName`).
+- **`entity_action`** — declarative cross-system action button (`action_kind: quick_create | navigate | rpc`) mounted on another System's entity detail page via `<NtrEntityActions urn={...} />` (zero React bundle required!).
 
 ### Global Search (`ntr.core.search.v1.SearchService`)
 Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` with each record's URN, title, body snippet, and ACL metadata. Records automatically appear in `Cmd+K` with real-time OPA permission filtering.
@@ -314,8 +321,9 @@ Need to share a page, report, invoice, or document publicly via URL (optionally 
 - **Outbound & Inbound Email (`ntr.core.email.v1.EmailService` & `InboundEmailService`):**
   - Send transactional emails via `SendEmail` (Resend in production, local Mailpit in `make dev`).
   - Receive inbound emails & threaded replies by subscribing to `ntr.core.email.v1.EmailReceivedEvent`.
-- **Notifications & Custom Dispatchers (`ntr.core.notifications.v1.NotificationService` & `ntr.ext.notifications.v1`):**
+- **Notifications & Interactive Actions (`ntr.core.notifications.v1.NotificationService` & `ntr.ext.notifications.v1`):**
   - Call `SendNotification`, `SetBadgeCount` (drives your Systems Dock icon badge & animations!), and `PublishBanner`.
+  - Attach declarative **`actions`** (`NotificationAction` buttons with `id`, `label`, `tone`, `confirm_text`, `target_rpc`, `payload_json`, `completed_label`) so users can approve/decline/acknowledge directly inside the Notifications drawer with full PDP OPA enforcement and audit logging.
   - Systems can also implement custom notification channels (SMS, Slack, Push) via `ntr.ext.notifications.v1`.
 - **Comments & Activity Feeds (`ntr.core.activity.v1.ActivityService`):**
   - Drop in **`<NtrCommentComposer resourceUrn={item.urn} />`** and **`<NtrActivityTimeline resourceUrn={item.urn} />`** from `@ntr-os/sdk`.

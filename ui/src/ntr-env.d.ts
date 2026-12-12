@@ -4,13 +4,50 @@ declare module "@ntr-os/sdk" {
 
   export type NtrSystemStatus = "ok" | "warning" | "error";
   export type NtrThemeMode = "light" | "dark";
+  export type NtrThemeModePreference = "light" | "dark" | "system";
+  export type NtrThemeSkin = "default" | "paper" | "slate" | "forest" | "high-contrast";
+  export type NtrThemeAccent = "neutral" | "blue" | "violet" | "green" | "amber" | "orange" | "coral" | "rose";
   export type NtrDensity = "comfortable" | "compact";
+  export type NtrHourFormat = "auto" | "12" | "24";
+
+  export interface NtrUserPreferencesPatch {
+    mode?: NtrThemeModePreference;
+    skin?: NtrThemeSkin;
+    accent?: NtrThemeAccent;
+    density?: NtrDensity;
+    locale?: string;
+    timezone?: string;
+    hourFormat?: NtrHourFormat;
+  }
+
+  export interface NtrPinnedResource {
+    id: string;
+    urn: string;
+    systemId: string;
+    resourceClass?: string;
+    title: string;
+    subtitle?: string;
+    uiPath: string;
+    icon?: string;
+    pinnedAtUnix?: number;
+  }
+
+  export interface NtrPinResourceInput {
+    urn: string;
+    systemId?: string;
+    resourceClass?: string;
+    title: string;
+    subtitle?: string;
+    uiPath: string;
+    icon?: string;
+  }
 
   export interface NtrPrincipalInfo {
     id: string;
     displayName: string;
     email: string;
     type?: string;
+    avatarUrl?: string;
   }
 
   export interface NtrPrincipalRecord extends NtrPrincipalInfo {
@@ -488,6 +525,24 @@ declare module "@ntr-os/sdk" {
     setSelectionBarConfig?: (config: NtrSelectionBarConfig | null) => void;
     openInspector?: (opts: NtrInspectorOptions) => void;
     closeInspector?: () => void;
+    themeModePreference?: NtrThemeModePreference;
+    themeSkin?: NtrThemeSkin;
+    themeAccent?: NtrThemeAccent;
+    density?: NtrDensity;
+    locale?: string;
+    timezone?: string;
+    hourFormat?: NtrHourFormat;
+    systemState?: Record<string, Record<string, unknown>>;
+    updatePreferences?: (patch: NtrUserPreferencesPatch) => Promise<void> | void;
+    patchSystemState?: (systemId: string, key: string, value: unknown) => Promise<void> | void;
+    pins?: NtrPinnedResource[];
+    pinsLoading?: boolean;
+    pinResource?: (input: NtrPinResourceInput) => Promise<NtrPinnedResource | null>;
+    unpinResource?: (urn: string) => Promise<boolean>;
+    openUserProfile?: (principalId: string) => void;
+    closeUserProfile?: () => void;
+    activeUserProfileId?: string | null;
+    openQuickCreate?: (slotIdOrSystemId: string, activeUrn?: string) => void;
   }
 
   export interface NtrRealtimeMessage<T = unknown> {
@@ -519,7 +574,9 @@ declare module "@ntr-os/sdk" {
     | "embed_block"
     | "admin_settings"
     | "quick_create"
-    | "entity_hover_card";
+    | "entity_hover_card"
+    | "user_profile_panel"
+    | "entity_action";
 
   export type NtrSlotPreferredSize = "sm" | "md" | "lg";
 
@@ -836,8 +893,57 @@ declare module "@ntr-os/sdk" {
   export function useNtrCommands(commands: NtrCommandRegistration[]): void;
   export function useNtrSystemStyles(systemId: string, css: string): void;
   export function injectSystemStyles(systemId: string, css: string): () => void;
-  export function useNtrTheme(): NtrThemeMode;
-  export function useNtrPreferences(): { theme: NtrThemeMode; density: NtrDensity };
+  export function useNtrTheme(): {
+    theme: NtrThemeMode;
+    mode: NtrThemeModePreference;
+    skin: NtrThemeSkin;
+    accent: NtrThemeAccent;
+    setTheme: (mode: NtrThemeMode) => void;
+    setMode: (mode: NtrThemeModePreference) => void;
+    setSkin: (skin: NtrThemeSkin) => void;
+    setAccent: (accent: NtrThemeAccent) => void;
+  };
+  export function useNtrPreferences(): {
+    mode: NtrThemeModePreference;
+    skin: NtrThemeSkin;
+    accent: NtrThemeAccent;
+    density: NtrDensity;
+    locale: string;
+    timezone: string;
+    hourFormat: NtrHourFormat;
+    setDensity: (density: NtrDensity) => void;
+    sidebarCollapsed: boolean;
+    toggleSidebar: () => void;
+    update: (patch: NtrUserPreferencesPatch) => Promise<void> | void;
+  };
+  export function useNtrLocale(): {
+    locale: string;
+    timezone: string;
+    hourFormat: NtrHourFormat;
+    formatDate: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
+    formatTime: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
+    formatDateTime: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
+    formatNumber: (n: number, opts?: Intl.NumberFormatOptions) => string;
+    formatCurrency: (n: number, currency?: string, opts?: Intl.NumberFormatOptions) => string;
+  };
+  export function useNtrUserState<T>(
+    systemId: string,
+    key: string,
+    defaultValue: T,
+  ): [T, (next: T | ((prev: T) => T)) => void];
+  export function useNtrPins(): {
+    pins: NtrPinnedResource[];
+    loading: boolean;
+    isPinned: (urn: string) => boolean;
+    pin: (input: NtrPinResourceInput) => Promise<NtrPinnedResource | null>;
+    unpin: (urn: string) => Promise<boolean>;
+    toggle: (input: NtrPinResourceInput) => Promise<boolean>;
+  };
+  export function useNtrUserProfile(): {
+    open: (principalId: string) => void;
+    close: () => void;
+    activePrincipalId: string | null;
+  };
   export function useNtrUnsavedChanges(dirty: boolean, message?: string): void;
   export function useNtrBeforeHotSwap(flush: () => Promise<void> | void): void;
   export function useNtrBackgroundTasks(): {
@@ -968,6 +1074,7 @@ declare module "@ntr-os/ui" {
     src?: string;
     size?: "xs" | "sm" | "md" | "lg" | "xl";
     status?: "online" | "offline";
+    interactive?: boolean;
   }
 
   export interface NtrPrincipalChipProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -976,6 +1083,7 @@ declare module "@ntr-os/ui" {
     showEmail?: boolean;
     showAvatar?: boolean;
     fallbackName?: string;
+    interactive?: boolean;
   }
 
   export interface NtrEntityOption {
@@ -1473,6 +1581,9 @@ declare module "@ntr-os/ui" {
     minHeight?: number | string;
     maxHeight?: number | string;
     onLinkClick?: (href: string) => void;
+    enableMentions?: boolean;
+    enableEntityLinks?: boolean;
+    onMention?: (principal: { id: string; sub: string; displayName: string; email: string }) => void;
     ariaLabel?: string;
     className?: string;
     style?: React.CSSProperties;
@@ -1603,6 +1714,132 @@ declare module "@ntr-os/ui" {
     emptyMessage?: string;
     onRowOpen?: (row: NtrDataGridRow) => void;
   }
+
+  export interface NtrTabsProps {
+    defaultValue?: string;
+    value?: string;
+    onValueChange?: (value: string) => void;
+    className?: string;
+    children?: React.ReactNode;
+  }
+  export const NtrTabs: React.FC<NtrTabsProps>;
+  export const NtrTabsList: React.FC<{ className?: string; children?: React.ReactNode }>;
+  export const NtrTabsTrigger: React.FC<{ value: string; disabled?: boolean; className?: string; children?: React.ReactNode }>;
+  export const NtrTabsContent: React.FC<{ value: string; className?: string; children?: React.ReactNode }>;
+
+  export interface NtrLineChartSeries {
+    key: string;
+    label: string;
+    color?: string;
+    dashed?: boolean;
+    area?: boolean;
+  }
+  export interface NtrLineChartDatum {
+    key: string;
+    label: string;
+    axisLabel?: string;
+    values: Record<string, number | undefined>;
+  }
+  export interface NtrLineChartProps {
+    data: NtrLineChartDatum[];
+    series: NtrLineChartSeries[];
+    label: string;
+    unit?: string;
+    height?: number;
+    formatValue?: (value: number, series: NtrLineChartSeries) => string;
+    formatTick?: (value: number) => string;
+    loading?: boolean;
+    emptyLabel?: string;
+    legend?: boolean;
+  }
+  export const NtrLineChart: React.FC<NtrLineChartProps>;
+
+  export interface NtrSparklineProps {
+    data: number[];
+    label: string;
+    value?: string;
+    change?: string;
+    tone?: "accent" | "success" | "warning" | "danger";
+    width?: number;
+    height?: number;
+    labels?: string[];
+    area?: boolean;
+    interactive?: boolean;
+  }
+  export const NtrSparkline: React.FC<NtrSparklineProps>;
+
+  export interface NtrGaugeThreshold {
+    from: number;
+    tone: "accent" | "success" | "warning" | "danger";
+    label: string;
+  }
+  export interface NtrGaugeProps {
+    value: number;
+    min?: number;
+    max?: number;
+    label: string;
+    detail?: string;
+    tone?: "accent" | "success" | "warning" | "danger";
+    thresholds?: NtrGaugeThreshold[];
+  }
+  export const NtrGauge: React.FC<NtrGaugeProps>;
+
+  export interface NtrSplitSegment {
+    id: string;
+    label: string;
+    value: number;
+    color?: string;
+  }
+  export interface NtrSplitBarProps {
+    segments: readonly NtrSplitSegment[];
+    title?: string;
+    description?: string;
+    unit?: string;
+    totalLabel?: string;
+    legend?: boolean;
+    locale?: string;
+    label?: string;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+  export const NtrSplitBar: React.FC<NtrSplitBarProps>;
+
+  export interface NtrAnimatedCounterProps {
+    value: number;
+    label?: string;
+    prefix?: string;
+    suffix?: string;
+    decimals?: number;
+    animateOnView?: boolean;
+    locale?: string;
+  }
+  export const NtrAnimatedCounter: React.FC<NtrAnimatedCounterProps>;
+
+  export interface NtrPinButtonProps {
+    urn: string;
+    systemId?: string;
+    resourceClass?: string;
+    title: string;
+    subtitle?: string;
+    uiPath: string;
+    icon?: string;
+    size?: "sm" | "md" | "lg";
+    variant?: "primary" | "secondary" | "ghost" | "danger";
+    showLabel?: boolean;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+  export const NtrPinButton: React.FC<NtrPinButtonProps>;
+
+  export interface NtrEntityActionsProps {
+    urn: string;
+    maxInline?: number;
+    size?: "sm" | "md";
+    context?: Record<string, string>;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+  export const NtrEntityActions: React.FC<NtrEntityActionsProps>;
 
   export const NtrDataGrid: React.FC<NtrDataGridProps>;
   export const NtrEntitySlots: React.FC<{ urn: string; className?: string }>;
