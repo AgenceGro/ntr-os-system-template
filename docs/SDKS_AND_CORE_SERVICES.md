@@ -203,24 +203,26 @@ useNtrTopbar(
 
 ---
 
-## 3. Canonical Business Entities (`ntr.os/apps/business-core`)
+## 3. Canonical Business Entities (`ntr.os/apps/business-core` `v0.2.0+` ERP Party Model)
 
 **NEVER** create your own `clients`, `companies`, `organizations`, `suppliers`, `contacts`, `people`, `contracts`, or `projects` tables.
 
+Business Core implements the canonical ERP Party Model: Organizations (including Internal Legal Entities) and People share a single `Party` supertype with extensible Party Roles, Commercial Accounts, temporal Party Relationships, unified Contact Mechanisms, generalized Identifications, dual-party Contracts, and client/internal Projects.
+
 1. Declare `ntr.os/apps/business-core` under `dependencies.hard` (or `dependencies.soft`) in `system.ntr.yaml`.
-2. Store only canonical UUIDv7 IDs or URNs (`ntr://ntr.os/apps/business-core/organization/<id>`).
-3. Hydrate names in batches via `BatchGetOrganizations` / `BatchGetPeople` / `BatchGetProjects` and subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`.
+2. Store only canonical UUIDv7 IDs or URNs (`ntr://ntr.os/apps/business-core/party/<uuid>`, `ntr://ntr.os/apps/business-core/contract/<uuid>`, `ntr://ntr.os/apps/business-core/project/<uuid>`).
+3. Hydrate names in batches via `PartyService/BatchGetParties` and subscribe to `PartyMergedEvent` (plus `ContractUpdatedEvent` / `ProjectUpdatedEvent`).
 4. Use **`<NtrResourcePicker />`** / **`<NtrEntityPicker />`** (`@ntr-os/ui`, backed by Core Search with instant empty-query recents) in forms, **`<NtrEntityLink />`** for inline URN/URL links with hover preview cards, and **`<NtrDataGrid />`** (`@ntr-os/ui`) for large server-virtualized editable tables.
-5. Embed your System's panels on Business Core detail screens via `ui.slots` (`placement: entity_panel`, `target_urn_pattern: "ntr://ntr.os/apps/business-core/organization/*"`).
+5. Embed your System's panels on Business Core detail screens via `ui.slots` (`placement: entity_panel`, `target_urn_pattern: "ntr://ntr.os/apps/business-core/party/*"`).
 
 ### Calling Peer Systems from Go (`pkg/ntrclient`)
 This starter includes a zero-Core-dependency Go helper at `pkg/ntrclient` for calling Core services and peer Systems (such as `ntr.os/apps/business-core`):
 ```go
 // Register ntrclient.IdentityInterceptor() on your Connect server handler once, then:
 peer := ntrclient.NewPeerClient(ctx, "ntr.os/apps/business-core")
-orgs := ntrclient.ConnectClient(peer, businessv1connect.NewOrganizationServiceClient)
-resp, err := orgs.BatchGetOrganizations(ctx, ntrclient.ForwardIdentity(ctx, connect.NewRequest(&businessv1.BatchGetOrganizationsRequest{
-    Ids: orgIDs,
+parties := ntrclient.ConnectClient(peer, businessv1connect.NewPartyServiceClient)
+resp, err := parties.BatchGetParties(ctx, ntrclient.ForwardIdentity(ctx, connect.NewRequest(&businessv1.BatchGetPartiesRequest{
+    Ids: partyIDs,
 })))
 ```
 `pkg/ntrclient` resolves `NTR_PDP_URL` / `NTR_GATEWAY_URL` automatically, enforces binary Connect-RPC protobuf encoding (`application/proto`), and forwards caller identity headers (`Authorization`, `Cookie`, `X-Ntr-Internal-Jwt`, `X-Ntr-Sub`, `X-Ntr-Actor-Sub`, `X-Ntr-Caller-System`) across System-to-System hops.

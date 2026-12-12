@@ -65,9 +65,10 @@ This repository includes first-party skills directly under `.agents/skills/` —
    - Use NTR-OS / Arc runtime CSS custom properties (`--background`, `--surface`, `--surface-raised`, `--surface-muted`, `--foreground`, `--text-secondary`, `--text-muted`, `--border`, `--border-subtle`, `--accent`, `--accent-subtle`, `--accent-foreground`, `--success`, `--warning`, `--danger`, `--font-body`, `--font-mono`, `--radius-control`, `--radius-panel`, `--radius-surface`) so Light/Dark mode, density (`comfortable` / `compact`), and workspace styling remain 100% consistent across all Systems.
    - Put `overflow: hidden` on rounded card surfaces (`border-radius: 16px`) containing tables so table headers never bleed outside rounded corners (all `@ntr-os/ui` dropdowns/selects render in body portals so they never clip).
 
-4. **NEVER duplicate Business Core entities (`ntr.os/apps/business-core`):**
+4. **NEVER duplicate Business Core entities (`ntr.os/apps/business-core` `v0.2.0+` ERP Party Model):**
    - Never create local `clients`, `companies`, `organizations`, `suppliers`, `contacts`, `people`, `contracts`, or `projects` tables.
-   - Depend on `ntr.os/apps/business-core`, store only canonical UUIDv7 IDs/URNs, hydrate via `BatchGet*`, subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`, and use **`<NtrResourcePicker />`** / **`<NtrEntityPicker />`** (backed by Core Search with instant empty-query recents), **`<NtrEntityLink />`** (for inline URN/URL links with hover preview cards), and `entity_panel` / `entity_badge` / `entity_hover_card` UI Slots.
+   - Business Core models organizations (including internal legal entities) and people under a single canonical **`Party`** supertype (`ntr://ntr.os/apps/business-core/party/<uuid>`) with extensible Party Roles, Commercial Accounts, temporal Party Relationships, unified Contact Mechanisms, dual-party Contracts, and Projects.
+   - Depend on `ntr.os/apps/business-core`, store only canonical UUIDv7 IDs/URNs, hydrate via `PartyService/BatchGetParties` / `EngagementService`, subscribe to `PartyMergedEvent`, and use **`<NtrResourcePicker />`** / **`<NtrEntityPicker />`** (backed by Core Search with instant empty-query recents), **`<NtrEntityLink />`** (for inline URN/URL links with hover preview cards), and `entity_panel` / `entity_badge` / `entity_hover_card` UI Slots.
 
 ---
 
@@ -93,7 +94,7 @@ Always check [`docs/SDKS_AND_CORE_SERVICES.md`](docs/SDKS_AND_CORE_SERVICES.md) 
 - **System Settings (`ntr.core.settings.v1.SystemSettingsService`):** Protobuf-annotated settings (`secret: true` = KMS-encrypted & write-only) + `admin_settings` custom UI slot directly in the Admin sidebar.
 - **Global Search (`ntr.core.search.v1.SearchService`):** Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` for OPA-filtered `Cmd+K` search and `<NtrResourcePicker />` recents/results.
 - **Activity, Scheduler, Feature Gates, Webhooks, Audit & MCP:** `ntr.core.activity.v1`, `ntr.core.scheduler.v1`, `ntr.core.gates.v1`, `webhooks.inbound`, automatic PDP audit log, and `(.ntr.mcp.v1.tool)` automatic MCP tool exposure.
-- **Local Dev CLI DX:** Run `./ntr dev refresh-core` to pull fresh local Core container images; `ntr dev` automatically rebuilds `descriptors.pb` whenever `.proto` files change and mirrors full `NTR_DEV_SYSTEM_DIR` bucket, settings, and feature-gate registration parity locally.
+- **Local Dev CLI DX:** Run `./ntr --upgrade-wrapper && ./ntr dev refresh-core` anytime to upgrade the CLI binary and pull the latest Core + mirrored peer System container images; `ntr dev` automatically rebuilds `descriptors.pb` whenever `.proto` files change and mirrors full `NTR_DEV_SYSTEM_DIR` bucket, settings, and feature-gate registration parity locally.
 
 ---
 

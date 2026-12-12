@@ -73,9 +73,9 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
     - `entity_hover_card` slots (with `urn_prefix` / `url_patterns`) render rich inline link hover previews whenever any System renders `<NtrEntityLink urn={...} href={...} />`.
     - Mount other Systems' panels inside your entity detail pages using `<NtrEntitySlots urn={entity.urn} />` and `<NtrEntityBadges urn={entity.urn} />`.
 
-13. **Canonical Business Entities (`ntr.os/apps/business-core`) — Do Not Duplicate:**
+13. **Canonical Business Entities (`ntr.os/apps/business-core` `v0.2.0+` ERP Party Model) — Do Not Duplicate:**
     - Never invent local `clients`, `companies`, `suppliers`, `contacts`, `contracts`, or `projects` tables.
-    - Depend on `ntr.os/apps/business-core`, reference its canonical UUIDv7 IDs/URNs, subscribe to `OrganizationMergedEvent` / `PersonMergedEvent`, and use **`<NtrResourcePicker />` / `<NtrEntityPicker />`** (backed by Core Search with instant empty-query recents), `<NtrPrincipalSelector />`, `<NtrPrincipalChip />`, `<NtrEntityLink />`, and `<NtrDataGrid fillHeight />` (with `useNtrTopbar({ canvas: "flush" })` for full-viewport edge-to-edge tables) from `@ntr-os/ui`.
+    - Depend on `ntr.os/apps/business-core`, reference its canonical `Party` UUIDv7 IDs/URNs (`ntr://ntr.os/apps/business-core/party/<uuid>`), hydrate via `PartyService/BatchGetParties`, subscribe to `PartyMergedEvent`, and use **`<NtrResourcePicker />` / `<NtrEntityPicker />`** (backed by Core Search with instant empty-query recents), `<NtrPrincipalSelector />`, `<NtrPrincipalChip />`, `<NtrEntityLink />`, and `<NtrDataGrid fillHeight />` (with `useNtrTopbar({ canvas: "flush" })` for full-viewport edge-to-edge tables) from `@ntr-os/ui`.
 
 14. **Remote Discovery & Sandboxed Developer Loop:**
     - Authenticate with a read-only Developer API Key (`ntr_dev_...`) minted in `/admin/iam`:
@@ -87,7 +87,7 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
     - Add discovered BSR modules to `buf.yaml` under `deps:` and run `buf dep update && buf generate` (authenticates automatically via `~/.netrc`).
     - Publish this System's `proto/` to your instance's private BSR via `make sync-protos` (`./ntr catalog sync-protos .`).
     - Prefer `make dev` (fully sandboxed local NTR-OS stack — zero risk of mutating live data) during everyday development:
-      - Run `./ntr dev refresh-core` anytime to pull fresh local Core container images.
+      - Run `./ntr --upgrade-wrapper && ./ntr dev refresh-core` anytime to update the CLI binary and pull fresh local Core + peer System container images.
       - `ntr dev` watches `.proto` files and rebuilds `descriptors.pb` automatically on edits.
       - Local `NTR_DEV_SYSTEM_DIR` registration provides full parity for declared storage buckets, System settings schemas, and feature gates.
 

@@ -73,7 +73,7 @@ Open **http://localhost:8080** in your browser:
 - Editing `.proto` files automatically rebuilds `descriptors.pb` during `ntr dev` so the local gateway/PDP picks up new RPCs without manual restarts.
 - Editing `policies/authz.rego`, `policies/roles.yaml`, or `system.ntr.yaml` hot-reloads within ~2 seconds.
 - Local `NTR_DEV_SYSTEM_DIR` registration provides full parity for declared storage buckets, System settings schemas, and feature gates — matching production installs.
-- Run `./ntr dev refresh-core` anytime to pull fresh pre-built local Core container images.
+- Run `./ntr --upgrade-wrapper && ./ntr dev refresh-core` anytime to upgrade the CLI binary and pull fresh pre-built local Core + peer System container images (including Shell UI updates).
 - Outbound emails are captured locally in Mailpit (never sent to real users).
 
 ### Deterministic Mock Data Seeding
