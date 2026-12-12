@@ -23,6 +23,7 @@
     ".github/workflows/*",
     "buf.yaml",
     "buf.gen.yaml",
+    "ui/vite.config.ts",
     ".gitignore",
     ".dockerignore"
   ],
