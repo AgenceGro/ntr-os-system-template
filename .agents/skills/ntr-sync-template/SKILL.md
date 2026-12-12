@@ -1,6 +1,6 @@
 ---
 name: ntr-sync-template
-description: Pulls upstream improvements from the public AgenceGro/ntr-os-system-template repository and intelligently merges them into this System without overwriting developer application code. Run whenever the user asks to "sync from template", "update from the NTR-OS template", or "pull latest template docs/SDKs".
+description: Pulls all latest NTR-OS platform updates into this project: syncs upstream improvements from AgenceGro/ntr-os-system-template (docs, SDK typings, skills, build config), upgrades the local ntr CLI wrapper, refreshes local NTR-OS Core & mirrored peer System container images (`ntr dev refresh-core`), and updates BSR `.proto` dependencies. Run whenever the user asks to "pull the latest changes from NTR-OS", "update NTR-OS", "sync from template", "update from the NTR-OS template", or "pull latest template docs/SDKs".
 ---
 
 # Sync Project from NTR-OS System Template
@@ -45,11 +45,24 @@ Read `.ntr-dev/template-sync/tier2.diff` and compare each changed Tier 2 file ag
 - Bring in new NTR-OS platform rules, CI improvements, Dockerfile hardening, and Make targets.
 - **Preserve** the project's custom System ID, Go module path, extra `buf.yaml` dependencies, and project-specific instructions in `AGENTS.md` / `CLAUDE.md`.
 
-### 4. Mark Synced & Verify Everything Builds
+### 4. Mark Synced, Refresh Local NTR-OS Core & CLI, and Verify
 Record the new upstream commit SHA in `.ntr-template.json`:
 
 ```bash
 ./scripts/sync-template.sh --mark-synced
+```
+
+Then upgrade the local `ntr` CLI binary and pull the latest NTR-OS Core (Shell UI, sidebar, backend) + mirrored peer System container images into the local dev environment:
+
+```bash
+./ntr --upgrade-wrapper          # Windows PowerShell: .\ntr.ps1 --upgrade-wrapper
+./ntr dev refresh-core           # pulls latest Core & peer images and recreates local dev containers without wiping DB data
+```
+
+If `buf.yaml` declares remote NTR-OS BSR dependencies (e.g. `registry.<instance>/ntr/core` or `.../ntr/business-core`), also refresh `.proto` contracts:
+
+```bash
+buf dep update && make proto-gen
 ```
 
 Run the full closed verification loop before summarizing to the user:
@@ -66,4 +79,5 @@ Report:
 - Previous vs. new template commit SHA
 - Tier 1 files refreshed automatically
 - Tier 2 improvements merged (and custom edits preserved)
+- Whether the `ntr` CLI binary, local Core/peer container images (`ntr dev refresh-core`), and BSR `.proto` deps were refreshed
 - Any optional Tier 3 template patterns worth adopting (without forcing them)

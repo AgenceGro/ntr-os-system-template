@@ -17,7 +17,7 @@ Whenever a user starts working in a new project (e.g., *"Let's start working on 
    - **Ignore platform-admin Systems (`NTR Fleet` / `agencegro.com/apps/ntr-fleet` and `Hub Console` / `ntr.os/apps/hub-console`):** These are dedicated exclusively to platform administrators and rely on restricted production control-plane/Hub credentials — they will never work in local dev environments. Completely ignore them: do not mention, inspect, depend on, troubleshoot, or report errors from either one.
 4. If `system.ntr.yaml` still contains `acme.internal/ntr/starter`, ask what System they are building and rename the placeholders cleanly.
 
-> **Template Updates:** When the user asks to **"sync from template"** or pull the latest NTR-OS docs/SDKs/rules, follow [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) (`./scripts/sync-template.sh`).
+> **Pulling Latest NTR-OS Updates:** When the user asks to **"pull the latest changes from NTR-OS"**, **"update NTR-OS"**, or **"sync from template"**, follow [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) — it updates both the template files (`./scripts/sync-template.sh`) AND the local NTR-OS CLI, Core Shell/backend container images (`./ntr --upgrade-wrapper && ./ntr dev refresh-core`), and BSR `.proto` deps.
 
 ---
 
