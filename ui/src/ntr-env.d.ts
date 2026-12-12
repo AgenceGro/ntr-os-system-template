@@ -2125,6 +2125,13 @@ declare module "@ntr-os/ui" {
     label: string;
     maxHeight?: number;
     fillHeight?: boolean;
+    /** Automatically persists column widths, visibility, and pinning per-user in Core User Preferences. */
+    persistKey?: string;
+    persistSystemId?: string;
+    columnWidths?: Record<string, number>;
+    defaultColumnWidths?: Record<string, number>;
+    onColumnWidthsChange?: (widths: Record<string, number>) => void;
+    onResetColumnLayout?: () => void;
     dataSource?: NtrDataGridDataSource;
     exportFormats?: ("csv" | "xlsx")[];
     exportFileName?: string;
