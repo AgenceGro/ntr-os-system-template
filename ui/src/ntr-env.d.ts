@@ -1538,6 +1538,75 @@ declare module "@ntr-os/ui" {
   export const NtrDatePicker: React.FC<NtrDatePickerProps>;
   export const NtrResizablePanels: React.FC<NtrResizablePanelsProps>;
   export const NtrReorderableList: <T>(props: NtrReorderableListProps<T>) => React.ReactElement | null;
+  export type NtrDataGridValue = string | number | null;
+  export type NtrDataGridRow = { id: string; [key: string]: NtrDataGridValue };
+  export type NtrDataGridSort = { key: string; dir: "asc" | "desc" };
+  export type NtrDataGridFilters = Record<string, string | string[]>;
+  export interface NtrDataGridColumn {
+    key: string;
+    label: string;
+    width?: number;
+    minWidth?: number;
+    type?: "text" | "number" | "currency" | "percent" | "select" | "date";
+    decimals?: number;
+    editable?: boolean;
+    options?: string[];
+    pinned?: boolean;
+    hidden?: boolean;
+    aggregate?: "sum" | "average" | "min" | "max" | "count" | "none";
+    sortable?: boolean;
+    filterable?: boolean;
+    groupable?: boolean;
+  }
+  export interface NtrDataGridRowsRequest {
+    start: number;
+    end: number;
+    sort: NtrDataGridSort[];
+    filters: NtrDataGridFilters;
+    search: string;
+    signal: AbortSignal;
+  }
+  export interface NtrDataGridRowsResult {
+    rows: NtrDataGridRow[];
+    rowCount: number;
+    totals?: Record<string, number | null>;
+  }
+  export interface NtrDataGridRowPatch {
+    rowId: string;
+    changes: Record<string, NtrDataGridValue>;
+  }
+  export interface NtrDataGridDataSource {
+    getRows: (request: NtrDataGridRowsRequest) => Promise<NtrDataGridRowsResult>;
+    updateRows?: (patches: NtrDataGridRowPatch[]) => Promise<void>;
+    sourceKey?: string;
+    revision?: number | string;
+    blockSize?: number;
+  }
+  export interface NtrDataGridBulkAction {
+    label: string;
+    icon?: React.ReactNode;
+    tone?: "danger";
+    onAction: (rows: NtrDataGridRow[]) => void;
+  }
+  export interface NtrDataGridProps {
+    columns: NtrDataGridColumn[];
+    rows?: NtrDataGridRow[];
+    label: string;
+    maxHeight?: number;
+    fillHeight?: boolean;
+    dataSource?: NtrDataGridDataSource;
+    exportFormats?: ("csv" | "xlsx")[];
+    exportFileName?: string;
+    bulkActions?: NtrDataGridBulkAction[];
+    canDeleteRows?: boolean;
+    totals?: boolean;
+    emptyMessage?: string;
+    onRowOpen?: (row: NtrDataGridRow) => void;
+  }
+
+  export const NtrDataGrid: React.FC<NtrDataGridProps>;
+  export const NtrEntitySlots: React.FC<{ urn: string; className?: string }>;
+  export const NtrEntityBadges: React.FC<{ urn: string; className?: string }>;
   export const NtrRichTextEditor: React.FC<NtrRichTextEditorProps>;
   export const NtrEntityLink: React.FC<NtrEntityLinkProps>;
 }
