@@ -144,10 +144,30 @@ func TestIdentityInterceptorCapturesHeaders(t *testing.T) {
 
 	inReq := connect.NewRequest(&emptypb.Empty{})
 	inReq.Header().Set(HeaderSub, "principal:carol")
+	inReq.Header().Set(HeaderLocale, "fr-CA")
 	if _, err := next(context.Background(), inReq); err != nil {
 		t.Fatalf("interceptor call: %v", err)
 	}
 	if capturedSub != "principal:carol" {
 		t.Fatalf("expected captured X-Ntr-Sub 'principal:carol', got %q", capturedSub)
+	}
+}
+
+func TestLocaleFromContextAndPropagation(t *testing.T) {
+	if got := LocaleFromContext(context.Background()); got != "en" {
+		t.Fatalf("expected default locale 'en', got %q", got)
+	}
+
+	inHdr := http.Header{}
+	inHdr.Set(HeaderLocale, "fr-CA")
+	ctx := WithIncomingHeaders(context.Background(), inHdr)
+
+	if got := LocaleFromContext(ctx); got != "fr-CA" {
+		t.Fatalf("expected locale 'fr-CA', got %q", got)
+	}
+
+	out := ForwardIdentity(ctx, connect.NewRequest(&emptypb.Empty{}))
+	if got := out.Header().Get(HeaderLocale); got != "fr-CA" {
+		t.Fatalf("expected X-Ntr-Locale propagated as 'fr-CA', got %q", got)
 	}
 }

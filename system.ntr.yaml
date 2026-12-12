@@ -21,6 +21,11 @@ system:
         on_warning: pulse
         on_error: shake
 
+i18n:
+  default_locale: en
+  supported_locales: ["en", "fr"]
+  bundles_dir: ui/locales
+
 modules:
   - name: items
     proto_package: acme.ntr.starter.items.v1

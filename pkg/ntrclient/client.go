@@ -24,6 +24,7 @@ const (
 	HeaderActorSub      = "X-Ntr-Actor-Sub"
 	HeaderCallerSystem  = "X-Ntr-Caller-System"
 	HeaderTargetSystem  = "X-Ntr-Target-System"
+	HeaderLocale        = "X-Ntr-Locale"
 
 	defaultBaseURL = "http://127.0.0.1:8444"
 )
@@ -35,6 +36,7 @@ var propagatedIdentityHeaders = []string{
 	HeaderSub,
 	HeaderActorSub,
 	HeaderCallerSystem,
+	HeaderLocale,
 }
 
 type incomingHeadersKey struct{}
@@ -58,6 +60,16 @@ func IncomingHeadersFromContext(ctx context.Context) http.Header {
 	}
 	hdr, _ := ctx.Value(incomingHeadersKey{}).(http.Header)
 	return hdr
+}
+
+// LocaleFromContext returns the BCP-47 locale tag from X-Ntr-Locale captured in ctx (defaulting to "en").
+func LocaleFromContext(ctx context.Context) string {
+	if hdr := IncomingHeadersFromContext(ctx); len(hdr) > 0 {
+		if loc := strings.TrimSpace(hdr.Get(HeaderLocale)); loc != "" {
+			return loc
+		}
+	}
+	return "en"
 }
 
 // IdentityInterceptor is a Connect-RPC unary server interceptor that automatically attaches
@@ -256,7 +268,7 @@ func NewPeerClient(ctx context.Context, targetSystemID string, extraOpts ...conn
 // Example:
 //
 //	peer := ntrclient.NewPeerClient(ctx, "ntr.os/apps/business-core")
-//	orgs := ntrclient.ConnectClient(peer, businessv1connect.NewOrganizationServiceClient)
+//	parties := ntrclient.ConnectClient(peer, businessv1connect.NewPartyServiceClient)
 func ConnectClient[C any](p *PeerClient, constructor func(connect.HTTPClient, string, ...connect.ClientOption) C) C {
 	return constructor(p.HTTPClient, p.BaseURL, p.ConnectOptions...)
 }

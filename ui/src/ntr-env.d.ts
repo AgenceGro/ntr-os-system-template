@@ -16,8 +16,86 @@ declare module "@ntr-os/sdk" {
     accent?: NtrThemeAccent;
     density?: NtrDensity;
     locale?: string;
+    workspaceDefaultLocale?: string;
+    setLocale?: (locale: string) => Promise<void> | void;
+    localesBaseUrl?: string;
+    systemLocalesBaseUrls?: Record<string, string>;
+    activityTypes?: NtrActivityTypeDescriptor[];
+    principalType?: NtrPrincipalType;
     timezone?: string;
     hourFormat?: NtrHourFormat;
+  }
+
+  export type NtrPrincipalType = "INTERNAL" | "EXTERNAL";
+
+  export interface NtrRailIconProps {
+    size: number;
+    accentColor: string;
+    active: boolean;
+    hovered: boolean;
+    notificationCount: number;
+    notificationPulseSeq: number;
+    status: NtrSystemStatus;
+    reducedMotion: boolean;
+  }
+
+  export interface NtrFilePreviewerProps {
+    objectId: string;
+    presignedUrl: string;
+    thumbnailUrl?: string;
+    filename: string;
+    mimeType: string;
+    metadata: Record<string, string>;
+    theme: NtrThemeMode;
+    installationId: string;
+    toast?: NtrToastAPI;
+  }
+
+  export interface NtrActivityTypeDescriptor {
+    systemId: string;
+    systemDisplayName?: string;
+    eventType: string;
+    label: string;
+    icon?: string;
+    color?: string;
+    cardSlotId?: string;
+    defaultVisibility?: string;
+  }
+
+  export interface NtrActivityEntry {
+    id: string;
+    resourceUrn: string;
+    systemId: string;
+    kind: number;
+    parentCommentId: string;
+    authorSub: string;
+    authorDisplayName: string;
+    authorAvatarUrl: string;
+    bodyMarkdown: string;
+    mentionedSubs: string[];
+    mentionedUrns: string[];
+    reactions: Array<{ emoji: string; count: number; principalSubs: string[]; reactedByMe: boolean }>;
+    visibility: number;
+    eventType: string;
+    metadata: Record<string, string>;
+    createdAt?: { seconds: bigint; nanos?: number };
+    editedAt?: { seconds: bigint; nanos?: number };
+    deletedAt?: { seconds: bigint; nanos?: number };
+    title: string;
+    summary: string;
+    icon: string;
+    cardSlotId: string;
+    secondaryResourceUrns: string[];
+    isRolledUp: boolean;
+    canAccessSourceSystem: boolean;
+  }
+
+  export interface NtrActivityCardProps {
+    entry: NtrActivityEntry;
+    resourceUrn: string;
+    isRolledUp: boolean;
+    canAccessSourceSystem: boolean;
+    locale: string;
   }
 
   export interface NtrPinnedResource {
@@ -70,7 +148,7 @@ declare module "@ntr-os/sdk" {
     loading: boolean;
     /** Last fetch error message, if any. */
     error: string | null;
-    /** Forces a fresh `IamService.listPrincipals` fetch, bypassing the 5-minute TTL. */
+    /** Forces a fresh IAM hydration fetch (`BatchResolvePrincipals` / `ListPrincipals`), bypassing the 5-minute TTL. */
     refresh: () => Promise<NtrPrincipalRecord[]>;
   }
 
@@ -508,6 +586,30 @@ declare module "@ntr-os/sdk" {
     onClose?: () => void;
   }
 
+  export interface NtrBannerInput {
+    id: string;
+    message: string;
+    tone?: "info" | "warning" | "danger" | "success";
+    dismissible?: boolean;
+    actionLabel?: string;
+    onAction?: () => void;
+  }
+
+  export interface NtrResourcePickRequest {
+    title?: string;
+    systemId?: string;
+    resourceClass?: string;
+    placeholder?: string;
+  }
+
+  export interface NtrResourcePick {
+    urn: string;
+    systemId: string;
+    resourceClass: string;
+    title: string;
+    subtitle?: string;
+  }
+
   export interface NtrHostContextValue {
     transport: Transport;
     principal?: NtrPrincipalInfo | null;
@@ -530,6 +632,12 @@ declare module "@ntr-os/sdk" {
     themeAccent?: NtrThemeAccent;
     density?: NtrDensity;
     locale?: string;
+    workspaceDefaultLocale?: string;
+    setLocale?: (locale: string) => Promise<void> | void;
+    localesBaseUrl?: string;
+    systemLocalesBaseUrls?: Record<string, string>;
+    activityTypes?: NtrActivityTypeDescriptor[];
+    principalType?: NtrPrincipalType;
     timezone?: string;
     hourFormat?: NtrHourFormat;
     systemState?: Record<string, Record<string, unknown>>;
@@ -543,6 +651,9 @@ declare module "@ntr-os/sdk" {
     closeUserProfile?: () => void;
     activeUserProfileId?: string | null;
     openQuickCreate?: (slotIdOrSystemId: string, activeUrn?: string) => void;
+    publishBanner?: (banner: NtrBannerInput) => void;
+    dismissBanner?: (id: string) => void;
+    pickResource?: (req?: NtrResourcePickRequest) => Promise<NtrResourcePick | null>;
   }
 
   export interface NtrRealtimeMessage<T = unknown> {
@@ -555,13 +666,46 @@ declare module "@ntr-os/sdk" {
     clientId: string;
     principalId: string;
     displayName: string;
+    state?: Record<string, unknown>;
+  }
+
+  export interface NtrChannelSubscribeOptions {
+    /** Async token provider for `auth_mode: "channel_token"` Ed25519 channel JWTs (Phase 51). */
+    getToken?: () => Promise<string>;
+  }
+
+  export interface UseNtrChannelOptions<T = unknown> {
+    installationId?: string;
+    /** Async token provider for `auth_mode: "channel_token"` channels; auto-refreshes before expiry. */
+    getToken?: () => Promise<string>;
+    onMessage?: (msg: NtrRealtimeMessage<T>) => void;
+    enabled?: boolean;
+  }
+
+  export interface UseNtrPresenceOptions {
+    installationId?: string;
+    /** Async token provider for `auth_mode: "channel_token"` channels; auto-refreshes before expiry. */
+    getToken?: () => Promise<string>;
+    /** Optional ephemeral presence state broadcast when connected or updated. */
+    state?: Record<string, unknown>;
+    enabled?: boolean;
   }
 
   export class NtrRealtimeClient {
     isConnected(): boolean;
     connect(): void;
-    subscribe(channel: string, listener: (msg: NtrRealtimeMessage) => void): () => void;
-    subscribePresence(channel: string, listener: (members: NtrPresenceMember[]) => void): () => void;
+    disconnect(): void;
+    subscribe(
+      channel: string,
+      listener: (msg: NtrRealtimeMessage) => void,
+      options?: NtrChannelSubscribeOptions,
+    ): () => void;
+    subscribePresence(
+      channel: string,
+      listener: (members: NtrPresenceMember[]) => void,
+      options?: NtrChannelSubscribeOptions,
+    ): () => void;
+    publishEphemeral(channel: string, data: unknown, options?: { minIntervalMs?: number }): void;
     onConnectionChange(fn: (connected: boolean) => void): () => void;
   }
 
@@ -576,7 +720,9 @@ declare module "@ntr-os/sdk" {
     | "quick_create"
     | "entity_hover_card"
     | "user_profile_panel"
-    | "entity_action";
+    | "entity_action"
+    | "activity_card"
+    | "activity_action";
 
   export type NtrSlotPreferredSize = "sm" | "md" | "lg";
 
@@ -631,6 +777,19 @@ declare module "@ntr-os/sdk" {
     urlPatterns?: string[];
     /** Phase 43 Entity Hover Card URN prefix (e.g. "ntr://ntr.os/apps/notes/note/"). */
     urnPrefix?: string;
+    /** Phase 46 Declarative Entity Action metadata (`placement: "entity_action"`). */
+    actionKind?: "quick_create" | "navigate" | "rpc" | string;
+    urlTemplate?: string;
+    targetRpc?: string;
+    payloadTemplateJson?: string;
+    confirmText?: string;
+    tone?: "default" | "primary" | "danger" | string;
+    quickCreateSlotId?: string;
+    /** Phase 50 Rich Activity Card unlicensed render & source-system capability metadata. */
+    allowUnlicensedRender?: boolean;
+    canAccessSourceSystem?: boolean;
+    activityCardComponent?: React.ComponentType<NtrActivityCardProps>;
+    embedBlockComponent?: React.ComponentType<NtrEmbedBlockProps>;
   }
 
   export interface NtrPickedFile {
@@ -659,18 +818,53 @@ declare module "@ntr-os/sdk" {
     onCancel?: () => void;
   }
 
+  export interface NtrGuestRoleOption {
+    value: string;
+    label: string;
+  }
+
   export interface NtrGuestInviteModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     systemId: string;
     resourceUrn?: string;
     resourceUrns?: string[];
-    availableRoles?: Array<string | { value: string; label: string }>;
+    availableRoles?: Array<string | NtrGuestRoleOption>;
     defaultRole?: string;
     defaultPersonUrn?: string;
     title?: string;
     className?: string;
     onInvited?: (response: unknown) => void;
+  }
+
+  export type NtrConnectionScope = "workspace" | "user";
+
+  export interface NtrConnectButtonProps {
+    connectorKey: string;
+    scope?: NtrConnectionScope;
+    label?: string;
+    extraScopes?: string[];
+    returnUrl?: string;
+    usePopup?: boolean;
+    disabled?: boolean;
+    className?: string;
+    onConnected?: (connection: unknown) => void;
+    onDisconnected?: () => void;
+    onError?: (error: Error) => void;
+  }
+
+  export interface NtrCommentComposerProps {
+    resourceUrn: string;
+    systemId?: string;
+    parentCommentId?: string;
+    allowGuestVisibilityToggle?: boolean;
+    defaultVisibility?: "internal" | "shared";
+    placeholder?: string;
+    actionPath?: string;
+    autoFocus?: boolean;
+    className?: string;
+    onPosted?: (entry: NtrActivityEntry) => void;
+    onCancel?: () => void;
   }
 
   export interface NtrActivityTimelineProps {
@@ -680,6 +874,18 @@ declare module "@ntr-os/sdk" {
     showChannelLinks?: boolean;
     showComposer?: boolean;
     actionPath?: string;
+    /** Phase 50: Initial state for including secondary_resource_urns roll-up entries. */
+    includeSecondaryDefault?: boolean;
+    /** Phase 50: Show the "Include linked people's activity" toggle in the timeline header. */
+    showIncludeSecondaryToggle?: boolean;
+    /** Phase 50: Show activity-type filter chips (All / Comments / registered types). Defaults to true. */
+    showFilters?: boolean;
+    /** Phase 50: Optional explicit allowlist of event_type values displayed as filter chips. */
+    filterableEventTypes?: string[];
+    /** Phase 50: Optional source system_id filter passed to ListActivity. */
+    systemIds?: string[];
+    /** Phase 50: Subscribe to live activity updates on this URN when realtime is available. Defaults to true. */
+    enableRealtime?: boolean;
     className?: string;
   }
 
@@ -883,7 +1089,116 @@ declare module "@ntr-os/sdk" {
     canvas?: NtrCanvasMode;
   }
 
-  export function createNtrTransport(opts?: { baseUrl?: string; installationId?: string }): Transport;
+  export interface NtrRelativeTimeFormatter {
+    (
+      value: Date | string | number,
+      opts?: Intl.RelativeTimeFormatOptions & { now?: Date | number },
+    ): string;
+    (
+      value: number,
+      unit: Intl.RelativeTimeFormatUnit,
+      opts?: Intl.RelativeTimeFormatOptions,
+    ): string;
+  }
+
+  export interface NtrLocaleAPI {
+    locale: string;
+    baseLocale: string;
+    workspaceDefaultLocale: string;
+    setLocale: (locale: string) => Promise<void> | void;
+    timezone: string;
+    hourFormat: NtrHourFormat;
+    formatDate: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
+    formatTime: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
+    formatDateTime: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
+    formatRelativeTime: NtrRelativeTimeFormatter;
+    formatNumber: (n: number, opts?: Intl.NumberFormatOptions) => string;
+    formatCurrency: (n: number, currency?: string, opts?: Intl.NumberFormatOptions) => string;
+  }
+
+  // Phase 48 Internationalization (i18n) SDK
+  export type NtrTranslationMessageValue = string | NtrTranslationMessages;
+  export interface NtrTranslationMessages {
+    [key: string]: NtrTranslationMessageValue;
+  }
+  export type NtrTranslationBundles = Record<string, NtrTranslationMessages>;
+  export type NtrTranslateVars = Record<string, string | number | boolean | null | undefined>;
+  export type NtrNestedKeys<T, Prefix extends string = ""> = T extends Record<string, unknown>
+    ? string extends keyof T
+      ? string
+      : {
+          [K in Extract<keyof T, string>]: T[K] extends string
+            ? `${Prefix}${K}`
+            : T[K] extends Record<string, unknown>
+              ? NtrNestedKeys<T[K], `${Prefix}${K}.`>
+              : `${Prefix}${K}`;
+        }[Extract<keyof T, string>]
+    : string;
+  export type NtrBundleKeys<T extends NtrTranslationBundles> = T extends { en: infer En }
+    ? En extends Record<string, unknown>
+      ? string extends keyof En
+        ? string
+        : NtrNestedKeys<En>
+      : string
+    : string;
+  export type NtrTranslateFn<K extends string = string> = ((
+    key: K,
+    vars?: NtrTranslateVars,
+  ) => string) & {
+    readonly locale: string;
+    readonly baseLocale: string;
+  };
+  export interface NtrTransProps {
+    i18nKey?: string;
+    defaults?: string;
+    systemId?: string;
+    messages?: NtrTranslationBundles;
+    values?: NtrTranslateVars;
+    components?: Record<
+      string,
+      React.ReactElement<{ children?: React.ReactNode }> | ((children: React.ReactNode) => React.ReactNode)
+    >;
+    locale?: string;
+  }
+
+  // Phase 52 Hybrid Mailbox Sync SDK
+  export interface NtrMailboxClient {
+    readonly raw: Record<string, any>;
+    listMailboxes: (req?: Record<string, any>) => Promise<any>;
+    startMailboxOAuth: (req: Record<string, any>) => Promise<any>;
+    completeMailboxOAuth: (req: Record<string, any>) => Promise<any>;
+    disconnectMailbox: (req: Record<string, any>) => Promise<any>;
+    listExclusions: (req?: Record<string, any>) => Promise<any>;
+    setExclusions: (req: Record<string, any>) => Promise<any>;
+    searchMessages: (req?: Record<string, any>) => Promise<any>;
+    getThread: (req: Record<string, any>) => Promise<any>;
+    storeAndLinkThread: (req: Record<string, any>) => Promise<any>;
+    unlinkThread: (req: Record<string, any>) => Promise<any>;
+    setThreadVisibility: (req: Record<string, any>) => Promise<any>;
+    syncTrackedAddresses: (req: Record<string, any>) => Promise<any>;
+    sendMailboxEmail: (req: Record<string, any>) => Promise<any>;
+    saveMailboxDraft: (req: Record<string, any>) => Promise<any>;
+  }
+
+  export interface UseNtrMailboxesOptions {
+    includeShared?: boolean;
+    ownerTypeFilter?: number;
+    autoLoad?: boolean;
+  }
+
+  export interface UseNtrMailboxesResult extends NtrMailboxClient {
+    mailboxes: any[];
+    providers: any[];
+    loading: boolean;
+    error: string | null;
+    refresh: () => Promise<any | null>;
+  }
+
+  export function createNtrTransport(opts?: {
+    baseUrl?: string;
+    installationId?: string;
+    locale?: string | (() => string | undefined);
+  }): Transport;
   export function useNtrHost(): NtrHostContextValue;
   export function useNtrFeatureGate(key: string, fallback?: boolean): boolean;
   export function useNtrSidebar(config: NtrSidebarConfig | null): void;
@@ -891,6 +1206,11 @@ declare module "@ntr-os/sdk" {
   export function useNtrToast(): NtrToastAPI;
   export function useNtrConfirm(): (opts: NtrConfirmOptions) => Promise<boolean>;
   export function useNtrCommands(commands: NtrCommandRegistration[]): void;
+  export function useNtrBanners(): {
+    publish: (banner: NtrBannerInput) => void;
+    dismiss: (id: string) => void;
+  };
+  export function useNtrResourcePicker(): (req?: NtrResourcePickRequest) => Promise<NtrResourcePick | null>;
   export function useNtrSystemStyles(systemId: string, css: string): void;
   export function injectSystemStyles(systemId: string, css: string): () => void;
   export function useNtrTheme(): {
@@ -916,16 +1236,50 @@ declare module "@ntr-os/sdk" {
     toggleSidebar: () => void;
     update: (patch: NtrUserPreferencesPatch) => Promise<void> | void;
   };
-  export function useNtrLocale(): {
-    locale: string;
-    timezone: string;
-    hourFormat: NtrHourFormat;
-    formatDate: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
-    formatTime: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
-    formatDateTime: (v: Date | string | number, opts?: Intl.DateTimeFormatOptions) => string;
-    formatNumber: (n: number, opts?: Intl.NumberFormatOptions) => string;
-    formatCurrency: (n: number, currency?: string, opts?: Intl.NumberFormatOptions) => string;
-  };
+  export function useNtrLocale(): NtrLocaleAPI;
+  export function useNtrT<TBundles extends NtrTranslationBundles>(
+    messages: TBundles,
+  ): NtrTranslateFn<NtrBundleKeys<TBundles>>;
+  export function useNtrT(
+    systemId?: string,
+    inlineFallback?: NtrTranslationBundles,
+  ): NtrTranslateFn<string>;
+  export const NtrTrans: React.FC<NtrTransProps>;
+  export function registerSystemTranslations(systemId: string, bundles: NtrTranslationBundles): void;
+  export function registerSystemLocalesBaseUrl(systemId: string, localesBaseUrl: string): void;
+  export function loadSystemTranslations(
+    systemId: string,
+    locale: string,
+    localesBaseUrl?: string,
+    fetcher?: typeof fetch,
+  ): Promise<boolean>;
+  export function getSystemTranslations(systemId: string): NtrTranslationBundles;
+  export function clearSystemTranslations(systemId?: string): void;
+  export function normalizeLocale(locale?: string | null): string;
+  export function extractBaseLocale(locale?: string | null): string;
+  export function getLocaleFallbackChain(locale?: string | null, fallbackLocale?: string): string[];
+  export function getActiveLocale(): string | undefined;
+  export function setActiveLocale(locale?: string | null): void;
+  export function resolveTranslation(
+    bundles: NtrTranslationBundles | undefined,
+    key: string,
+    locale?: string,
+    fallbackLocale?: string,
+  ): string | undefined;
+  export function formatMessage(template: string, vars?: NtrTranslateVars, locale?: string): string;
+  export function translate(
+    bundles: NtrTranslationBundles | undefined,
+    key: string,
+    vars?: NtrTranslateVars,
+    locale?: string,
+    fallbackLocale?: string,
+  ): string;
+  export function formatRelativeTimeValue(
+    locale: string,
+    valueOrDate: Date | string | number,
+    unitOrOpts?: Intl.RelativeTimeFormatUnit | (Intl.RelativeTimeFormatOptions & { now?: Date | number }),
+    maybeOpts?: Intl.RelativeTimeFormatOptions,
+  ): string;
   export function useNtrUserState<T>(
     systemId: string,
     key: string,
@@ -970,9 +1324,36 @@ declare module "@ntr-os/sdk" {
   export function normalizePrincipalId(id: string): string;
   export function matchNtrUrnPattern(pattern: string, entityUrn: string): boolean;
   export function useNtrBlockExtensions(targetSlot?: string): SlotRegistration[];
-  export function useNtrChannel<T = unknown>(channel: string | null, listener: (msg: NtrRealtimeMessage<T>) => void): void;
+  export function useNtrChannel<T = unknown>(
+    channel: string,
+    options?: UseNtrChannelOptions<T>,
+  ): {
+    lastMessage: NtrRealtimeMessage<T> | null;
+    connected: boolean;
+    publishEphemeral: (data: unknown, publishOpts?: { minIntervalMs?: number }) => void;
+  };
   export function getSharedRealtimeClient(): NtrRealtimeClient;
-  export function useNtrPresence(channel: string | null): NtrPresenceMember[];
+  export function useNtrPresence(
+    channel: string,
+    options?: UseNtrPresenceOptions,
+  ): { members: NtrPresenceMember[]; connected: boolean };
+  export function useNtrAppBadge(unreadCount: number): void;
+  export function useNtrMailboxes(options?: UseNtrMailboxesOptions): UseNtrMailboxesResult;
+  export function createNtrMailboxClient(transport: Transport): NtrMailboxClient;
+  export function listMailboxes(transport: Transport, req?: Record<string, any>): Promise<any>;
+  export function startMailboxOAuth(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function completeMailboxOAuth(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function disconnectMailbox(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function listExclusions(transport: Transport, req?: Record<string, any>): Promise<any>;
+  export function setExclusions(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function searchMessages(transport: Transport, req?: Record<string, any>): Promise<any>;
+  export function getThread(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function storeAndLinkThread(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function unlinkThread(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function setThreadVisibility(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function syncTrackedAddresses(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function sendMailboxEmail(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function saveMailboxDraft(transport: Transport, req: Record<string, any>): Promise<any>;
 
   export interface NtrPublicShareContext {
     shareId: string;
@@ -1004,8 +1385,19 @@ declare module "@ntr-os/sdk" {
     onShareChanged?: (share: unknown) => void;
   }
 
+  export const NtrSlot: React.FC<{
+    name?: string;
+    slotId?: string;
+    placement?: NtrSlotPlacement;
+    urn?: string;
+    context?: Record<string, unknown>;
+    componentProps?: Record<string, unknown>;
+    fallback?: React.ReactNode;
+  }>;
+  export const NtrConnectButton: React.FC<NtrConnectButtonProps>;
   export const NtrFilePicker: React.FC<NtrFilePickerProps>;
   export const NtrGuestInviteModal: React.FC<NtrGuestInviteModalProps>;
+  export const NtrCommentComposer: React.FC<NtrCommentComposerProps>;
   export const NtrShareDialog: React.FC<NtrShareDialogProps>;
   export const NtrActivityTimeline: React.FC<NtrActivityTimelineProps>;
   export const NtrEmbedBlockHost: <TConfig = Record<string, unknown>>(
@@ -1015,8 +1407,36 @@ declare module "@ntr-os/sdk" {
   // Core protobuf service namespaces re-exported from @ntr-os/sdk
   export const iamV1: Record<string, any>;
   export const directoryV1: Record<string, any>;
+  export const ingressV1: Record<string, any>;
+  export const egressV1: Record<string, any>;
+  export const extNotificationsV1: Record<string, any>;
+  export const extStorageV1: Record<string, any>;
+  export const catalogV1: Record<string, any>;
+  export const updatesV1: Record<string, any>;
+  export const pdpV1: Record<string, any>;
+  export const eventsV1: Record<string, any>;
+  export const knowledgeEventsV1: Record<string, any>;
+  export const auditV1: Record<string, any>;
+  export const emailV1: Record<string, any>;
+  export const inboundEmailV1: Record<string, any>;
+  export const mailboxV1: Record<string, any>;
   export const storageV1: Record<string, any>;
+  export const storageProviderV1: Record<string, any>;
+  export const connectorsV1: Record<string, any>;
+  export const schedulerV1: Record<string, any>;
+  export const portalsV1: Record<string, any>;
+  export const sharingV1: Record<string, any>;
+  export const activityV1: Record<string, any>;
+  export const aiV1: Record<string, any>;
+  export const gatesV1: Record<string, any>;
+  export const settingsV1: Record<string, any>;
+  export const notificationsV1: Record<string, any>;
+  export const observabilityV1: Record<string, any>;
+  export const realtimeV1: Record<string, any>;
   export const searchV1: Record<string, any>;
+  export const uiV1: Record<string, any>;
+  export const devV1: Record<string, any>;
+  export const manifestV1: Record<string, any>;
 }
 
 declare module "@ntr-os/ui" {
@@ -1841,6 +2261,123 @@ declare module "@ntr-os/ui" {
   }
   export const NtrEntityActions: React.FC<NtrEntityActionsProps>;
 
+  export interface NtrChipOption {
+    value: string;
+    label: string;
+  }
+
+  export interface NtrChipGroupProps {
+    options: NtrChipOption[];
+    value: string[];
+    onValueChange: (value: string[]) => void;
+    label: string;
+    multiple?: boolean;
+    maxVisible?: number;
+    className?: string;
+  }
+
+  export type NtrDateReelMode = "datetime" | "date" | "time";
+
+  export interface NtrDateReelPreset {
+    label: string;
+    value: Date | ((today: Date) => Date);
+  }
+
+  export interface NtrDateReelLabels {
+    day?: string;
+    month?: string;
+    date?: string;
+    year?: string;
+    hour?: string;
+    minute?: string;
+    period?: string;
+    at?: string;
+    presets?: string;
+    confirm?: string;
+    pending?: string;
+    done?: string;
+    failed?: string;
+  }
+
+  export interface NtrDateReelProps {
+    mode?: NtrDateReelMode;
+    value?: Date;
+    defaultValue?: Date;
+    onChange?: (value: Date) => void;
+    today?: Date;
+    minDate?: Date;
+    maxDate?: Date;
+    minuteStep?: 1 | 5 | 10 | 15 | 30;
+    hourCycle?: 12 | 24;
+    locale?: string;
+    presets?: readonly NtrDateReelPreset[] | false;
+    title?: string;
+    onConfirm?: (value: Date) => void | Promise<void>;
+    labels?: NtrDateReelLabels;
+    intro?: boolean;
+    speed?: number;
+    paused?: boolean;
+    accent?: string;
+    label?: string;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+
+  export interface PageHeaderProps {
+    title: string;
+    description?: string;
+    actions?: React.ReactNode;
+    tabs?: React.ReactNode;
+  }
+
+  export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    variant?: "primary" | "secondary" | "danger" | "ghost";
+    size?: "sm" | "md";
+  }
+
+  export interface BadgeProps {
+    tone?: "neutral" | "accent" | "success" | "warning" | "danger";
+    dot?: boolean;
+    children: React.ReactNode;
+  }
+
+  export interface StatusDotProps {
+    tone?: "neutral" | "success" | "warning" | "danger";
+    label: string;
+  }
+
+  export interface CardProps {
+    title?: string;
+    subtitle?: string;
+    actions?: React.ReactNode;
+    children: React.ReactNode;
+  }
+
+  export interface EmptyStateProps {
+    title: string;
+    description: string;
+    action?: React.ReactNode;
+  }
+
+  export interface BannerProps {
+    severity?: "info" | "success" | "warning" | "error";
+    message: string;
+    onDismiss?: () => void;
+  }
+
+  export const PageHeader: React.FC<PageHeaderProps>;
+  export const Button: React.FC<ButtonProps>;
+  export const Badge: React.FC<BadgeProps>;
+  export const StatusDot: React.FC<StatusDotProps>;
+  export const Card: React.FC<CardProps>;
+  export const EmptyState: React.FC<EmptyStateProps>;
+  export const Banner: React.FC<BannerProps>;
+  export const SystemErrorBoundary: React.ComponentType<{ systemId: string; children: React.ReactNode }>;
+
+  export function normalizePrincipalId(id: string): string;
+  export function toCanonicalPrincipalSub(id: string): string;
+  export const NtrChipGroup: React.FC<NtrChipGroupProps>;
+  export const NtrDateReel: React.FC<NtrDateReelProps>;
   export const NtrDataGrid: React.FC<NtrDataGridProps>;
   export const NtrEntitySlots: React.FC<{ urn: string; className?: string }>;
   export const NtrEntityBadges: React.FC<{ urn: string; className?: string }>;

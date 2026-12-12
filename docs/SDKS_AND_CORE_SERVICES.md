@@ -4,6 +4,11 @@
 
 Every System has immediate access to NTR-OS's frontend React SDK (`@ntr-os/sdk`), Arc UI component bridge (`@ntr-os/ui`), and backend binary Connect-RPC Core Services.
 
+> **Companion Reference Handbooks:**
+> - [`docs/SYSTEM_MANIFEST_REFERENCE.md`](SYSTEM_MANIFEST_REFERENCE.md) — every `system.ntr.yaml` section, enum value, and `ntr lint` rule.
+> - [`docs/REGO_AND_SECURITY_REFERENCE.md`](REGO_AND_SECURITY_REFERENCE.md) — exact OPA Rego `input.jwt` / `input.rpc` / `input.resource` schema, `policies/roles.yaml`, Headless UI access, and External Guest isolation.
+> - [`docs/BACKEND_RUNTIME_REFERENCE.md`](BACKEND_RUNTIME_REFERENCE.md) — exact `_ntr.outbox` / `_ntr.inbox_dedupe` DDL, injected pod env vars, binary Connect-RPC headers, and live BSR contract discovery.
+
 ---
 
 ## 1. Identity, Principals & External Guests (NEVER Re-Invent Auth!)
@@ -15,42 +20,98 @@ Every System has immediate access to NTR-OS's frontend React SDK (`@ntr-os/sdk`)
   ```tsx
   import { useNtrHost } from "@ntr-os/sdk";
 
-  const { principal, transport, theme, navigate, gates } = useNtrHost();
-  // principal = { id, displayName, email, type?: "INTERNAL" | "EXTERNAL" }
+  const { principal, principalType, transport, theme, navigate, featureGates } = useNtrHost();
+  // principal = { id, displayName, email, type?: "INTERNAL" | "EXTERNAL", avatarUrl? }
   ```
-- **Principal Hydration (`useNtrPrincipals`, `<NtrPrincipalChip />`, `<NtrAvatar />`):** Never display raw `principal:<uuid>` IDs in tables, cards, or activity rows. Hydrate cached workspace principals via `useNtrPrincipals(ids?)` (from `@ntr-os/sdk` or `@ntr-os/ui`) or render `<NtrPrincipalChip principalId={sub} />` and `<NtrAvatar principalId={sub} />` directly.
+- **Guest-Safe Principal Hydration (`useNtrPrincipals`, `<NtrPrincipalChip />`, `<NtrAvatar />`):**
+  - Never display raw `principal:<uuid>` IDs in tables, cards, or activity rows.
+  - `useNtrPrincipals(ids?)` (Phase 51) calls `IamService/BatchResolvePrincipals` (`allow_external: true`, returning `{ id, display_name, avatar_url, type, status }` without leaking internal emails), so External Guests and non-admin internal users never hit `403`.
+  - Render `<NtrPrincipalChip principalId={sub} />` and `<NtrAvatar principalId={sub} />` directly (clicking opens the Shell User Profile Drawer; pass `interactive={false}` to opt out).
 - **User Picker:** `<NtrPrincipalSelector />` from `@ntr-os/ui` — searchable workspace member picker backed by Core Directory.
-- **Invite External Collaborators / Clients:** `<NtrGuestInviteModal />` from `@ntr-os/sdk` — invites external users (e.g., clients into a specific Slack channel, portal, or document) strictly scoped to your System and resource; external guests can **never** see other Systems or Administration routes.
+- **Invite External Collaborators / Clients (`<NtrGuestInviteModal />`):**
+  - Drop in `<NtrGuestInviteModal open={open} onOpenChange={setOpen} systemId="..." resourceUrn={urn} />` from `@ntr-os/sdk`.
+  - Calls `PortalsService/InviteExternalGuest`, enforces the workspace's `max_external_seats` quota (reusing existing guest principals consumes zero extra seats), supports delegatable `core.portals.guests.invite` for non-admin channel/project owners (strictly bounded to `ui.portal.allow_external_principals: true` Systems), sends localized (`X-Ntr-Locale`) magic-link emails, and emits `ntr.core.portals.guest_invited` on `NTR_EVENTS`.
+  - **Adaptive Guest Shell:** External guests see zero Admin/Marketplace/Updates/Global Search chrome. When a guest has UI access to only 1 System, Core Shell auto-hides the far-left Systems Dock so your System behaves like a clean Client Portal.
 
 ### Backend (Go + Protobuf)
-- Read verified identity injected by `ntr-pdp`:
+- Read verified identity injected by `ntr-pdp` (client-supplied `X-Ntr-*` headers are stripped at the perimeter):
   - `X-Ntr-Sub` (canonical principal subject)
-  - `X-Ntr-Principal-Email`
-  - `X-Ntr-Principal-Type` (`INTERNAL` or `EXTERNAL`)
-  - `X-Ntr-Permissions` (resolved permission list)
-- Look up workspace users & groups via `ntr.core.iam.v1.DirectoryService` / `IamService`.
-- Declare System roles & permissions in `policies/roles.yaml`, access defaults in `system.ntr.yaml` (`access_defaults`), and ABAC/RBAC rules in `policies/authz.rego`.
+  - `X-Ntr-Ptype` (`INTERNAL`, `EXTERNAL`, `SERVICE_ACCOUNT`, or `PUBLIC_SHARE`)
+  - `X-Ntr-Act` (optional RFC 8693 On-Behalf-Of actor)
+  - `X-Ntr-Internal-Jwt` (verified Ed25519 JWT for Phase 2 `PdpService` & peer RPC forwarding)
+  - `X-Ntr-Permissions` (resolved comma-separated permissions for this System)
+  - `X-Ntr-Locale` (sanitized BCP-47 locale tag, e.g. `en`, `fr-CA`)
+- Declare System roles & permissions in `policies/roles.yaml`, advisory access defaults in `system.ntr.yaml` (`access_defaults`), optional Headless UI gate (`ui.ui_required_permission`), and custom ABAC rules in `policies/authz.rego`. See [`docs/REGO_AND_SECURITY_REFERENCE.md`](REGO_AND_SECURITY_REFERENCE.md).
 
 ---
 
-## 2. Shell Chrome: Sidebar, Top Bar, Breadcrumbs & `Cmd+K`
+## 2. Internationalization (i18n) SDK (Phase 48)
+
+Every NTR-OS workspace supports per-user & workspace-default locales (`en` and `fr-CA` / `fr` shipped out of the box in Core Shell) and zero-boilerplate localization for third-party Systems.
+
+### Locale Resolution Chain
+1. Explicit `X-Ntr-Locale` header / user preference (`core_user_preferences.locale`; `"auto"` inherits workspace default)
+2. Workspace default (`core_instance_settings.default_locale`)
+3. System manifest default (`i18n.default_locale` in `system.ntr.yaml`)
+4. Request `Accept-Language` / browser locale → hard fallback `"en"`
+
+### Frontend (`useNtrT`, `<NtrTrans />`, `useNtrLocale`)
+```tsx
+import { useNtrT, NtrTrans, useNtrLocale, registerSystemTranslations } from "@ntr-os/sdk";
+import en from "../locales/en.json";
+import fr from "../locales/fr.json";
+
+// Option A: Inline typed translation bundles (instant autocomplete for nested keys)
+const MESSAGES = { en, fr } as const;
+
+export function ItemSummary({ count, name }: { count: number; name: string }) {
+  const t = useNtrT(MESSAGES);
+  const { locale, baseLocale, workspaceDefaultLocale, setLocale, formatDate, formatRelativeTime, formatNumber, formatCurrency } =
+    useNtrLocale();
+
+  return (
+    <div>
+      <p>{t("items.count", { count })}</p>
+      {/* Supports {var} interpolation and ICU plurals: "{count, plural, =0 {No items} one {# item} other {# items}}" */}
+      <p>
+        <NtrTrans
+          i18nKey="items.greeting"
+          messages={MESSAGES}
+          values={{ name }}
+          components={{ strong: <strong /> }}
+        />
+      </p>
+      <span>{formatRelativeTime(new Date())} · {formatCurrency(420, "CAD")}</span>
+    </div>
+  );
+}
+
+// Option B: System-ID lookup with lazy loading from i18n.bundles_dir (/assets/systems/<hash>/locales/<locale>.json)
+// registerSystemTranslations("acme.internal/ntr/starter", { en, fr });
+// const t = useNtrT("acme.internal/ntr/starter");
+```
+- Automatic fallback chain: `fr-CA` → `fr` → workspace/system default → `en` → key.
+- `createNtrTransport()` automatically attaches `X-Ntr-Locale` on every Connect-RPC request.
+- On the backend, read `X-Ntr-Locale` (or `ntrcore.LocaleFromContext(ctx)` in Go SDK / `ntrclient.LocaleFromContext(ctx)` in starter's `pkg/ntrclient`) to localize errors, notifications, and emails.
+
+---
+
+## 3. Shell Chrome v2 & `@ntr-os/ui` Primitives
 
 > **HARD RULE:** Do **not** render a second application sidebar inside your System unless strictly content-contextual. The NTR-OS Core Shell owns the far-left Systems Dock, the collapsible Managed Main Menu sidebar, and the Top Bar.
 
-### Managed Main Menu Sidebar (`useNtrSidebar`)
-> **Strict `NtrIconName` typing:** All `icon` props on `useNtrSidebar`, `useNtrTopbar`, `useNtrInspectorRail`, and `useNtrSelectionBar` use the strict `NtrIconName` union declared in `ui/src/ntr-env.d.ts`. Annotate `useMemo<NtrSidebarConfig>(...)` and `useMemo<NtrTopbarConfig>(...)` so TypeScript validates icon names at compile time.
+### Managed Main Menu Sidebar (`useNtrSidebar`) & Top Bar (`useNtrTopbar`)
+> **Strict `NtrIconName` typing:** All `icon` props on `useNtrSidebar`, `useNtrTopbar`, `useNtrInspectorRail`, and `useNtrSelectionBar` accept the strict `NtrIconName` union declared in `ui/src/ntr-env.d.ts` (matching Core Shell's `iconRegistry.tsx`). Annotate `useMemo<NtrSidebarConfig>(...)` and `useMemo<NtrTopbarConfig>(...)` so TypeScript validates icon names at compile time.
 
 ```tsx
 import { useMemo } from "react";
-import { useNtrSidebar, type NtrSidebarConfig } from "@ntr-os/sdk";
+import { useNtrSidebar, useNtrTopbar, type NtrSidebarConfig, type NtrTopbarConfig } from "@ntr-os/sdk";
 
 const sidebar = useMemo<NtrSidebarConfig>(
   () => ({
-    filterable: true, // Opt-in client-side quick filter input at the top of the sidebar
+    filterable: true,
     filterPlaceholder: "Filter items…",
-    headerActions: [
-      { id: "refresh", icon: "refresh", label: "Refresh", onClick: reload },
-    ],
+    headerActions: [{ id: "refresh", icon: "refresh", label: "Refresh", onClick: reload }],
     headerAction: { label: "New item", shortcut: "N", onClick: () => openCreate() },
     sections: [
       {
@@ -58,60 +119,31 @@ const sidebar = useMemo<NtrSidebarConfig>(
         title: "Workspace",
         collapsible: true,
         onAdd: () => openCreate(),
-        addLabel: "Create item",
         items: [
           {
             id: "all",
-            kind: "link" as const,
+            kind: "link",
             label: "All items",
             path: "/starter",
             icon: "home",
             badge: count,
             quickAction: { id: "quick-add", icon: "plus", label: "Quick create", onClick: () => openCreate() },
-            actions: [
-              { kind: "toggle" as const, id: "pin", label: "Pin to top", pressed: isPinned, onChange: setPinned },
-              { kind: "separator" as const, id: "sep" },
-              { kind: "button" as const, id: "copy", label: "Copy link", icon: "copy", onClick: copyLink },
-            ],
           },
-          { id: "archive", kind: "link" as const, label: "Archived", path: "/starter/archive", icon: "folder" },
         ],
       },
     ],
-    widgets: [
-      { id: "usage", title: "Quota", icon: "activity", value: "42%", progress: 42, subtitle: "420 / 1,000 items", tone: "info" as const },
-    ],
-    bottomItems: [
-      { id: "import", kind: "link" as const, label: "Import CSV", path: "/starter/import", icon: "upload" },
-    ],
-    footerStatus: { label: "Synced", tone: "success" as const },
+    widgets: [{ id: "usage", title: "Quota", icon: "activity", value: "42%", progress: 42, tone: "info" }],
+    bottomItems: [{ id: "import", kind: "link", label: "Import CSV", path: "/starter/import", icon: "upload" }],
+    footerStatus: { label: "Synced", tone: "success" },
   }),
-  [count, isPinned],
+  [count],
 );
-
 useNtrSidebar(sidebar);
-```
-Supported sidebar slots & item features:
-- `filterable` / `filterPlaceholder` — Shell-managed client-side quick-filter across sections & nested trees.
-- `headerActions` — up to 2 compact icon buttons in the sidebar header next to Settings & Collapse.
-- `quickAction` — optional single hover icon button directly beside the item menu trigger on any row.
-- `actions` — rich row & section dropdown/context menus supporting the same primitives as `useNtrTopbar` (`button`, `toggle`, `segmented`, `separator`) as well as simple legacy actions.
-- `widgets` — bounded collapsible mini-widgets pinned above the footer.
-- `bottomItems` — fixed non-scrolling utility links pinned above `footerStatus` (e.g. Trash, Templates, Import).
-
-### Managed Top Bar: Breadcrumbs, Status, Search, View Switcher, Facet Filters, Actions & Subbar (`useNtrTopbar`)
-Let the NTR-OS Shell render your page breadcrumbs, live status, inline search, centered view switcher, toolbar controls (including `kind: "select"` and multi-facet `kind: "filter-menu"` items on both `items` and `subbar.items`), and contextual subbar cleanly inside the Shell Top Bar:
-```tsx
-import { useMemo } from "react";
-import { useNtrTopbar, type NtrTopbarConfig } from "@ntr-os/sdk";
 
 useNtrTopbar(
   useMemo<NtrTopbarConfig>(
     () => ({
-      breadcrumbs: [
-        { label: "Starter", path: "/starter" },
-        { label: currentItem?.title ?? "All items" },
-      ],
+      breadcrumbs: [{ label: "Starter", path: "/starter" }, { label: "All items" }],
       status: { label: saving ? "Saving…" : "Saved", tone: saving ? "warning" : "success", shimmer: saving },
       center: {
         kind: "segmented",
@@ -143,17 +175,7 @@ useNtrTopbar(
             kind: "filter-menu",
             id: "filters",
             label: "Filter",
-            facets: [
-              {
-                id: "status",
-                label: "Status",
-                mode: "multi",
-                options: [
-                  { value: "open", label: "Open" },
-                  { value: "done", label: "Done" },
-                ],
-              },
-            ],
+            facets: [{ id: "status", label: "Status", mode: "multi", options: [{ value: "open", label: "Open" }] }],
             values: filterValues,
             onChange: setFilterValues,
             onReset: () => setFilterValues({}),
@@ -163,65 +185,47 @@ useNtrTopbar(
       canvas: "standard", // or "flush" for edge-to-edge tables/canvases
       items: [
         { id: "presence", kind: "presence", members: activeMembers },
-        { id: "fullwidth", kind: "toggle", label: "Full width", pressed: fullWidth, onChange: setFullWidth },
-        {
-          id: "actions-group",
-          kind: "group",
-          items: [
-            { id: "refresh", kind: "button", label: "Refresh", icon: "refresh", onClick: reload },
-            { id: "create", kind: "button", label: "New item", tone: "primary", onClick: openCreate },
-          ],
-        },
-        {
-          id: "more",
-          kind: "menu",
-          label: "Options",
-          items: [
-            { id: "export", kind: "button", label: "Export CSV", onClick: exportCsv },
-            { id: "sep-del", kind: "separator" },
-            { id: "delete", kind: "button", label: "Delete", tone: "danger", onClick: remove },
-          ],
-        },
+        { id: "create", kind: "button", label: "New item", tone: "primary", onClick: openCreate },
       ],
     }),
-    [currentItem, saving, viewMode, query, sortBy, filterValues, activeMembers, fullWidth, reload],
+    [saving, viewMode, query, sortBy, filterValues, activeMembers],
   ),
 );
 ```
 
 ### Managed Chrome v2 & Shell SDK Hooks (`@ntr-os/sdk`)
-- **`useNtrInspectorRail(config)`** — mounts a docked, resizable, persistent right inspector rail (persists open state & width via `storageKey`, auto-injects a topbar `PanelRight` toggle button). Use `useNtrInspector()` for transient overlay drawers or programmatic `dock`/`undock`.
-- **`useNtrShortcuts(bindings)`** — registers keyboard shortcuts for the current view and automatically lists them in the Shell's `?` Keyboard Shortcuts modal (skips focused inputs unless `allowInInput: true` with a modifier).
-- **`useNtrSelectionBar(config)`** — renders the Shell's floating bottom bulk-action bar for multi-selected items (auto-hides when `count <= 0`).
-- `useNtrToast()` — `toast.success(title, desc)`, `toast.error(title, desc)`, `toast.show({ title, tone })`.
-- `useNtrConfirm()` — `await confirm({ title, description, tone: "danger", confirmLabel: "Delete" })`.
-- `useNtrCommands([...])` — register contextual `Cmd+K` commands dynamically.
-- `useNtrBanners()` — publish non-blocking workspace banners.
-- `useNtrBackgroundTasks()` — report long-running background task progress in the Shell chrome.
-- `useNtrUnsavedChanges(isDirty)` — prompt before navigating away or hot-swapping during upgrades.
-- **`useNtrTheme()`** — read & update the user's 4-axis theme (`theme` resolved `"light" | "dark"`, `mode` `"light" | "dark" | "system"`, `skin` `"default" | "paper" | "slate" | "forest" | "high-contrast"`, `accent` `"neutral" | "blue" | "violet" | "green" | "amber" | "orange" | "coral" | "rose"`).
-- **`useNtrPreferences()`** — read/update per-user Core preferences (`mode`, `skin`, `accent`, `density`, `locale`, `timezone`, `hourFormat`, `sidebarCollapsed`).
-- **`useNtrLocale()`** — locale/timezone-aware formatters (`formatDate`, `formatTime`, `formatDateTime`, `formatNumber`, `formatCurrency`) respecting the user's Account → Appearance & Locale settings.
-- **`useNtrUserState<T>(systemId, key, defaultValue)`** — per-user, per-System persistent UI state stored in Core Postgres (`core_user_preferences.system_state`) and synced across devices.
-- **`useNtrPins()`** — cross-system favorites/pins (`pins`, `isPinned(urn)`, `pin(...)`, `unpin(urn)`, `toggle(...)`), surfaced automatically on Home Overview & `Cmd+K`. Pair with `<NtrPinButton />` from `@ntr-os/ui`.
-- **`useNtrUserProfile()`** — open the Shell-managed User Profile Drawer (`open(principalId)`, `close()`). Clicking any `<NtrPrincipalChip />` or `<NtrAvatar />` opens it automatically (opt out with `interactive={false}`).
+- **`useNtrInspectorRail(config)`** — docked, drag-resizable, persistent right inspector rail (`storageKey`, auto-injects topbar `PanelRight` toggle + `]` shortcut). Use `useNtrInspector()` for transient drawers or programmatic `dock`/`undock`.
+- **`useNtrShortcuts(bindings)`** — registers view keyboard shortcuts and auto-lists them in the Shell `?` Keyboard Shortcuts modal (skips focused inputs unless `allowInInput: true` with a modifier).
+- **`useNtrSelectionBar(config)`** — floating bottom bulk-action bar (auto-hides when `count <= 0`).
+- **`useNtrAppBadge(unreadCount)`** (Phase 51) — syncs unread counts to the installed PWA OS badge via `navigator.setAppBadge()` / `clearAppBadge()` and clears cleanly on unmount.
+- **`useNtrToast()`**, **`useNtrConfirm()`**, **`useNtrCommands([...])`**, **`useNtrBanners()`**, **`useNtrBackgroundTasks()`**, **`useNtrUnsavedChanges(isDirty)`**, **`useNtrBeforeHotSwap(flush)`**, **`useNtrSystemStyles(id, css)`**.
+- **`useNtrTheme()`** (4-axis `mode`, `skin`, `accent`, resolved `theme`), **`useNtrPreferences()`**, **`useNtrUserState<T>(systemId, key, defaultValue)`** (cross-device Postgres-persisted UI state), **`useNtrPins()`** (+ `<NtrPinButton />`), **`useNtrUserProfile()`**, **`useNtrFeatureGate(key)`**.
+
+### Key Pre-Exposed `@ntr-os/ui` Primitives (Zero Bundle Cost)
+Always prefer `@ntr-os/ui` before adding npm packages (Arc Pro available at **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**):
+- **Controls & Pickers:** `NtrButton`, `NtrDropdownMenu`, `NtrSelect`, `NtrInput`, `NtrSearchField`, `NtrCheckbox`, **`NtrSwitch`**, **`NtrCombobox`** (searchable + creatable), **`NtrDatePicker`** (calendar + presets), **`NtrDateReel`** (3D momentum date/time reel picker), **`NtrChipGroup`** (spring-animated filter chips with overflow folding), `NtrEmojiPicker`, `NtrCopyButton`, `NtrPrincipalSelector`, **`NtrResourcePicker`** / `NtrEntityPicker` (Core Search + instant empty-query recents).
+- **Overlays, Layout & Rich Editing:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, **`NtrPopover*`**, `NtrTooltip`, `NtrConfirmPopover`, `NtrTabs*`, `NtrSegmentedControl`, `NtrCard`, **`NtrResizablePanels`** (`storageKey` persistence), **`NtrReorderableList`** (pointer drag + keyboard reorder), lazy **`NtrRichTextEditor`** (Markdown/HTML + `@` mentions + `#` entity links — **never bundle your own TipTap**!).
+- **Data, Identity & Anti-Flicker Feedback:** `NtrDataGrid`, `NtrLineChart`, `NtrSparkline`, `NtrGauge`, `NtrSplitBar`, `NtrAnimatedCounter`, **`NtrPrincipalChip`**, **`NtrAvatar`**, `NtrAvatarGroup`, `NtrEntityLink`, `NtrEntitySlots`, `NtrEntityBadges`, `NtrEntityActions`, `NtrPinButton`, `NtrFilePreview`, `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `NtrAlert`, `NtrEmptyState`, **`NtrSkeleton`** (built-in anti-flicker default **`delayMs={150}`**; pass `delayMs={0}` for immediate), `NtrTextShimmer`.
 
 ---
 
-## 3. Canonical Business Entities (`ntr.os/apps/business-core` `v0.2.0+` ERP Party Model)
+## 4. Canonical Business Entities (`ntr.os/apps/business-core` `v0.2.7+` ERP Party Model)
 
 **NEVER** create your own `clients`, `companies`, `organizations`, `suppliers`, `contacts`, `people`, `contracts`, or `projects` tables.
 
-Business Core implements the canonical ERP Party Model: Organizations (including Internal Legal Entities) and People share a single `Party` supertype with extensible Party Roles, Commercial Accounts, temporal Party Relationships, unified Contact Mechanisms, generalized Identifications, dual-party Contracts, and client/internal Projects.
+Business Core models Organizations (including internal legal entities) and People under a single canonical **`Party`** supertype (`ntr://ntr.os/apps/business-core/party/<uuid>`) with extensible Party Roles, Commercial Accounts, temporal Party Relationships, unified Contact Mechanisms, generalized Identifications, dual-party Contracts (`ntr://ntr.os/apps/business-core/contract/<uuid>`), and Projects (`ntr://ntr.os/apps/business-core/project/<uuid>`).
 
 1. Declare `ntr.os/apps/business-core` under `dependencies.hard` (or `dependencies.soft`) in `system.ntr.yaml`.
-2. Store only canonical UUIDv7 IDs or URNs (`ntr://ntr.os/apps/business-core/party/<uuid>`, `ntr://ntr.os/apps/business-core/contract/<uuid>`, `ntr://ntr.os/apps/business-core/project/<uuid>`).
-3. Hydrate names in batches via `PartyService/BatchGetParties` and subscribe to `PartyMergedEvent` (plus `ContractUpdatedEvent` / `ProjectUpdatedEvent`).
-4. Use **`<NtrResourcePicker />`** / **`<NtrEntityPicker />`** (`@ntr-os/ui`, backed by Core Search with instant empty-query recents) in forms, **`<NtrEntityLink />`** for inline URN/URL links with hover preview cards, and **`<NtrDataGrid />`** (`@ntr-os/ui`) for large server-virtualized editable tables.
-5. Embed your System's panels on Business Core detail screens via `ui.slots` (`placement: entity_panel`, `target_urn_pattern: "ntr://ntr.os/apps/business-core/party/*"`).
+2. Store only canonical UUIDv7 IDs or URNs.
+3. Hydrate records in batches via **`ntr.business.v1.PartyService/BatchGetParties`** (and `EngagementService` for Contracts/Projects).
+4. Subscribe to live Business Core events via `events.subscribes`:
+   - **`ntr.business.v1.PartyMergedEvent`** (re-point stored `source_party_id` / `source_urn` references to `target_party_id` / `target_urn`)
+   - `ntr.business.v1.PartyUpsertedEvent`, `PartyArchivedEvent`, `PartyRoleChangedEvent`, `CommercialAccountChangedEvent`, `PartyRelationshipChangedEvent`
+   - `ntr.business.v1.ContractUpsertedEvent`, `ntr.business.v1.ProjectUpsertedEvent`
+5. Use **`<NtrResourcePicker />`** / `<NtrEntityPicker />` in forms, **`<NtrEntityLink />`** for inline URN/URL hover previews, and `ui.slots` (`entity_panel`, `entity_badge`, `entity_action`, `activity_card`, `activity_action`) targeting `ntr://ntr.os/apps/business-core/party/*`.
+6. **Headless Compatibility (Phase 49):** Even if an Admin sets Business Core to **`API only (Headless)`** for non-technical users, `PartyService/BatchGetParties`, Core Search, `<NtrResourcePicker />`, and embedded cross-system slots keep working seamlessly!
 
 ### Calling Peer Systems from Go (`pkg/ntrclient`)
-This starter includes a zero-Core-dependency Go helper at `pkg/ntrclient` for calling Core services and peer Systems (such as `ntr.os/apps/business-core`):
 ```go
 // Register ntrclient.IdentityInterceptor() on your Connect server handler once, then:
 peer := ntrclient.NewPeerClient(ctx, "ntr.os/apps/business-core")
@@ -230,118 +234,183 @@ resp, err := parties.BatchGetParties(ctx, ntrclient.ForwardIdentity(ctx, connect
     Ids: partyIDs,
 })))
 ```
-`pkg/ntrclient` resolves `NTR_PDP_URL` / `NTR_GATEWAY_URL` automatically, enforces binary Connect-RPC protobuf encoding (`application/proto`), and forwards caller identity headers (`Authorization`, `Cookie`, `X-Ntr-Internal-Jwt`, `X-Ntr-Sub`, `X-Ntr-Actor-Sub`, `X-Ntr-Caller-System`) across System-to-System hops.
+`pkg/ntrclient` resolves `NTR_PDP_URL` / `NTR_PDP_LOCAL_URL` / `NTR_PDP_ADDR` / `NTR_GATEWAY_URL`, enforces binary Connect-RPC (`application/proto`), and propagates caller identity + `X-Ntr-Locale` headers automatically.
 
 ---
 
-## 4. Cross-System Slots, Embed Blocks & Global Search (`Cmd+K`)
+## 5. Cross-System UI Slots, Rich Activity Cards & Global Search
 
-### UI Slots (`ui.slots` in `system.ntr.yaml`)
-Export named React components from `ui/src/index.tsx` accepting `NtrSlotComponentProps`:
-- `entity_panel` — contextual card mounted on another System's entity page via `<NtrEntitySlots urn={entity.urn} />`.
-- `entity_badge` — compact pill mounted via `<NtrEntityBadges urn={entity.urn} />`.
-- `overview_widget` — dashboard card shown on the NTR-OS Home overview screen.
-- `sidebar_panel` — contextual sidebar widget.
-- `topbar_pill` — compact topbar status/action pill.
-- `embed_block` — interactive block embeddable inside **Notes** slash-command menus (`/business-core`, etc.) via `<NtrEmbedBlockHost />` and `useNtrBlockExtensions()`.
-- `admin_settings` — custom settings UI rendered directly inside **Administration → Installed Systems → Your System**.
-- **`quick_create`** — global creation modal surfaced in `Cmd+K` from *any* System; receives `quickCreateContext` (`activePath`, `activeSystemId`, `activeTitle`, `activeUrn`, `onClose`).
-- **`entity_hover_card`** — inline hover preview card triggered automatically whenever any System renders `<NtrEntityLink urn={...} href={...} />` matching your declared `urn_prefix` or `url_patterns`.
-- **`user_profile_panel`** — contextual card mounted inside the global Shell **User Profile Drawer** whenever a user clicks any avatar or `<NtrPrincipalChip />` (receives `context.principalId`, `context.principalSub`, `context.email`, `context.displayName`).
-- **`entity_action`** — declarative cross-system action button (`action_kind: quick_create | navigate | rpc`) mounted on another System's entity detail page via `<NtrEntityActions urn={...} />` (zero React bundle required!).
+### All 13 Manifest UI Slots (`ui.slots` in `system.ntr.yaml`)
+Export named React components from `ui/src/index.tsx` accepting `NtrSlotComponentProps` (or `NtrActivityCardProps` for `activity_card`, `NtrEmbedBlockProps` for `embed_block`):
+- **`entity_panel`** — contextual card mounted on another System's entity page via `<NtrEntitySlots urn={entity.urn} />`.
+- **`entity_badge`** — compact pill mounted via `<NtrEntityBadges urn={entity.urn} />`.
+- **`entity_action`** — declarative cross-system button (`action_kind: quick_create | navigate | rpc`) mounted via `<NtrEntityActions urn={...} />` (**zero React bundle required**).
+- **`entity_hover_card`** — inline hover preview card triggered automatically whenever any System renders `<NtrEntityLink urn={...} href={...} />` matching `urn_prefix`, `target_urn_pattern`, or `url_patterns`.
+- **`overview_widget`** — dashboard card (`preferred_size: sm | md | lg`) on the Core Shell Home overview.
+- **`sidebar_panel`** / **`topbar_pill`** — contextual sidebar widget or admin-approved topbar status pill.
+- **`embed_block`** — interactive block embeddable inside **Notes** slash-command menus (`/business-table`, etc.) via `<NtrEmbedBlockHost />` and `useNtrBlockExtensions()`.
+- **`admin_settings`** — custom settings UI rendered inside **Administration → Installed Systems → Your System** (receives `settingsContext`).
+- **`quick_create`** — global creation modal surfaced in `Cmd+K` from any System (receives `quickCreateContext`: `activePath`, `activeSystemId`, `activeTitle`, `activeUrn`, `onClose`).
+- **`user_profile_panel`** — contextual card mounted inside the Shell **User Profile Drawer** when clicking any avatar or `<NtrPrincipalChip />`.
+- **`activity_card`** (Phase 50) — rich cross-system card rendered inside `<NtrActivityTimeline />`.
+  - Set **`allow_unlicensed_render: true`** in `system.ntr.yaml` so internal users *without* access to your System can still view the card's self-contained `entry.metadata` snapshot on shared timelines (e.g., CRM call logged on a Business Core Person) while `ntr-pdp` strictly blocks all backend RPCs to your System!
+  - Check `canAccessSourceSystem` before rendering interactive buttons that call your backend:
+    ```tsx
+    import type { NtrActivityCardProps } from "@ntr-os/sdk";
 
-### Global Search (`ntr.core.search.v1.SearchService`)
-Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` with each record's URN, title, body snippet, and ACL metadata. Records automatically appear in `Cmd+K` with real-time OPA permission filtering.
+    export function CrmCallActivityCard({
+      entry,
+      resourceUrn,
+      isRolledUp,
+      canAccessSourceSystem,
+      locale,
+    }: NtrActivityCardProps) {
+      return (
+        <div>
+          <strong>{entry.title}</strong>
+          <p>{entry.summary}</p>
+          {/* Only render interactive RPC/navigation actions when viewer has access to your System */}
+          {canAccessSourceSystem && (
+            <button onClick={() => openRecording(entry.metadata.call_id)}>Listen to call</button>
+          )}
+        </div>
+      );
+    }
+    ```
+  - If your System is uninstalled or the card throws an error, `<NtrActivityTimeline />` automatically falls back to a clean Arc structured card built from `entry.title`, `entry.summary`, `entry.icon`, `entry.bodyMarkdown`, and `entry.metadata`.
+- **`activity_action`** (Phase 50) — quick-action button mounted in the `<NtrActivityTimeline />` header (e.g., `"+ Log call"`, `"+ Send email"` — strictly hidden unless the caller holds `required_permission`).
 
-### Executable `Cmd+K` Actions (`ui.actions` in `system.ntr.yaml`)
-Declare parameterized quick-actions (`text`, `number`, `select`, `boolean`, `entity_urn`, `date`) that execute binary Connect-RPC methods directly from `Cmd+K` with full PDP permission enforcement.
-
----
-
-## 5. Realtime WebSockets & Live Presence
-
-Declare channels under `realtime.channels` in `system.ntr.yaml` (with `required_permission`, `presence`, and `history_size`):
-- **Backend:** Publish live updates via `ntr.core.realtime.v1.RealtimeService/Publish` (e.g., when a record changes or a user is granted access so sidebars/lists update live without page refreshes).
+### Cross-System Rich Activity Timeline (`<NtrActivityTimeline />` & `ActivityService`)
 - **Frontend:**
   ```tsx
-  import { useNtrChannel, useNtrPresence } from "@ntr-os/sdk";
+  import { NtrActivityTimeline } from "@ntr-os/sdk";
 
-  useNtrChannel(`items:${workspaceId}`, (msg) => {
-    reloadItems();
-  });
-  const viewers = useNtrPresence(`item:${itemId}`);
+  <NtrActivityTimeline
+    resourceUrn={party.urn}
+    systemId="ntr.os/apps/business-core"
+    showIncludeSecondaryToggle
+    includeSecondaryDefault={false}
+    showFilters
+    enableRealtime
+    allowGuestVisibilityToggle
+  />
   ```
+- **Backend (`ntr.core.activity.v1.ActivityService/RecordActivityEvent`):**
+  - Provide `title`, `summary`, `icon` (`NtrIconName`), `card_slot_id`, self-contained snapshot `metadata` (`map<string, string>`), and `secondary_resource_urns` (e.g., logging a call on a Person URN with `secondary_resource_urns: [orgURN]` automatically rolls it up to the Organization's timeline when `include_secondary: true`!).
+  - Visibility levels:
+    - `ACTIVITY_VISIBILITY_INTERNAL_ONLY` (default — visible to all internal users who can read the host URN)
+    - `ACTIVITY_VISIBILITY_SHARED_WITH_GUESTS` (visible to authorized external guests)
+    - `ACTIVITY_VISIBILITY_SOURCE_SYSTEM_ONLY` (strictly hidden unless the viewer *also* has access to `entry.system_id`)
+  - Declare filter chips & defaults under `extensions.activity_types[]` in `system.ntr.yaml`.
+
+### Global Search & Executable `Cmd+K` Actions
+- Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` for OPA-filtered `Cmd+K` search and `<NtrResourcePicker />` results/recents.
+- Declare parameterized `ui.actions[]` in `system.ntr.yaml` to invoke binary Connect-RPC methods directly from `Cmd+K`.
 
 ---
 
-## 6. Object Storage & Pluggable Storage Providers
+## 6. Realtime WebSockets, Per-Channel Ed25519 ACL & Presence (ADR-40 + Phase 51)
 
-- **Standard Storage (`ntr.core.storage.v1.StorageService`):**
+Declare channels under `realtime.channels` in `system.ntr.yaml`:
+- **`auth_mode: "permission"` (default):** Coarse RBAC checked against `required_permission`.
+- **`auth_mode: "channel_token"` + `allow_external: true` (Phase 51):** Per-room/per-channel zero-trust ACL for multiplayer apps (like chat/Slack clones) and invited external guests:
+  - Backend mints a short-lived Ed25519 JWT (default 15m, max 1h) bound to `(principal_sub, inst:<installation_id>:<channel>, can_subscribe, can_publish)` via **`ntr.core.realtime.v1.RealtimeService/MintChannelToken`**.
+  - Backend kicks a removed/revoked user instantaneously from live WebSockets via **`RealtimeService/RevokeChannelMember`**.
+  - Backend publishes messages via `RealtimeService/Publish` or `Broadcast`.
+
+```tsx
+import { useNtrChannel, useNtrPresence, useNtrAppBadge } from "@ntr-os/sdk";
+
+// Standard permission-gated OR per-channel Ed25519 token subscription (auto-refreshes before expiry!)
+const { connected, lastMessage, publishEphemeral } = useNtrChannel(`rooms:${roomId}`, {
+  installationId,
+  getToken: async () => (await myClient.getRoomRealtimeToken({ roomId })).token,
+  onMessage: (msg) => handleLiveMessage(msg.data),
+});
+
+// Live presence + ephemeral state broadcast (e.g. typing indicator)
+const { members } = useNtrPresence(`rooms:${roomId}`, {
+  installationId,
+  getToken: async () => (await myClient.getRoomRealtimeToken({ roomId })).token,
+  state: { typing: isTyping },
+});
+
+// Sync unread badge to installed PWA OS icon
+useNtrAppBadge(unreadCount);
+```
+
+---
+
+## 7. Hybrid Mailbox Sync (`MailboxService` & `useNtrMailboxes` — Phase 52)
+
+Build unified inboxes and Deal/Contact email tabs using NTR-OS Core's provider-abstracted **`ntr.core.mailbox.v1.MailboxService`** (Gmail shipped; Microsoft 365 / Outlook drop-in ready) without bulk-ingesting years of email history:
+
+- **Users connect personal mailboxes** in *Account Settings → Connected Mailboxes* (with personal exclusion rules: block addresses/domains or exclude internal coworkers).
+- **Admins connect shared team mailboxes** (`sales@`, `support@`) in *Administration → Connections → Shared Mailboxes*.
+- **Hybrid Storage Model:**
+  - `SearchMessages(query, mailbox_ids, resource_urn, include_live: true)` runs Postgres full-text search on selectively stored threads **in parallel** with live provider search on the caller's connected mailboxes, deduplicating results and tagging each with `is_stored` and `linked_urns`.
+  - `GetThread(mailbox_id, thread_id | provider_thread_id)` serves from Postgres if stored, or fetches live on demand without persisting.
+  - `StoreAndLinkThread` / `UnlinkThread` / `SetThreadVisibility` (`PRIVATE` vs `SHARED`) selectively persist and attach threads to Deal/Party/Project URNs.
+  - `SyncTrackedAddresses(system_id, addresses, replace_all)` registers active CRM contact emails so Core's background delta-sync worker automatically captures replies & mobile-sent emails while ignoring all excluded/unrelated traffic.
+  - `SendMailboxEmail` / `SaveMailboxDraft` sends & threads directly through the user's real Gmail/Outlook mailbox, persists immediately, emits `ntr.core.mailbox.message_stored` (`MailboxMessageStoredEvent`) on `NTR_EVENTS`, and optionally records an `ActivityEntry` (`mailbox.email_sent`) on linked URNs!
+
+### Frontend Hook (`useNtrMailboxes`)
+```tsx
+import { useNtrMailboxes, mailboxV1 } from "@ntr-os/sdk";
+
+export function DealEmailTab({ dealUrn }: { dealUrn: string }) {
+  const mailbox = useNtrMailboxes({ includeShared: true });
+
+  const searchDealEmails = async (query: string) => {
+    const res = await mailbox.searchMessages({
+      query,
+      resourceUrn: dealUrn,
+      includeLive: true,
+      limit: 25,
+    });
+    return res.messages;
+  };
+
+  const sendReply = async (mailboxId: string, to: string[], subject: string, htmlBody: string) => {
+    await mailbox.sendMailboxEmail({
+      mailboxId,
+      to,
+      subject,
+      htmlBody,
+      linkResourceUrns: [dealUrn],
+      visibility: mailboxV1.MailboxThreadVisibility.SHARED,
+      recordActivity: true,
+    });
+  };
+  // ...
+}
+```
+
+---
+
+## 8. Object Storage, AI & Models, Connectors, Sharing & Other Core Services
+
+- **Object Storage (`ntr.core.storage.v1.StorageService` / `StorageProviderService`):**
   - Declare buckets in `system.ntr.yaml` under `infrastructure.object_storage.buckets`.
-  - Call `CreateUploadUrl`, `CreateDownloadUrl`, and `DeleteObject` (Core handles presigned URLs, quota metering, and virus/content-type checks).
-  - In React UI, use **`<NtrFilePicker />`** (`@ntr-os/sdk`) and **`<NtrFilePreview />`** (`@ntr-os/ui`) for inline/fullscreen document, image, PDF, and media previews.
-- **Custom Storage Providers (`ntr.core.storage.v1.StorageProviderService`):**
-  - Systems can register as pluggable storage providers (e.g., a Google Drive or SharePoint System exposing external drives natively inside NTR-OS Storage & `NtrFilePicker`).
-- **Custom Storage Processors (`ntr.ext.storage.v1`):**
-  - Plug in thumbnailers, OCR, transcription, or indexing pipelines for uploaded files.
+  - Call `CreateUploadUrl`, `CreateDownloadUrl`, `DeleteObject`; use `<NtrFilePicker />` (`@ntr-os/sdk`) and `<NtrFilePreview />` (`@ntr-os/ui`).
+  - Systems can also implement pluggable storage drives (`storage_providers`) or document processors (`extensions.document_processors`, `extensions.file_previewers`).
+- **AI & Models + RAG (`ntr.core.ai.v1.AiService`):**
+  - **Never store OpenAI, Anthropic, or Gemini API keys inside your System.** Call `Complete`, `StreamComplete`, `Embed` via centrally managed profiles and publish `KnowledgeDocumentIndexedEvent` via `_ntr.outbox`.
+- **External OAuth2 Connectors (`ntr.core.connectors.v1.ConnectorsService`):**
+  - **Never build OAuth2 flows or store third-party refresh tokens in your DB.** Declare `connectors[]` in `system.ntr.yaml` (`scope: "user"` or `"workspace"`), drop `<NtrConnectButton connectorKey="quickbooks" scope="workspace" />` (`@ntr-os/sdk`) in React, and call `GetAccessToken` / `ProxyRequest` on the backend.
+- **Hardened Public Sharing (`ntr.core.sharing.v1.SharingService`):**
+  - Declare `public_sharing` in `system.ntr.yaml`, mark read-only RPCs with `allow_public_share: true`, and drop `<NtrShareDialog resourceUrn={item.urn} />` (`@ntr-os/sdk`) into your UI.
+- **Transactional & Inbound Email (`ntr.core.email.v1.EmailService` & `InboundEmailService`):**
+  - Send transactional email via `SendEmail` (Resend in prod, Mailpit in `make dev`); subscribe to `EmailReceivedEvent` for inbound replies. *(For full user/team Gmail & Outlook sync, use `MailboxService` in Section 7.)*
+- **Notifications (`ntr.core.notifications.v1.NotificationService` & `ntr.ext.notifications.v1`):**
+  - `SendNotification` (with interactive `NotificationAction` buttons), `SetBadgeCount` (drives Dock icon badge & animations), `PublishBanner`, and pluggable delivery channels (`extensions.notification_channels`).
+- **Scheduler (`ntr.core.scheduler.v1.SchedulerService`):** Durable cron & one-shot jobs (no duplicate in-pod goroutine timers).
+- **System Settings (`ntr.core.settings.v1.SystemSettingsService`):** Protobuf-annotated `(.ntr.settings.v1.setting)` fields (`secret: true` = KMS-encrypted & write-only) + `admin_settings` UI slot.
+- **Feature Gates (`ntr.core.gates.v1.FeatureGateService`):** `(.ntr.options.v1.auth).feature_gate` + `useNtrFeatureGate(key)`.
+- **Inbound Webhooks (`webhooks.inbound` & `ntr.core.ingress.v1.IngressService`), Audit Logs (`ntr.core.audit.v1`), and MCP AI Tools (`(.ntr.mcp.v1.tool)`):** See [`docs/BACKEND_RUNTIME_REFERENCE.md`](BACKEND_RUNTIME_REFERENCE.md).
 
 ---
 
-## 7. AI & Models + Knowledge / RAG (`ntr.core.ai.v1`)
+## 9. Local Dev Environment Note
 
-**Never store OpenAI, Anthropic, or Gemini API keys inside your System.**
-- Call **`ntr.core.ai.v1.AiService`** (`Complete`, `StreamComplete`, `Embed`) using logical model profiles configured centrally by the Instance Admin under **Administration → AI & models** (with centralized billing, rate limits, fallback routing, and audit logging).
-- Publish **`ntr.core.events.v1.KnowledgeDocumentIndexedEvent`** via `_ntr.outbox` to feed structured text (emails, transcripts, notes, tickets, docs) into the organization's AI Brain / RAG index automatically.
-
----
-
-## 8. External Connectors — User-Scoped & System-Scoped OAuth2 (`ntr.core.connectors.v1`)
-
-**Never implement OAuth2 flows or store third-party refresh tokens in your System's database.**
-- Declare external connectors (Google, Slack, QuickBooks, Plaid, Meta, LinkedIn, etc.) and let NTR-OS Core's **Connectors Vault** handle PKCE OAuth2 handshakes, KMS-encrypted token storage, and automatic refresh.
-- Supports **two scopes**:
-  - `scope="user"` — per-user personal OAuth connection (e.g., each user's Gmail or Google Calendar).
-  - `scope="system"` — single workspace-wide OAuth connection shared by the System regardless of which Admin connected it (e.g., one company QuickBooks Online or Slack bot connection).
-- In React UI, drop in **`<NtrConnectButton provider="quickbooks" scope="system" />`** from `@ntr-os/sdk`.
-- In Go backend, fetch fresh access tokens on demand via `ntr.core.connectors.v1.ConnectorService/GetAccessToken`.
-
----
-
-## 9. Hardened Public Sharing & External Portals (`ntr.core.sharing.v1`)
-
-Need to share a page, report, invoice, or document publicly via URL (optionally password-protected or expiring)?
-- Use **`ntr.core.sharing.v1.SharingService`** on the backend and drop **`<NtrShareDialog resourceUrn={item.urn} />`** (`@ntr-os/sdk`) into your UI.
-- Mark read-only public RPCs with `allow_public_share` in `policies/authz.rego`.
-- NTR-OS enforces strict zero-trust boundaries: public share links are read-only, rate-limited, listed centrally in **Administration → Public sharing**, and **never** expose nested data owned by other Systems unless explicitly authorized.
-
----
-
-## 10. Email (Outbound & Inbound), Notifications, Activity & Scheduler
-
-- **Outbound & Inbound Email (`ntr.core.email.v1.EmailService` & `InboundEmailService`):**
-  - Send transactional emails via `SendEmail` (Resend in production, local Mailpit in `make dev`).
-  - Receive inbound emails & threaded replies by subscribing to `ntr.core.email.v1.EmailReceivedEvent`.
-- **Notifications & Interactive Actions (`ntr.core.notifications.v1.NotificationService` & `ntr.ext.notifications.v1`):**
-  - Call `SendNotification`, `SetBadgeCount` (drives your Systems Dock icon badge & animations!), and `PublishBanner`.
-  - Attach declarative **`actions`** (`NotificationAction` buttons with `id`, `label`, `tone`, `confirm_text`, `target_rpc`, `payload_json`, `completed_label`) so users can approve/decline/acknowledge directly inside the Notifications drawer with full PDP OPA enforcement and audit logging.
-  - Systems can also implement custom notification channels (SMS, Slack, Push) via `ntr.ext.notifications.v1`.
-- **Comments & Activity Feeds (`ntr.core.activity.v1.ActivityService`):**
-  - Drop in **`<NtrCommentComposer resourceUrn={item.urn} />`** and **`<NtrActivityTimeline resourceUrn={item.urn} />`** from `@ntr-os/sdk`.
-- **Scheduled / Recurring Jobs (`ntr.core.scheduler.v1.SchedulerService`):**
-  - Register durable cron or one-shot jobs executed reliably by NTR-OS Core (no fragile in-pod goroutine timers that duplicate across replicas).
-
----
-
-## 11. System Settings, Feature Gates, Webhooks, Audit & MCP
-
-- **System Settings (`ntr.core.settings.v1.SystemSettingsService`):**
-  - Annotate a Protobuf Settings message with `(.ntr.settings.v1.setting)`. NTR-OS renders the settings form automatically under **Administration → Installed Systems → Your System**, and `secret: true` fields are KMS envelope-encrypted and write-only.
-  - Need custom controls beyond generated fields? Declare an `admin_settings` UI slot in `system.ntr.yaml`.
-- **Feature Gates (`ntr.core.gates.v1.FeatureGateService`):**
-  - Gate RPCs via `option (.ntr.options.v1.auth) = { feature_gate: "my.feature" }` (`<100ms` PDP enforcement) and gate UI via `useNtrFeatureGate("my.feature")`.
-- **Inbound Webhooks (`webhooks.inbound` in `system.ntr.yaml`):**
-  - Declare public webhook paths with `signature_mode: raw_body` mediated safely into your binary RPC handler.
-- **Audit Logs (`ntr.core.audit.v1`):**
-  - Automatic via `ntr-pdp` on every RPC — zero boilerplate.
-- **MCP AI Tools (`(.ntr.mcp.v1.tool)`):**
-  - Annotate any Protobuf RPC with `(.ntr.mcp.v1.tool)` to expose it automatically through NTR-OS's permission-enforced MCP server (`ntr-mcp`) for AI assistants!
+When running `make dev` or inspecting a remote instance with `./ntr introspect --remote`, **completely ignore `NTR Fleet` (`agencegro.com/apps/ntr-fleet`) and `Hub Console` (`ntr.os/apps/hub-console`)**: both are restricted platform-admin Systems that require production Hub/fleet credentials and intentionally do not operate in local developer environments.

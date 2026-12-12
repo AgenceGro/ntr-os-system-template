@@ -1,0 +1,31 @@
+{
+  "app": {
+    "title": "Éléments de départ",
+    "subtitle": "Persistés dans PostgreSQL avec événements Transactional Outbox atomiques via Connect-RPC binaire.",
+    "signedInAs": "Connecté en tant que {name}."
+  },
+  "nav": {
+    "section": "Starter",
+    "allItems": "Tous les éléments"
+  },
+  "actions": {
+    "refresh": "Actualiser",
+    "createItem": "Créer un élément",
+    "saving": "Enregistrement...",
+    "loadMore": "Charger plus"
+  },
+  "form": {
+    "newItemLabel": "Nouvel élément",
+    "newItemPlaceholder": "Saisissez un titre d'élément..."
+  },
+  "items": {
+    "count": "{count, plural, =0 {Aucun élément} one {# élément} other {# éléments}}",
+    "emptyTitle": "Aucun élément pour le moment",
+    "emptyDescription": "Créez votre premier élément ci-dessus pour tester la persistance Connect-RPC binaire et les événements Outbox.",
+    "loading": "Chargement des éléments"
+  },
+  "toast": {
+    "createdTitle": "Élément créé",
+    "createFailedTitle": "Échec de la création"
+  }
+}

@@ -3,11 +3,11 @@
 # Stage 1: Build System micro-frontend ESM bundle (embedded into Go binary)
 FROM node:22-alpine AS ui-builder
 WORKDIR /ui
-RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
-COPY ui/package.json ui/pnpm-workspace.yaml ui/pnpm-lock.yaml* ./
+RUN corepack enable && corepack prepare pnpm@10.6.5 --activate
+COPY ui/package.json ui/pnpm-workspace.yaml* ui/pnpm-lock.yaml* ./
 RUN pnpm install --frozen-lockfile || pnpm install
 COPY ui/ ./
-RUN pnpm build
+RUN pnpm build && if [ -d locales ]; then mkdir -p dist/locales && cp -r locales/. dist/locales/; fi
 
 # Stage 2: Build minimal static Go binary with embedded UI bundle
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS go-builder
@@ -24,6 +24,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldfl
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=go-builder /out/server /server
 COPY system.ntr.yaml /ntr/system.yaml
+COPY descriptors.pb /ntr/descriptors.pb
 COPY policies/roles.yaml /ntr/roles.yaml
 COPY ui/assets/icon.svg /ntr/icon.svg
 COPY migrations/ /ntr/migrations/
