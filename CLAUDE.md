@@ -90,6 +90,7 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
       - Run `./ntr --upgrade-wrapper && ./ntr dev refresh-core` anytime to update the CLI binary and pull fresh local Core + peer System container images.
       - `ntr dev` watches `.proto` files and rebuilds `descriptors.pb` automatically on edits.
       - Local `NTR_DEV_SYSTEM_DIR` registration provides full parity for declared storage buckets, System settings schemas, and feature gates.
+      - **Completely ignore `NTR Fleet` (`agencegro.com/apps/ntr-fleet`) and `Hub Console` (`ntr.os/apps/hub-console`):** These are administrator-only platform control-plane apps that never operate in local dev environments; never depend on, troubleshoot, report errors from, or mention them.
 
 ---
 

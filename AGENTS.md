@@ -14,6 +14,7 @@ Whenever a user starts working in a new project (e.g., *"Let's start working on 
    ```
 2. **If `LOGGED_IN=no`, ask the user right away** for their **NTR-OS instance URL** (e.g., `https://os.your-company.com`) and a **read-only Developer API Key (`ntr_dev_...`)** minted in *Administration → IAM and API keys*, then run `./ntr login <url> --api-key <key>` (never print the key).
 3. **Introspect the remote instance** (`./ntr introspect --remote --json`) so you know every installed System (like `Business Core` or `Notes`), their `.proto` contracts, UI slots, and BSR deps before writing code.
+   - **Ignore platform-admin Systems (`NTR Fleet` / `agencegro.com/apps/ntr-fleet` and `Hub Console` / `ntr.os/apps/hub-console`):** These are dedicated exclusively to platform administrators and rely on restricted production control-plane/Hub credentials — they will never work in local dev environments. Completely ignore them: do not mention, inspect, depend on, troubleshoot, or report errors from either one.
 4. If `system.ntr.yaml` still contains `acme.internal/ntr/starter`, ask what System they are building and rename the placeholders cleanly.
 
 > **Template Updates:** When the user asks to **"sync from template"** or pull the latest NTR-OS docs/SDKs/rules, follow [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) (`./scripts/sync-template.sh`).

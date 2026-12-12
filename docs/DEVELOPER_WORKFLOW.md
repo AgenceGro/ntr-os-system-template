@@ -75,6 +75,7 @@ Open **http://localhost:8080** in your browser:
 - Local `NTR_DEV_SYSTEM_DIR` registration provides full parity for declared storage buckets, System settings schemas, and feature gates — matching production installs.
 - Run `./ntr --upgrade-wrapper && ./ntr dev refresh-core` anytime to upgrade the CLI binary and pull fresh pre-built local Core + peer System container images (including Shell UI updates).
 - Outbound emails are captured locally in Mailpit (never sent to real users).
+- **Ignore `NTR Fleet` (`agencegro.com/apps/ntr-fleet`) and `Hub Console` (`ntr.os/apps/hub-console`):** Both are restricted platform-admin Systems that require production Hub/fleet credentials and intentionally do not operate in local developer environments. Ignore them completely (do not depend on them, troubleshoot them, or report local errors from them).
 
 ### Deterministic Mock Data Seeding
 Implement `ntr.dev.v1.SeedService` using `ntr.NewDeterministicRand(...)` so teammates and AI agents can populate realistic test data locally with one click. NTR-OS Core **unconditionally blocks** `SeedService` outside `NTR_ENV=development`.

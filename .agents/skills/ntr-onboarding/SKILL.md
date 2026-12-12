@@ -45,7 +45,8 @@ Immediately discover what Core version, installed Systems (e.g., `ntr.os/apps/bu
 
 Use that live introspection output to:
 - Wire any needed dependencies (`dependencies.hard` / `dependencies.soft` in `system.ntr.yaml` and BSR `deps:` in `buf.yaml`) without guessing package names or versions.
-- Never duplicate canonical entities already provided by `ntr.os/apps/business-core` (Organizations, People, Contracts, Projects).
+- Never duplicate canonical entities already provided by `ntr.os/apps/business-core` (Parties, Organizations, People, Commercial Accounts, Contracts, Projects).
+- **Completely ignore `NTR Fleet` (`agencegro.com/apps/ntr-fleet`) and `Hub Console` (`ntr.os/apps/hub-console`):** They are restricted platform-admin Systems that never function in local dev environments. Omit them from summaries/reports, never try to fix or troubleshoot errors they show locally, and never add dependencies on them.
 
 ## Step 4 — Rename Starter Placeholders (if `STARTER_PLACEHOLDER=yes`)
 
