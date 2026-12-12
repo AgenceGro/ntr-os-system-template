@@ -43,6 +43,11 @@ import { useNtrSidebar } from "@ntr-os/sdk";
 
 const sidebar = useMemo(
   () => ({
+    filterable: true, // Opt-in client-side quick filter input at the top of the sidebar
+    filterPlaceholder: "Filter items…",
+    headerActions: [
+      { id: "refresh", icon: "refresh", label: "Refresh", onClick: reload },
+    ],
     headerAction: { label: "New item", shortcut: "N", onClick: () => openCreate() },
     sections: [
       {
@@ -52,22 +57,47 @@ const sidebar = useMemo(
         onAdd: () => openCreate(),
         addLabel: "Create item",
         items: [
-          { id: "all", kind: "link" as const, label: "All items", path: "/starter", icon: "home", badge: count },
+          {
+            id: "all",
+            kind: "link" as const,
+            label: "All items",
+            path: "/starter",
+            icon: "home",
+            badge: count,
+            quickAction: { id: "quick-add", icon: "plus", label: "Quick create", onClick: () => openCreate() },
+            actions: [
+              { kind: "toggle" as const, id: "pin", label: "Pin to top", pressed: isPinned, onChange: setPinned },
+              { kind: "separator" as const, id: "sep" },
+              { kind: "button" as const, id: "copy", label: "Copy link", icon: "copy", onClick: copyLink },
+            ],
+          },
           { id: "archive", kind: "link" as const, label: "Archived", path: "/starter/archive", icon: "folder" },
         ],
       },
     ],
+    widgets: [
+      { id: "usage", title: "Quota", icon: "activity", value: "42%", progress: 42, subtitle: "420 / 1,000 items", tone: "info" as const },
+    ],
+    bottomItems: [
+      { id: "import", kind: "link" as const, label: "Import CSV", path: "/starter/import", icon: "upload" },
+    ],
     footerStatus: { label: "Synced", tone: "success" as const },
   }),
-  [count],
+  [count, isPinned],
 );
 
 useNtrSidebar(sidebar);
 ```
-Supported item features: flat links (`kind: "link"`), nested expandable trees (`kind: "tree"`, `children`), dividers (`kind: "divider"`), inline row context menus (`actions`), badges, dot colors, and section `+` add triggers.
+Supported sidebar slots & item features:
+- `filterable` / `filterPlaceholder` — Shell-managed client-side quick-filter across sections & nested trees.
+- `headerActions` — up to 2 compact icon buttons in the sidebar header next to Settings & Collapse.
+- `quickAction` — optional single hover icon button directly beside the item menu trigger on any row.
+- `actions` — rich row & section dropdown/context menus supporting the same primitives as `useNtrTopbar` (`button`, `toggle`, `segmented`, `separator`) as well as simple legacy actions.
+- `widgets` — bounded collapsible mini-widgets pinned above the footer.
+- `bottomItems` — fixed non-scrolling utility links pinned above `footerStatus` (e.g. Trash, Templates, Import).
 
-### Managed Top Bar: Breadcrumbs, Actions, Toggles & Menus (`useNtrTopbar`)
-Let the NTR-OS Shell render your page breadcrumbs and toolbar controls cleanly in the Shell Top Bar:
+### Managed Top Bar: Breadcrumbs, Status, Search, View Switcher, Actions & Subbar (`useNtrTopbar`)
+Let the NTR-OS Shell render your page breadcrumbs, live status, inline search, centered view switcher, toolbar controls, and contextual subbar cleanly inside the Shell Top Bar:
 ```tsx
 import { useMemo } from "react";
 import { useNtrTopbar } from "@ntr-os/sdk";
@@ -79,6 +109,28 @@ useNtrTopbar(
         { label: "Starter", path: "/starter" },
         { label: currentItem?.title ?? "All items" },
       ],
+      status: { label: saving ? "Saving…" : "Saved", tone: saving ? "warning" : "success", shimmer: saving },
+      center: {
+        kind: "segmented",
+        id: "view-mode",
+        label: "View",
+        value: viewMode,
+        options: [
+          { value: "table", label: "Table" },
+          { value: "board", label: "Board" },
+        ],
+        onChange: setViewMode,
+      },
+      search: { value: query, placeholder: "Filter items…", onChange: setQuery, onClear: () => setQuery("") },
+      subbar: selectedIds.length > 0
+        ? {
+            tone: "info",
+            label: `${selectedIds.length} selected`,
+            chips: query ? [{ id: "q", label: `Search: ${query}`, onRemove: () => setQuery("") }] : [],
+            items: [{ kind: "button", id: "bulk-archive", label: "Archive", icon: "archive", onClick: archiveSelected }],
+            onDismiss: clearSelection,
+          }
+        : undefined,
       canvas: "standard", // or "flush" for edge-to-edge tables/canvases
       items: [
         { id: "presence", kind: "presence", members: activeMembers },
@@ -97,12 +149,13 @@ useNtrTopbar(
           label: "Options",
           items: [
             { id: "export", kind: "button", label: "Export CSV", onClick: exportCsv },
-            { id: "delete", kind: "button", label: "Delete", tone: "danger", separatorBefore: true, onClick: remove },
+            { id: "sep-del", kind: "separator" },
+            { id: "delete", kind: "button", label: "Delete", tone: "danger", onClick: remove },
           ],
         },
       ],
     }),
-    [currentItem, activeMembers, fullWidth, reload],
+    [currentItem, saving, viewMode, query, selectedIds.length, activeMembers, fullWidth, reload],
   ),
 );
 ```

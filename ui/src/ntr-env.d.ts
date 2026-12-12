@@ -38,9 +38,48 @@ declare module "@ntr-os/sdk" {
   export interface NtrSidebarRowAction {
     id: string;
     label: string;
+    icon?: string;
+    shortcut?: string;
+    disabled?: boolean;
     tone?: "default" | "danger";
     separatorBefore?: boolean;
     onSelect: () => void;
+  }
+
+  export type NtrSidebarActionEntry = NtrSidebarRowAction | NtrTopbarMenuEntry;
+
+  export interface NtrSidebarQuickAction {
+    id: string;
+    icon: string;
+    label: string;
+    tooltip?: string;
+    tone?: "default" | "danger";
+    disabled?: boolean;
+    onClick: () => void;
+  }
+
+  export interface NtrSidebarHeaderAction {
+    id: string;
+    icon: string;
+    label: string;
+    tooltip?: string;
+    active?: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+  }
+
+  export interface NtrSidebarWidget {
+    id: string;
+    title: string;
+    icon?: string;
+    value?: string;
+    subtitle?: string;
+    progress?: number;
+    tone?: "neutral" | "info" | "success" | "warning" | "danger";
+    collapsible?: boolean;
+    defaultCollapsed?: boolean;
+    action?: { label: string; onClick: () => void };
+    onClick?: () => void;
   }
 
   export interface NtrSidebarItem {
@@ -51,8 +90,10 @@ declare module "@ntr-os/sdk" {
     icon?: string;
     dotColor?: string;
     badge?: number | string;
+    badgeTone?: "neutral" | "accent" | "success" | "warning" | "danger";
     onClick?: () => void;
-    actions?: NtrSidebarRowAction[];
+    quickAction?: NtrSidebarQuickAction;
+    actions?: NtrSidebarActionEntry[];
     defaultExpanded?: boolean;
     children?: NtrSidebarItem[];
   }
@@ -64,17 +105,22 @@ declare module "@ntr-os/sdk" {
     defaultCollapsed?: boolean;
     onAdd?: () => void;
     addLabel?: string;
-    actions?: NtrSidebarRowAction[];
+    actions?: NtrSidebarActionEntry[];
     items: NtrSidebarItem[];
   }
 
   export interface NtrSidebarConfig {
+    filterable?: boolean;
+    filterPlaceholder?: string;
+    headerActions?: NtrSidebarHeaderAction[];
     headerAction?: {
       label: string;
       shortcut?: string;
       onClick: () => void;
     };
     sections?: NtrSidebarSection[];
+    widgets?: NtrSidebarWidget[];
+    bottomItems?: NtrSidebarItem[];
     footerStatus?: {
       label: string;
       detail?: string;
@@ -346,9 +392,38 @@ declare module "@ntr-os/sdk" {
     | NtrTopbarBadgeItem
     | NtrTopbarPresenceItem;
 
+  export interface NtrTopbarStatus {
+    label: string;
+    tone?: "neutral" | "info" | "success" | "warning" | "danger";
+    dot?: boolean;
+    shimmer?: boolean;
+    tooltip?: string;
+    onClick?: () => void;
+  }
+
+  export interface NtrTopbarSearch {
+    value: string;
+    placeholder?: string;
+    filterCount?: number;
+    onChange: (value: string) => void;
+    onClear?: () => void;
+  }
+
+  export interface NtrTopbarSubbar {
+    tone?: "neutral" | "info" | "warning" | "danger";
+    label?: string;
+    chips?: Array<{ id: string; label: string; onRemove?: () => void }>;
+    items?: Array<NtrTopbarButtonItem | NtrTopbarToggleItem>;
+    onDismiss?: () => void;
+  }
+
   export interface NtrTopbarConfig {
     breadcrumbs?: NtrBreadcrumbItem[];
+    status?: NtrTopbarStatus;
+    center?: NtrTopbarSegmentedItem;
+    search?: NtrTopbarSearch;
     items?: NtrTopbarItem[];
+    subbar?: NtrTopbarSubbar;
     canvas?: NtrCanvasMode;
   }
 
