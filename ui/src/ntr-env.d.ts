@@ -1065,7 +1065,25 @@ declare module "@ntr-os/sdk" {
     tone?: "neutral" | "info" | "success" | "warning" | "danger";
   }
 
+  export interface NtrAgentSession {
+    id: string; clientSessionId: string; resourceUrn: string; systemId: string;
+    ownerPrincipalId: string; owner?: NtrPrincipalRecord;
+    agentName: string; agentClientVersion: string; provider: string; model: string;
+    status: number; statusDetail: string;
+    startedAt?: { seconds: bigint; nanos: number };
+    lastHeartbeatAt?: { seconds: bigint; nanos: number };
+    expiresAt?: { seconds: bigint; nanos: number };
+  }
+  export interface NtrAgentPresenceOptions {
+    resourceUrn?: string; resourceUrnPrefix?: string; resourceUrns?: string[];
+    systemId?: string; ownerPrincipalId?: string; enabled?: boolean;
+  }
+  export function useNtrAgentPresence(options: NtrAgentPresenceOptions): {
+    sessions: NtrAgentSession[]; byUrn: Record<string, NtrAgentSession[]>;
+    loading: boolean; error?: string;
+  };
   export interface NtrTopbarPresenceItem {
+    resourceUrn?: string;
     kind: "presence";
     id: string;
     label?: string;
@@ -2137,6 +2155,8 @@ declare module "@ntr-os/ui" {
   export const NtrPrincipalSelector: React.FC<NtrPrincipalSelectorProps>;
   export function useNtrPrincipals(ids?: string[]): UseNtrPrincipalsResult;
   export const NtrPrincipalChip: React.FC<NtrPrincipalChipProps>;
+  export const NtrAgentBadge: React.FC<{ session: import("@ntr-os/sdk").NtrAgentSession; size?: "sm" | "md" }>;
+  export const NtrAgentPresenceGroup: React.FC<{ sessions: import("@ntr-os/sdk").NtrAgentSession[]; maxVisible?: number; size?: "sm" | "md" }>;
   export const NtrAvatar: React.FC<NtrAvatarProps>;
   export const NtrEntityPicker: React.FC<NtrEntityPickerProps>;
   export const NtrResourcePicker: React.FC<NtrResourcePickerProps>;

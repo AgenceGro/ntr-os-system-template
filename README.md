@@ -1,5 +1,9 @@
 # NTR-OS System Template
 
+> **System scope** — Work only in this System and the environment authorized by the user. Preserve caller identity. Use documented peer APIs. Leave Core, other Systems, shared infrastructure and production data untouched. Never request credentials in chat.
+>
+> [Public handbook](https://os.ntr.dev/docs) · [Rules for agents](https://os.ntr.dev/docs/scope.md) · [Markdown index](https://os.ntr.dev/llms.txt) · [Core changelog](https://os.ntr.dev/docs/changelog)
+
 Official starter repository for building a **System** that runs natively inside **NTR-OS**.
 
 > **Read this first — What is NTR-OS?**
@@ -74,7 +78,7 @@ Click **"Use this template"** on GitHub and replace `acme.internal/ntr/starter` 
 ### 2. Log into your NTR-OS instance (Zero Manual CLI Install!)
 This repository includes `./ntr` (macOS/Linux) and `.\ntr.ps1` / `ntr.cmd` (Windows) wrappers that automatically download the SHA-256-verified NTR CLI binary into `.ntr-dev/bin/` on first run:
 ```bash
-# Authenticate with a read-only Developer API Key created in Administration -> IAM and API keys
+# Authenticate locally using browser sign-in
 ./ntr login https://os.your-instance.com
 
 # Discover Systems & contracts installed in your instance (read-only — never mutates prod!)

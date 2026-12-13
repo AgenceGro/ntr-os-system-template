@@ -1,12 +1,16 @@
 # CLAUDE.md — NTR-OS System Authoring Rules
 
+> **System scope** — Work only in this System and the environment authorized by the user. Preserve caller identity. Use documented peer APIs. Leave Core, other Systems, shared infrastructure and production data untouched. Never request credentials in chat.
+>
+> [Public handbook](https://os.ntr.dev/docs) · [Rules for agents](https://os.ntr.dev/docs/scope.md) · [Markdown index](https://os.ntr.dev/llms.txt) · [Core changelog](https://os.ntr.dev/docs/changelog)
+
 This repository is an **NTR-OS System** built to plug dynamically into an **NTR-OS** instance. Read [`AGENTS.md`](AGENTS.md) and [`docs/`](docs/) alongside these non-negotiable platform invariants before writing code.
 
 ---
 
 ## 0. FIRST-SESSION ONBOARDING & Platform Context (READ FIRST)
 
-- **ASK TO LOG INTO NTR-OS IMMEDIATELY:** At the start of a new project or session, check `./ntr catalog list` (the repo includes zero-install `./ntr` and `.\ntr.ps1` wrappers that auto-download the verified CLI binary if needed). If the developer is not logged in yet, **immediately ask for their NTR-OS instance URL and a read-only Developer API Key (`ntr_dev_...` from Administration → IAM and API keys)**, run `./ntr login <url> --api-key <key>`, and run `./ntr introspect --remote --json` before writing code. See [`.agents/skills/ntr-onboarding/SKILL.md`](.agents/skills/ntr-onboarding/SKILL.md).
+- **Instance discovery** — Use [onboarding](.agents/skills/ntr-onboarding/SKILL.md) for authorized remote discovery. Let the developer complete browser sign-in locally. Keep credentials private.
 - **Pulling Latest NTR-OS Updates / Syncing from Template:** When asked to **"pull the latest changes from NTR-OS"**, **"update NTR-OS"**, or **"sync from template"**, follow [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) — it runs `./scripts/sync-template.sh` (template docs, `ntr-env.d.ts`, skills, hybrid merges), `./ntr --upgrade-wrapper`, `./ntr dev refresh-core` (latest Core Shell/backend + peer container images), and `buf dep update`.
 - **NTR-OS** is an enterprise application operating system. Systems are **NOT** standalone SaaS apps.
 - **HOSTED ONLY IN NTR-OS:** Never add Vercel, Railway, Netlify, Render, Fly.io, Next.js, Remix, Express, Supabase, Firebase, or any external web/database/auth hosting. Your System compiles into a single hardened distroless container (Go Connect-RPC server on `127.0.0.1:9090` + embedded static React ESM UI in `ui/dist/`) orchestrated by `ntr-operator` inside NTR-OS.
@@ -81,9 +85,9 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
     - Depend on `ntr.os/apps/business-core`, reference its canonical `Party` UUIDv7 IDs/URNs (`ntr://ntr.os/apps/business-core/party/<uuid>`), hydrate via `PartyService/BatchGetParties`, subscribe to `PartyMergedEvent`, and use **`<NtrResourcePicker />` / `<NtrEntityPicker />`** (backed by Core Search with instant empty-query recents), `<NtrPrincipalSelector />`, `<NtrPrincipalChip />`, `<NtrEntityLink />`, and `<NtrDataGrid fillHeight />` (with `useNtrTopbar({ canvas: "flush" })` for full-viewport edge-to-edge tables) from `@ntr-os/ui`.
 
 14. **Remote Discovery & Sandboxed Developer Loop:**
-    - Authenticate with a read-only Developer API Key (`ntr_dev_...`) minted in `/admin/iam`:
+    - Authenticate locally using browser sign-in
       ```bash
-      ./ntr login https://<your-instance> --api-key ntr_dev_...
+      ./ntr login https://<your-instance>
       ./ntr introspect --remote        # lists Core + installed Systems, RPCs, events, UI slots & buf.yaml BSR deps
       ./ntr introspect --remote --json # structured JSON for AI coding agents
       ```

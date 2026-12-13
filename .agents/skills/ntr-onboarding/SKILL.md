@@ -5,6 +5,10 @@ description: First-session onboarding for any NTR-OS System project. Checks whet
 
 # NTR-OS First-Session Onboarding
 
+> **System scope** — Work only in this System and the environment authorized by the user. Preserve caller identity. Use documented peer APIs. Leave Core, other Systems, shared infrastructure and production data untouched. Never request credentials in chat.
+>
+> [Public handbook](https://os.ntr.dev/docs) · [Rules for agents](https://os.ntr.dev/docs/scope.md) · [Markdown index](https://os.ntr.dev/llms.txt) · [Core changelog](https://os.ntr.dev/docs/changelog)
+
 Run this onboarding check **proactively at the very start of a new project** (before writing application code).
 
 ## Step 1 — Silently Check Current State
@@ -19,25 +23,15 @@ grep -q "acme.internal/ntr/starter" system.ntr.yaml && echo "STARTER_PLACEHOLDER
 
 *(Note: `./ntr` automatically downloads the SHA-256-verified NTR CLI binary into `.ntr-dev/bin/ntr` on first run if `ntr` is not installed globally — no manual installation required.)*
 
-## Step 2 — If Not Logged In (`LOGGED_IN=no`), Ask Immediately!
+## Step 2 — Sign in only when authorized discovery is needed
 
-Do **not** skip this step or invent fake remote schemas. Immediately ask the developer in plain, friendly terms for:
+Confirm the instance URL and System ID. Ask the developer to complete browser sign-in locally with `./ntr login https://<their-instance>`. Never ask for an API key in chat. Use an existing approved secret store for unattended workflows. Continue independent local work when access is unavailable.
 
-1. **Their NTR-OS instance URL** (for example: `https://os.your-company.com`).
-2. **A read-only Developer API Key (`ntr_dev_...`)** — include exact directions:
-   > Open your NTR-OS workspace → **Administration → IAM and API keys → New Developer API key** (read-only against the remote catalog/BSR; cannot touch live workspace data).
-3. *(If `STARTER_PLACEHOLDER=yes`)* **What System they are building** (display name, short System ID like `company.com/apps/cashflow`, and brief description) so you can rename the template placeholders cleanly.
-
-Once the developer provides the URL and key (or sets `NTR_DEV_API_KEY` in their environment):
-
-```bash
-# Authenticate (never echo or commit the API key!)
-./ntr login https://<their-instance> --api-key "<key>"
-```
+If the starter placeholder remains, confirm the intended display name, System ID and purpose before renaming files.
 
 ## Step 3 — Introspect the Remote NTR-OS Instance
 
-Immediately discover what Core version, installed Systems (e.g., `ntr.os/apps/business-core`, `ntr.os/apps/notes`), Protobuf RPCs, events, UI slots, and BSR modules exist in their workspace:
+When authorized, discover what Core version, installed Systems (e.g., `ntr.os/apps/business-core`, `ntr.os/apps/notes`), Protobuf RPCs, events, UI slots, and BSR modules exist in their workspace:
 
 ```bash
 ./ntr introspect --remote --json

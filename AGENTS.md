@@ -1,5 +1,9 @@
 # AGENTS.md — NTR-OS System AI Builder Guide
 
+> **System scope** — Work only in this System and the environment authorized by the user. Preserve caller identity. Use documented peer APIs. Leave Core, other Systems, shared infrastructure and production data untouched. Never request credentials in chat.
+>
+> [Public handbook](https://os.ntr.dev/docs) · [Rules for agents](https://os.ntr.dev/docs/scope.md) · [Markdown index](https://os.ntr.dev/llms.txt) · [Core changelog](https://os.ntr.dev/docs/changelog)
+
 This repository is an **NTR-OS System** built on the **NTR-OS v1** platform contract. Read this file together with [`CLAUDE.md`](CLAUDE.md) and the guides in [`docs/`](docs/) before making architectural or UI decisions.
 
 ---
@@ -12,7 +16,7 @@ Whenever a user starts working in a new project (e.g., *"Let's start working on 
    ```bash
    ./ntr catalog list >/dev/null 2>&1 && echo "LOGGED_IN=yes" || echo "LOGGED_IN=no"
    ```
-2. **If `LOGGED_IN=no`, ask the user right away** for their **NTR-OS instance URL** (e.g., `https://os.your-company.com`) and a **read-only Developer API Key (`ntr_dev_...`)** minted in *Administration → IAM and API keys*, then run `./ntr login <url> --api-key <key>` (never print the key).
+2. If authorized discovery needs login, have the developer run `./ntr login https://<their-instance>` locally and complete browser sign-in.
 3. **Introspect the remote instance** (`./ntr introspect --remote --json`) so you know every installed System (like `Business Core` or `Notes`), their `.proto` contracts, UI slots, and BSR deps before writing code.
    - **Ignore platform-admin Systems (`NTR Fleet` / `agencegro.com/apps/ntr-fleet` and `Hub Console` / `ntr.os/apps/hub-console`):** These are dedicated exclusively to platform administrators and rely on restricted production control-plane/Hub credentials — they will never work in local dev environments. Completely ignore them: do not mention, inspect, depend on, troubleshoot, or report errors from either one.
 4. If `system.ntr.yaml` still contains `acme.internal/ntr/starter`, ask what System they are building and rename the placeholders cleanly.
