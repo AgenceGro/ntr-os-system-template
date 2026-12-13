@@ -109,5 +109,5 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
 
 Always run before committing or pushing:
 ```bash
-./ntr lint . && opa test -v policies/ && go test ./... && (cd ui && pnpm build)
+./ntr lint . && opa test -v policies/ && (cd ui && pnpm install --frozen-lockfile && pnpm build) && go test ./...
 ```

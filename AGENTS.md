@@ -122,6 +122,6 @@ make proto-gen          # whenever proto/ changed
 ./ntr introspect .
 ./ntr lint .
 opa test -v policies/
+(cd ui && pnpm install --frozen-lockfile && pnpm build)
 go test ./...
-(cd ui && pnpm build)
 ```

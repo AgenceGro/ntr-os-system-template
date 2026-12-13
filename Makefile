@@ -1,4 +1,4 @@
-.PHONY: proto-gen proto-lint lint build test dev dev-remote dev-backend dev-ui sync-protos sync-template push
+.PHONY: ui-build proto-gen proto-lint lint build test dev dev-remote dev-backend dev-ui sync-protos sync-template push
 
 # Uses the repo's zero-install ./ntr wrapper (auto-downloads SHA-256-verified CLI if `ntr` isn't on PATH)
 NTR ?= ./ntr
@@ -12,10 +12,13 @@ proto-lint:
 lint: proto-lint
 	$(NTR) lint .
 
-build:
+ui-build:
+	cd ui && pnpm install --frozen-lockfile && pnpm build
+
+build: ui-build
 	go build ./...
 
-test:
+test: ui-build
 	go test -race ./...
 	opa test -v policies/
 

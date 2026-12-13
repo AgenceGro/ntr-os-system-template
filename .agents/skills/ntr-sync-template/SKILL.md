@@ -70,8 +70,8 @@ Run the full closed verification loop before summarizing to the user:
 ```bash
 ./ntr lint .
 opa test -v policies/
+(cd ui && pnpm install --frozen-lockfile && pnpm build)
 go test ./...
-(cd ui && pnpm build)
 ```
 
 ### 5. Summarize Clearly for the Developer

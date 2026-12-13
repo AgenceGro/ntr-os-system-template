@@ -58,7 +58,7 @@ Before adding features, rename `acme.internal/ntr/starter` to the developer's ch
 Then verify everything builds cleanly:
 
 ```bash
-make proto-gen && make lint && make test && (cd ui && pnpm build)
+(cd ui && pnpm install --frozen-lockfile) && make proto-gen && make lint && make test
 ```
 
 ## Step 5 — Point the Developer to Sandboxed Local Dev
