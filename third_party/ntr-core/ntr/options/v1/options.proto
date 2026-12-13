@@ -5,7 +5,7 @@ package ntr.options.v1;
 import "google/protobuf/descriptor.proto";
 
 // PrivacyClass classifies sensitive or personally identifiable fields for
-// automatic Audit Log redaction and anonymized diagnostic snapshots.
+// automatic Audit Log redaction and future anonymized diagnostic snapshots.
 enum PrivacyClass {
   PRIVACY_CLASS_UNSPECIFIED = 0;
   PRIVACY_CLASS_PUBLIC = 1;
@@ -18,19 +18,30 @@ enum PrivacyClass {
 
 // ResourceClassOptions marks a Protobuf message as a first-class NTR-OS Resource Class.
 message ResourceClassOptions {
+  // Plural collection segment used in Resource URNs: ntr://<system-id>/<name>/<uuidv7>.
   string name = 1;
+  // Singular human-readable name (e.g., "deal").
   string singular = 2;
+  // Whether instances of this Resource Class can be indexed in Global Search (Cmd+K).
   bool searchable = 3;
+  // Whether this Resource Class uses opt-in intra-system ancestor chains for RBAC.
   bool supports_local_ancestors = 4;
 }
 
 // AuthMethodOptions declares perimeter PDP authorization metadata for an RPC.
 message AuthMethodOptions {
+  // Permission string evaluated by Core + System Rego (e.g., "crm.deals.write").
   string required_permission = 1;
+  // Explicitly permits unauthenticated public access (gated by Edge rate limits).
   bool allow_anonymous = 2;
+  // Explicitly permits EXTERNAL Principals (portal/customer users).
   bool allow_external = 3;
+  // Marks state-changing RPCs for automatic PDP Audit Log emission.
   bool mutating = 4;
+  // Optional Feature Gate key checked automatically at the PDP perimeter.
   string feature_gate = 5;
+  // Explicitly permits invocation via a scoped PUBLIC_SHARE capability JWT (Phase 33).
+  bool allow_public_share = 6;
 }
 
 extend google.protobuf.MessageOptions {
@@ -38,10 +49,38 @@ extend google.protobuf.MessageOptions {
 }
 
 extend google.protobuf.FieldOptions {
+  // Marks the canonical UUIDv7 primary resource ID field.
   bool resource_id = 51001;
+  // Privacy classification for Audit Log redaction & snapshot scrubbing.
   PrivacyClass privacy = 51002;
+}
+
+// Intended integration audience. This metadata never grants access.
+enum ApiAudience {
+  API_AUDIENCE_UNSPECIFIED = 0;
+  API_AUDIENCE_SYSTEM = 1;
+  API_AUDIENCE_PROVIDER = 2;
+  API_AUDIENCE_ADMIN = 3;
+  API_AUDIENCE_INTERNAL = 4;
+}
+
+enum ApiStability {
+  API_STABILITY_UNSPECIFIED = 0;
+  API_STABILITY_PREVIEW = 1;
+  API_STABILITY_STABLE = 2;
+  API_STABILITY_DEPRECATED = 3;
+}
+
+message ApiOptions {
+  ApiAudience audience = 1;
+  ApiStability stability = 2;
+  // First Core version with this documented contract.
+  string since = 3;
+  // Required migration guidance when a method is deprecated.
+  string migration = 4;
 }
 
 extend google.protobuf.MethodOptions {
   AuthMethodOptions auth = 51001;
+  ApiOptions api = 51002;
 }
