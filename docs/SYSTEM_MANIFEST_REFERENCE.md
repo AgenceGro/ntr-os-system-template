@@ -210,7 +210,7 @@ workloads:
 | Field | Type | Default | Validation & Description |
 | --- | --- | --- | --- |
 | `kind` | `WorkloadKind` | **Required** | `grpc_service`, `worker`, or `cron`. |
-| `image` | `string` | **Required** | Container image reference (rewritten to immutable `@sha256:...` digest on `ntr push`). |
+| `image` | `string` | **Required** | Set a matching SemVer tag or supply an immutable OCI pin. `ntr release` builds and pushes tagged images. `ntr push` verifies existing images and registers immutable pins per workload. |
 | `command` | `string[]` | `[]` | Optional entrypoint command override. |
 | `port` | `uint32` | `9090` | **Required** when `kind: grpc_service`. Container binds strictly to `127.0.0.1:<port>` behind `ntr-pdp` (`:8443`). |
 | `resources` | `ResourceTier` | `small` | Abstract T-shirt tier: `tiny`, `small`, `medium`, `large`. |

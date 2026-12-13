@@ -32,7 +32,7 @@ Official starter repository for building a **System** that runs natively inside 
 > 1. Your **Go Connect-RPC backend** listening strictly on `127.0.0.1:9090` behind the Core-injected `ntr-pdp` authorization sidecar.
 > 2. Your **React + TypeScript frontend** compiled into a **pure static ESM bundle** (`ui/dist/entry.js`) embedded inside the Go binary (`//go:embed ui/dist`) and dynamically mounted by the NTR-OS Core Web Shell.
 >
-> When you run `make push` (`ntr push`), your container image + manifest + Protobuf contracts are published to your NTR-OS registry, where an Instance Admin installs and runs it inside Kubernetes via `ntr-operator`.
+> When you run [`make release`](docs/DEVELOPER_WORKFLOW.md#releasing-and-publishing-a-new-version), your container image + manifest + Protobuf contracts are published to your NTR-OS registry, where an Instance Admin installs and runs it inside Kubernetes via `ntr-operator`.
 
 ---
 
@@ -105,7 +105,9 @@ Open **http://localhost:8080** — your System appears automatically on the far-
 make proto-gen        # regenerate Go + TypeScript Connect-RPC stubs after editing proto/
 make lint             # ntr lint (validates manifest, SVG icon, rolling DDL safety)
 make test             # Go tests + OPA Rego policy tests (opa test -v policies/)
-make push             # build & publish multi-arch image (linux/amd64 + linux/arm64) to your NTR-OS registry
+make release-plan     # offline preview of images and platforms
+make release          # test, build, push images and register the release
+make push             # verify existing images and register, without building
 ```
 Your release appears as **Registered** in **Administration → Systems manager**, where an Admin approves declared egress hosts and clicks **Install** (or test safely in production with `ntr preview`).
 

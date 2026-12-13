@@ -100,7 +100,7 @@ go test ./...           # run Go backend unit tests
 
 ---
 
-## 5. Safe Production Preview (`ntr preview`) & Release (`make push`)
+## 5. Safe Production Preview (`ntr preview`) & Release (`make release`)
 
 ### Versioning Rules (`ADR-43`)
 - Keep `version: 0.0.1` in `system.ntr.yaml` while iterating pre-release.
@@ -116,12 +116,47 @@ Test a new build inside a real NTR-OS instance visible **only to you** before pr
 ntr preview --ttl 4h
 ```
 
-### Publish a Release
-Build and push a multi-arch (`linux/amd64` + `linux/arm64`) distroless container + signed manifest to your NTR-OS Instance Registry:
+### Releasing and publishing a new version
+
+Start with CLI 0.3.0 or later. Check `./ntr version` and update a cached wrapper with `./ntr --upgrade-wrapper`. Update a global CLI with `ntr self-update` if it takes precedence. Confirm your instance with `./ntr login https://your-instance.example`. Use `docker login <registry-host>` for the image registry or, for Google Artifact Registry, run `gcloud auth login` and `gcloud auth configure-docker <region>-docker.pkg.dev`. Keep credentials outside the Docker context and never send them in chat.
+
+1. Choose a new SemVer and update both `system.version` and **every** `workloads.<name>.image` tag. Replace the template's example registry with the actual destination. Align `ui/package.json` when it follows the release. A tag such as `v1.2.3` matches version `1.2.3`.
+2. Run `./ntr lint .` and `./ntr release . --dry-run`. The preview is offline. Check the repositories, build files and platforms before authorizing publication.
+3. Run **one** of the paths below. `make release` invokes `./ntr release .`. It checks the catalog and runs applicable policy, Buf, UI and Go checks. Buildx pushes each distinct image once. The CLI compares its build digest with the registry before uploading the bundle and schemas. `--platform linux/amd64` is available for AMD64-only deployments.
+4. Compare each printed pin with the one in the catalog. An unchanged set requires `--allow-unchanged-image` for a deliberate metadata-only release. Review unchanged workers individually when only some images change. A registered release awaits a separate administrator action in **Administration → Systems manager**.
+
 ```bash
-make push
+# Complete release for the default shared Dockerfile
+make release
 ```
-Your release appears in **Administration → Systems manager** as **Registered**, ready for an Admin to approve declared `network.egress` hosts and click **Install** or **Upgrade**.
+
+For distinct images, name one Dockerfile per image. Use the same build context and include the /ntr metadata in the API image.
+
+```bash
+./ntr release . --dockerfile api=Dockerfile --dockerfile jobs=Dockerfile.jobs
+```
+
+For external builds, `./ntr push .` resolves and checks existing tags or immutable references using Docker credentials. It does **not** build or push an image. Supply an expected pin to catch tag changes between build and registration. For the shared-image template, this alternative requires yq v4 and jq.
+
+```bash
+# Alternative to make release for one shared image, using the exact manifest values.
+set -eu
+VER=$(yq -r '.system.version' system.ntr.yaml)
+REF=$(yq -r '.workloads.api.image' system.ntr.yaml)
+IMAGE=${REF%:*}
+test "$REF" = "$IMAGE:$VER"
+make lint test
+buf build --as-file-descriptor-set -o descriptors.pb
+docker buildx build --platform linux/amd64,linux/arm64 -t "$REF" --push .
+DIGEST=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' | jq -er .digest)
+./ntr push . --image-digest "$IMAGE@$DIGEST"
+```
+
+For distinct prebuilt images use `./ntr push . --workload-image "api=$API_PIN" --workload-image "jobs=$JOBS_PIN"` with a full `repository@sha256:…` per workload, or omit both flags to resolve every image. The legacy `--image-digest` flag is only for a shared image. A bare hash is insufficient for the CLI.
+
+After an interrupted run, inspect the catalog and the registry before retrying. An image upload can succeed before a later check fails. Never retag a registered version to change running code. To restore earlier code, verify migration compatibility and publish a new version from the known-good revision with matching tags. Use the previous immutable pins to check the result.
+
+The System CI workflow verifies pull requests. A configured push to main targets staging and a matching version tag targets production. Set the corresponding `NTR_STAGING_INSTANCE_URL` and `NTR_STAGING_REGISTRY_HOST` or `NTR_PROD_INSTANCE_URL` and `NTR_PROD_REGISTRY_HOST`, and configure the `NTR_DEV_API_KEY` secret. The default job expects the manifest image host to match the configured registry. Configure separate registry credentials explicitly for external image hosts. Leave both variables unset for verification only.
 
 ---
 

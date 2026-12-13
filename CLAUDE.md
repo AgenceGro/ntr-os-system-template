@@ -113,3 +113,24 @@ Always run before committing or pushing:
 ```bash
 ./ntr lint . && opa test -v policies/ && (cd ui && pnpm install --frozen-lockfile && pnpm build) && go test ./...
 ```
+
+## Release & publish checklist
+
+1. Set `system.version` and every `workloads.<name>.image` tag to the same new SemVer in `system.ntr.yaml`. Update `ui/package.json` if it tracks the release. Verify the registry, instance and Docker build context.
+2. With CLI 0.3.0 or newer, run `./ntr release . --dry-run`. After publication is authorized, run `make release` to test, build, push and register. The default platforms are Linux AMD64 and ARM64.
+3. For a prebuilt image, use the explicit alternative below. `./ntr push .` verifies existing images and registers the bundle and schemas. It does **not** build or push container images.
+4. Check the printed `repository@sha256` for every workload against the previous catalog release. Have an administrator install or upgrade separately. See the [release instructions](docs/DEVELOPER_WORKFLOW.md#releasing-and-publishing-a-new-version).
+
+```bash
+# Alternative to make release for one shared image, using the exact manifest values.
+set -eu
+VER=$(yq -r '.system.version' system.ntr.yaml)
+REF=$(yq -r '.workloads.api.image' system.ntr.yaml)
+IMAGE=${REF%:*}
+test "$REF" = "$IMAGE:$VER"
+make lint test
+buf build --as-file-descriptor-set -o descriptors.pb
+docker buildx build --platform linux/amd64,linux/arm64 -t "$REF" --push .
+DIGEST=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' | jq -er .digest)
+./ntr push . --image-digest "$IMAGE@$DIGEST"
+```

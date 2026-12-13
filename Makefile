@@ -1,4 +1,4 @@
-.PHONY: ui-build proto-gen proto-lint lint build test dev dev-remote dev-backend dev-ui sync-protos sync-template push
+.PHONY: ui-build proto-gen proto-lint lint build test dev dev-remote dev-backend dev-ui sync-protos sync-template push release release-plan
 
 # Uses the repo's zero-install ./ntr wrapper (auto-downloads SHA-256-verified CLI if `ntr` isn't on PATH)
 NTR ?= ./ntr
@@ -46,5 +46,15 @@ sync-protos:
 sync-template:
 	./scripts/sync-template.sh
 
+# Verify and register prebuilt images only. Never builds or pushes a container.
+# Example: make push IMAGE_DIGEST=registry.example.org/team/api@sha256:...
+# Equivalent: ./ntr push . --image-digest "$$IMAGE@$$DIGEST"
 push: lint test
-	$(NTR) push .
+	$(NTR) push . $(if $(IMAGE_DIGEST),--image-digest "$(IMAGE_DIGEST)")
+
+release-plan:
+	$(NTR) release . --dry-run
+
+# Build and push all images, then register the immutable release.
+release:
+	$(NTR) release .

@@ -62,59 +62,73 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Determine target NTR-OS environment
+      - name: Select configured release environment
         id: target
+        env:
+          PROD_URL: ${{ vars.NTR_PROD_INSTANCE_URL }}
+          PROD_HOST: ${{ vars.NTR_PROD_REGISTRY_HOST }}
+          STAGING_URL: ${{ vars.NTR_STAGING_INSTANCE_URL }}
+          STAGING_HOST: ${{ vars.NTR_STAGING_REGISTRY_HOST }}
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "instance_url=${{ vars.NTR_PROD_INSTANCE_URL }}" >> "$GITHUB_OUTPUT"
-            echo "registry_host=${{ vars.NTR_PROD_REGISTRY_HOST }}" >> "$GITHUB_OUTPUT"
-            echo "tag=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            url=$PROD_URL
+            host=$PROD_HOST
           else
-            echo "instance_url=${{ vars.NTR_STAGING_INSTANCE_URL }}" >> "$GITHUB_OUTPUT"
-            echo "registry_host=${{ vars.NTR_STAGING_REGISTRY_HOST }}" >> "$GITHUB_OUTPUT"
-            echo "tag=0.1.0-sha.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+            url=$STAGING_URL
+            host=$STAGING_HOST
           fi
+          if [[ -z "$url" && -z "$host" ]]; then
+            echo "No publishing environment configured. Verification only."
+            exit 0
+          fi
+          [[ "$url" == https://* && -n "$host" && "$host" != */* ]] || { echo "Configure both instance URL and registry host"; exit 1; }
+          ver=$(yq -r '.system.version' system.ntr.yaml)
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$ver" ]]; then
+            echo "Release tag does not match system.version"; exit 1
+          fi
+          refs=$(yq -r '.workloads[].image' system.ntr.yaml)
+          while read -r ref; do
+            [[ "$ref" == "$host/"* ]] || { echo "Workload image outside configured registry"; exit 1; }
+          done <<< "$refs"
+          echo "instance_url=$url" >> "$GITHUB_OUTPUT"
+          echo "registry_host=$host" >> "$GITHUB_OUTPUT"
 
-      - name: Skip publish if target instance is not configured yet
-        if: steps.target.outputs.registry_host == ''
-        run: echo "Configure NTR_STAGING_* / NTR_PROD_* repository variables to enable automatic ntr push."
-
+      - uses: actions/setup-go@v5
+        if: steps.target.outputs.registry_host != ''
+        with:
+          go-version: "1.26"
       - uses: bufbuild/buf-setup-action@v1
         if: steps.target.outputs.registry_host != ''
-      - name: Build the descriptor set for the image
+      - uses: pnpm/action-setup@v4
         if: steps.target.outputs.registry_host != ''
-        run: buf build --as-file-descriptor-set -o descriptors.pb
-
-      - name: Set up Docker Buildx (amd64 + arm64)
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
         if: steps.target.outputs.registry_host != ''
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to NTR-OS Private OCI Registry
+        with:
+          node-version: "22"
+      - name: Install OPA
         if: steps.target.outputs.registry_host != ''
-        uses: docker/login-action@v3
+        run: |
+          curl -fsSL -o /usr/local/bin/opa https://openpolicyagent.org/downloads/v1.3.0/opa_linux_amd64_static
+          chmod +x /usr/local/bin/opa
+      - uses: docker/setup-qemu-action@v3
+        if: steps.target.outputs.registry_host != ''
+      - uses: docker/setup-buildx-action@v3
+        if: steps.target.outputs.registry_host != ''
+      - uses: docker/login-action@v3
+        if: steps.target.outputs.registry_host != ''
         with:
           registry: ${{ steps.target.outputs.registry_host }}
           username: ntr-dev
           password: ${{ secrets.NTR_DEV_API_KEY }}
-
-      - name: Build & push multi-arch System image (linux/amd64 + linux/arm64)
-        id: build_image
-        if: steps.target.outputs.registry_host != ''
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.target.outputs.registry_host }}/acme.internal/ntr/starter:${{ steps.target.outputs.tag }}
-
-      - name: Register immutable release in NTR-OS Control Plane
+      - name: Build images and register verified workload pins
         if: steps.target.outputs.registry_host != ''
         env:
           NTR_DEV_API_KEY: ${{ secrets.NTR_DEV_API_KEY }}
+          INSTANCE_URL: ${{ steps.target.outputs.instance_url }}
+          REGISTRY_HOST: ${{ steps.target.outputs.registry_host }}
         run: |
-          echo "Push bundle, BSR protos, and register release with ntr push --image-digest ${{ steps.build_image.outputs.digest }}"
-          # Once the ntr CLI binary is installed in your runner image:
-          # ntr push . \
-          #   --registry "https://${{ steps.target.outputs.registry_host }}" \
-          #   --control-plane "${{ steps.target.outputs.instance_url }}" \
-          #   --image-digest "${{ steps.build_image.outputs.digest }}"
+          ./ntr --upgrade-wrapper
+          ./ntr release . --registry "https://$REGISTRY_HOST" --control-plane "$INSTANCE_URL"
