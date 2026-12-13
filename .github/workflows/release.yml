@@ -15,6 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: bufbuild/buf-setup-action@v1
+      - name: Prepare image name and descriptor set
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          buf build --as-file-descriptor-set -o descriptors.pb
+
       - uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
@@ -31,29 +37,27 @@ jobs:
           context: .
           push: true
           platforms: linux/amd64,linux/arm64
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
-
-      - name: Print pinned immutable image digest
-        run: |
-          echo "IMAGE_REF=ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}" >> "$GITHUB_ENV"
-          echo "Published immutable image: ghcr.io/${{ github.repository }}@${{ steps.build.outputs.digest }}"
+          tags: ${{ env.IMAGE }}:${{ github.ref_name }}
 
       - name: Submit signed release to NTR Hub (when Hub secrets are configured)
-        if: ${{ secrets.NTR_HUB_TOKEN != '' && secrets.NTR_PUBLISHER_KEY_PEM != '' && secrets.NTR_PUBLISHER_ID != '' }}
         env:
           NTR_HUB_URL: ${{ vars.NTR_HUB_URL || 'https://hub.os.ntr.dev' }}
           NTR_HUB_TOKEN: ${{ secrets.NTR_HUB_TOKEN }}
           NTR_PUBLISHER_ID: ${{ secrets.NTR_PUBLISHER_ID }}
           NTR_PUBLISHER_SLUG: ${{ vars.NTR_PUBLISHER_SLUG }}
+          NTR_PUBLISHER_KEY_PEM: ${{ secrets.NTR_PUBLISHER_KEY_PEM }}
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          printf '%s' "${{ secrets.NTR_PUBLISHER_KEY_PEM }}" > /tmp/publisher.key.pem
-          chmod 600 /tmp/publisher.key.pem
+          if [[ -z "$NTR_HUB_TOKEN" || -z "$NTR_PUBLISHER_KEY_PEM" || -z "$NTR_PUBLISHER_ID" ]]; then
+            echo "Hub publishing is not configured. Skipping submission."
+            exit 0
+          fi
+          key_file=$(mktemp)
+          trap 'rm -f "$key_file"' EXIT
+          printf '%s' "$NTR_PUBLISHER_KEY_PEM" > "$key_file"
           ./ntr publish . \
             --hub-url "$NTR_HUB_URL" \
-            --token "$NTR_HUB_TOKEN" \
             --publisher-id "$NTR_PUBLISHER_ID" \
             --publisher-slug "$NTR_PUBLISHER_SLUG" \
-            --key /tmp/publisher.key.pem \
-            --image-digest "$IMAGE_REF"
-          rm -f /tmp/publisher.key.pem
+            --key "$key_file" \
+            --image-digest "$IMAGE@$DIGEST"

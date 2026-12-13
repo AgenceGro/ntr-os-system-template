@@ -32,18 +32,27 @@ jobs:
       - name: Lint Protobuf schemas
         run: buf lint
 
+      # Go embeds the UI bundle, which is absent from a fresh checkout.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - name: Build static ESM UI bundle
+        working-directory: ui
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          test -s dist/entry.js
+
       - name: Run Go race tests
         run: go test -race ./...
 
       - name: Test OPA Rego policies
         run: opa test -v policies/
-
-      - name: Build static ESM UI bundle
-        if: hashFiles('ui/package.json') != ''
-        run: |
-          cd ui
-          npm ci || npm install
-          npm run build
 
   publish:
     name: Publish Multi-Arch OCI Index & Register Release
@@ -69,6 +78,12 @@ jobs:
       - name: Skip publish if target instance is not configured yet
         if: steps.target.outputs.registry_host == ''
         run: echo "Configure NTR_STAGING_* / NTR_PROD_* repository variables to enable automatic ntr push."
+
+      - uses: bufbuild/buf-setup-action@v1
+        if: steps.target.outputs.registry_host != ''
+      - name: Build the descriptor set for the image
+        if: steps.target.outputs.registry_host != ''
+        run: buf build --as-file-descriptor-set -o descriptors.pb
 
       - name: Set up Docker Buildx (amd64 + arm64)
         if: steps.target.outputs.registry_host != ''
