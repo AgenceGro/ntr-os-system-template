@@ -1065,7 +1065,15 @@ declare module "@ntr-os/sdk" {
     tone?: "neutral" | "info" | "success" | "warning" | "danger";
   }
 
+  export interface NtrAgentSessionStep {
+    status: number;
+    statusDetail: string;
+    startedAt?: { seconds: bigint; nanos: number };
+    endedAt?: { seconds: bigint; nanos: number };
+  }
   export interface NtrAgentSession {
+    /** Oldest first. May be absent on earlier Core releases. */
+    recentSteps?: NtrAgentSessionStep[];
     id: string; clientSessionId: string; resourceUrn: string; systemId: string;
     ownerPrincipalId: string; owner?: NtrPrincipalRecord;
     agentName: string; agentClientVersion: string; provider: string; model: string;
@@ -1083,6 +1091,7 @@ declare module "@ntr-os/sdk" {
     loading: boolean; error?: string;
   };
   export interface NtrTopbarPresenceItem {
+    agentStyle?: "avatar" | "status_pill" | "auto";
     resourceUrn?: string;
     kind: "presence";
     id: string;

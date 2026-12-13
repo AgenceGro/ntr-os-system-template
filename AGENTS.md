@@ -4,6 +4,8 @@
 >
 > [Core APIs](https://os.ntr.dev/docs/api/index.json) · [Go SDK](https://os.ntr.dev/docs/sdk/go/index.json) · [TypeScript SDK](https://os.ntr.dev/docs/sdk/typescript/index.json) · [Full Markdown](https://os.ntr.dev/llms-full.txt)
 >
+> For [live agent presence](https://os.ntr.dev/docs/agents.md), pass a canonical resource URN to a managed topbar presence item with `members: []` and `agentStyle: "auto"`. Use `session.recentSteps ?? []` for custom views. Keep agent progress private to authorized viewers.
+>
 > Match the target Core publication, including its timestamp. Follow the indexed URL with `.md` or `.json`. Call only listed System operations with the required grants. Implement provider callbacks only when assigned. Stop and report missing capabilities, even if a generated client exposes more methods.
 >
 > [Public handbook](https://os.ntr.dev/docs) · [Rules for agents](https://os.ntr.dev/docs/scope.md) · [Markdown index](https://os.ntr.dev/llms.txt) · [Core changelog](https://os.ntr.dev/docs/changelog)
