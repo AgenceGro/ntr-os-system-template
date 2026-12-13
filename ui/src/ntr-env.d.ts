@@ -397,14 +397,37 @@ declare module "@ntr-os/sdk" {
     onClick?: () => void;
   }
 
+  export type NtrSidebarAccentMode = "active" | "icons" | "section";
+  export type NtrSidebarTone = "neutral" | "accent" | "success" | "warning" | "danger";
+  export interface NtrSidebarBadge {
+    label: string | number;
+    tone?: NtrSidebarTone;
+    variant?: "subtle" | "solid" | "outline";
+    tooltip?: string;
+  }
+  export type NtrSidebarLeading =
+    | { type: "icon"; icon: NtrIconName }
+    | { type: "dot"; color: string }
+    | { type: "avatar" | "logo"; src?: string; fallback: string }
+    | { type: "initials"; label: string }
+    | { type: "status"; tone: NtrSidebarTone; label: string; animated?: boolean };
+
   export interface NtrSidebarItem {
+    accentColor?: string;
+    accentMode?: NtrSidebarAccentMode;
+    leading?: NtrSidebarLeading;
+    description?: string;
+    tooltip?: string;
+    disabled?: boolean;
+    loading?: boolean;
+    progress?: number | "indeterminate";
     id: string;
     kind?: "link" | "tree" | "divider";
     label?: string;
     path?: string;
     icon?: NtrIconName;
     dotColor?: string;
-    badge?: number | string;
+    badge?: number | string | NtrSidebarBadge;
     badgeTone?: "neutral" | "accent" | "success" | "warning" | "danger";
     onClick?: () => void;
     quickAction?: NtrSidebarQuickAction;
@@ -414,6 +437,8 @@ declare module "@ntr-os/sdk" {
   }
 
   export interface NtrSidebarSection {
+    accentColor?: string;
+    accentMode?: NtrSidebarAccentMode;
     id: string;
     title?: string;
     collapsible?: boolean;
@@ -432,6 +457,11 @@ declare module "@ntr-os/sdk" {
   }
 
   export interface NtrSidebarConfig {
+    preferredWidth?: number;
+    accentColor?: string;
+    accentMode?: NtrSidebarAccentMode;
+    header?: React.ReactNode;
+    footer?: React.ReactNode;
     filterable?: boolean;
     filterPlaceholder?: string;
     headerActions?: NtrSidebarHeaderAction[];
@@ -1194,6 +1224,88 @@ declare module "@ntr-os/sdk" {
     refresh: () => Promise<any | null>;
   }
 
+  type Instructions = {
+      instructions: string;
+  };
+  export const decision: {
+      boolean: (q: Instructions & {
+          positive?: string;
+          negative?: string;
+      }) => {
+          type: "boolean";
+          instructions: string;
+          positive?: string;
+          negative?: string;
+      };
+      choice: <const T extends Record<string, string>>(q: Instructions & {
+          options: T;
+      }) => {
+          type: "choice";
+          instructions: string;
+          options: T;
+      };
+      score: (q: Instructions & {
+          levels: string[];
+      }) => {
+          type: "score";
+          instructions: string;
+          levels: string[];
+      };
+      box: (q: Instructions & {
+          image: string;
+      }) => {
+          type: "box";
+          instructions: string;
+          image: string;
+      };
+  };
+  export type DecisionQuestion = ReturnType<(typeof decision)[keyof typeof decision]>;
+  type Answer<Q> = Q extends {
+      type: "choice";
+      options: infer T;
+  } ? {
+      choice: keyof T;
+      probabilities: Record<keyof T, number>;
+      confidence: number;
+  } : Q extends {
+      type: "score";
+  } ? {
+      score: number;
+      probabilities: number[];
+      legend: string[];
+      confidence: number;
+  } : Q extends {
+      type: "box";
+  } ? {
+      top: number;
+      left: number;
+      right: number;
+      bottom: number;
+      confidence?: number;
+  } : {
+      probability: number;
+  };
+  export function createDecisionClient(transport: Transport): {
+      decide<const Q extends Record<string, DecisionQuestion>>(request: {
+          state: string | import("@bufbuild/protobuf").JsonValue[] | Record<string, import("@bufbuild/protobuf").JsonValue>;
+          questions: Q;
+          systemId?: string;
+          providerModelId?: string;
+          correlationUrn?: string;
+          experimentalImages?: boolean;
+          imageObjectIds?: Record<string, string>;
+      }, options?: import("@connectrpc/connect").CallOptions): Promise<{
+          answers: { [K in keyof Q]: Answer<Q[K]>; };
+          $typeName: "ntr.core.ai.v1.DecideResponse";
+          $unknown?: import("@bufbuild/protobuf").UnknownField[] | undefined;
+          usage?: { inputTokens: bigint; outputTokens: bigint; totalTokens: bigint; cachedTokens: bigint; estimatedCostUsd: number } | undefined;
+          providerKey: string;
+          modelId: string;
+          usedFallback: boolean;
+          latencyMs: number;
+      }>;
+  };
+
   export function createNtrTransport(opts?: {
     baseUrl?: string;
     installationId?: string;
@@ -1201,7 +1313,7 @@ declare module "@ntr-os/sdk" {
   }): Transport;
   export function useNtrHost(): NtrHostContextValue;
   export function useNtrFeatureGate(key: string, fallback?: boolean): boolean;
-  export function useNtrSidebar(config: NtrSidebarConfig | null): void;
+  export function useNtrSidebar(config: NtrSidebarConfig | null): React.ReactNode;
   export function useNtrTopbar(config: NtrTopbarConfig | null): void;
   export function useNtrToast(): NtrToastAPI;
   export function useNtrConfirm(): (opts: NtrConfirmOptions) => Promise<boolean>;

@@ -448,10 +448,11 @@ ai_providers:
     display_name: Custom LLM Provider
     target_service: ntr.core.ai.v1.AIModelProviderService
     capabilities: ["chat", "stream", "structured_json", "embedding", "transcription", "vision"]
+    # Add decisions only for providers implementing ProviderDecide.
     icon: brain
 
 ai_usage:
-  capabilities: ["fast", "reasoning", "embedding"] # fast | reasoning | embedding | transcription | vision
+  capabilities: ["fast", "reasoning", "embedding"] # fast | reasoning | embedding | transcription | vision | decisions
   default_monthly_token_limit: 5000000
 
 public_sharing:

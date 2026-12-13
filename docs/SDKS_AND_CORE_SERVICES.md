@@ -414,3 +414,72 @@ export function DealEmailTab({ dealUrn }: { dealUrn: string }) {
 ## 9. Local Dev Environment Note
 
 When running `make dev` or inspecting a remote instance with `./ntr introspect --remote`, **completely ignore `NTR Fleet` (`agencegro.com/apps/ntr-fleet`) and `Hub Console` (`ntr.os/apps/hub-console`)**: both are restricted platform-admin Systems that require production Hub/fleet credentials and intentionally do not operate in local developer environments.
+
+## Decisions and rich navigation
+
+Use an authenticated workload transport for backend decisions or an administrator session for an admin tool. Core routes the questions together and reports usage. The example uses synthetic data.
+
+```ts
+import { createDecisionClient, decision } from "@ntr-os/sdk";
+
+const { answers, usage } = await createDecisionClient(transport).decide({
+  systemId: "ntr.os/apps/example",
+  state: { subject: "Sign-in fails", body: "The reset link expired." },
+  questions: {
+    team: decision.choice({ instructions: "Route this request", options: {
+      billing: "Payments and invoices", support: "Technical assistance",
+    }}),
+    outage: decision.boolean({ instructions: "Is everyone blocked?" }),
+    impact: decision.score({ instructions: "Assess impact", levels: ["Low", "Medium", "High"] }),
+  },
+});
+const review = answers.outage.probability > 0.7 || answers.team.confidence < 0.8;
+```
+
+For experimental images, enable the instance flag and include `experimentalImages: true`, `imageObjectIds: { screen: objectId }` and a question such as `decision.box({ instructions: "Find the error", image: "screen" })`. The object must belong to the calling System. Providers advertise capabilities and question kinds per model.
+
+Use a memoized configuration to keep sidebar actions and JSX stable. Render the returned node inside the System's React providers to keep their context in the header and footer. Legacy calls that ignore the return value still work for self-contained content.
+
+```tsx
+import { useMemo } from "react";
+import { useNtrSidebar, type NtrSidebarConfig } from "@ntr-os/sdk";
+
+function Workspace({ count, loading }: { count: number; loading: boolean }) {
+  const navigation = useMemo<NtrSidebarConfig>(() => ({
+    preferredWidth: 280,
+    header: <strong>Support</strong>,
+    footer: <small>{count} open requests</small>,
+    sections: [{
+      id: "operations", title: "Operations", accentColor: "#FF4A1F", accentMode: "section",
+      items: [
+        { id: "incoming", label: "Inbox", path: "/support/inbox", loading,
+          leading: { type: "status", tone: "success", label: "Connected" },
+          badge: { label: count, tone: "accent", variant: "subtle" } },
+        { id: "deploy", label: "Deployments", disabled: true, tooltip: "Available next quarter",
+          badge: { label: "Soon", variant: "outline" } },
+        { id: "team", label: "Acme Corp", description: "Setup", progress: 65,
+          leading: { type: "avatar", fallback: "Acme Corp" }, path: "/support/acme" },
+      ],
+    }],
+  }), [count, loading]);
+  const regions = useNtrSidebar(navigation);
+  return <>{regions}<main>Workspace</main></>;
+}
+```
+
+Set `accentColor` and `accentMode` on the configuration, section or item. Modes are `active`, `icons` and `section`. Leading visuals support icon, dot, avatar, logo, initials and status. Progress accepts 0–100 or `"indeterminate"`. Loading and disabled rows suppress navigation and actions. Existing string and numeric badges remain supported.
+
+A System can also export its own named React components and register them under `ui.slots`. For example
+
+```yaml
+ui:
+  slots:
+    - target_slot: sidebar.top
+      slot_id: workspace-header
+      component_export: WorkspaceHeader
+    - target_slot: sidebar.footer
+      slot_id: workspace-footer
+      component_export: WorkspaceFooter
+```
+
+Each region uses the active System's JSX if supplied, otherwise its eligible manifest slots. Keep regions compact. The shell owns scrolling, the System title, settings and resize controls.
