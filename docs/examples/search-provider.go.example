@@ -1,0 +1,106 @@
+// Optional integration. Compile with the Core Go SDK version installed on the target instance.
+package itemsearch
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"connectrpc.com/connect"
+	pdp "github.com/AgenceGro/ntr-os/gen/go/ntr/core/pdp/v1"
+	search "github.com/AgenceGro/ntr-os/gen/go/ntr/ext/search/v1"
+	rpc "github.com/AgenceGro/ntr-os/gen/go/ntr/ext/search/v1/searchv1connect"
+	"github.com/AgenceGro/ntr-os/sdk/go/ntr"
+)
+
+// Store loads current facts from this installation in stable key order.
+// Only return attributes, body and title the caller may match. Apply local
+// membership and sharing rules here as in GetItem. Enforce the batch size.
+type Store interface {
+	Candidates(ctx context.Context, ids []string, query, cursor string, limit int) ([]Item, string, error)
+	Snapshot(ctx context.Context, cursor string, limit int) ([]*search.IndexDocument, string, error)
+}
+type Item struct {
+	Target            *pdp.ResourceCheckTarget
+	Title, Body, Path string
+}
+type Provider struct {
+	DB     Store
+	Policy ntr.PDPClient
+}
+
+var _ rpc.SearchProviderServiceHandler = Provider{}
+
+func (p Provider) find(ctx context.Context, ids []string, q string, limit int) ([]*search.SearchResult, error) {
+	actor, ok := ntr.IdentityFromContext(ctx)
+	if !ok || actor.InternalJWT == "" || actor.PType != "INTERNAL" {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("internal principal required"))
+	}
+	q = strings.TrimSpace(strings.ToLower(q))
+	var hits []*search.SearchResult
+	cursor := ""
+	for {
+		rows, next, e := p.DB.Candidates(ctx, ids, q, cursor, 100)
+		if e != nil {
+			return nil, e
+		}
+		targets := make([]*pdp.ResourceCheckTarget, len(rows))
+		for i, row := range rows {
+			targets[i] = row.Target
+		}
+		visible, e := ntr.AuthorizedSearchHits(ctx, p.Policy, "starter.items.read", targets, func(i int) *search.SearchResult {
+			row := rows[i]
+			text := row.Title
+			if ids == nil {
+				text += " " + row.Body
+			}
+			if !strings.Contains(strings.ToLower(text), q) {
+				return nil
+			}
+			return &search.SearchResult{ResourceUrn: row.Target.ResourceUrn, Title: row.Title, UiPath: row.Path}
+		})
+		if e != nil {
+			return nil, e
+		}
+		hits = append(hits, visible...)
+		if next == "" || len(hits) >= limit {
+			return hits[:min(len(hits), limit)], nil
+		}
+		if next == cursor {
+			return nil, errors.New("non-advancing cursor")
+		}
+		cursor = next
+	}
+}
+func (p Provider) ResolveSearchHits(ctx context.Context, r *connect.Request[search.ResolveSearchHitsRequest]) (*connect.Response[search.ResolveSearchHitsResponse], error) {
+	ids := r.Msg.ResourceUrns
+	if len(ids) == 0 || len(ids) > 100 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid candidate count"))
+	}
+	hits, e := p.find(ctx, ids, r.Msg.Query, len(ids))
+	if e != nil {
+		return nil, e
+	}
+	return connect.NewResponse(&search.ResolveSearchHitsResponse{Hits: hits}), nil
+}
+func (p Provider) SearchResources(ctx context.Context, r *connect.Request[search.SearchResourcesRequest]) (*connect.Response[search.SearchResourcesResponse], error) {
+	if strings.TrimSpace(r.Msg.Query) == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("query required"))
+	}
+	hits, e := p.find(ctx, nil, r.Msg.Query, min(100, max(1, int(r.Msg.Limit))))
+	if e != nil {
+		return nil, e
+	}
+	return connect.NewResponse(&search.SearchResourcesResponse{Hits: hits}), nil
+}
+func (p Provider) ListIndexDocuments(ctx context.Context, r *connect.Request[search.ListIndexDocumentsRequest]) (*connect.Response[search.ListIndexDocumentsResponse], error) {
+	actor, ok := ntr.IdentityFromContext(ctx)
+	if !ok || actor.Sub != "sa:core-search-indexer" || actor.AuthMethod != "workload" {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("indexer required"))
+	}
+	docs, next, e := p.DB.Snapshot(ctx, r.Msg.Cursor, min(500, max(1, int(r.Msg.Limit))))
+	if e != nil {
+		return nil, e
+	}
+	return connect.NewResponse(&search.ListIndexDocumentsResponse{Documents: docs, NextCursor: next}), nil
+}

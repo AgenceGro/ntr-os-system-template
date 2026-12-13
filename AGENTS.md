@@ -110,7 +110,7 @@ Always check the authoritative handbooks in [`docs/`](docs/) before writing cust
 - **Notifications & Custom Channels (`ntr.core.notifications.v1.NotificationService` & `ntr.ext.notifications.v1`):** In-app notifications, dock badges, banners, and pluggable dispatchers.
 - **Hardened Public Sharing (`ntr.core.sharing.v1.SharingService`):** Anonymous read-only links, password protection, expiry, and `allow_public_share` PDP enforcement (never leaks nested third-party System data).
 - **System Settings (`ntr.core.settings.v1.SystemSettingsService`):** Protobuf-annotated settings (`secret: true` = KMS-encrypted & write-only) + `admin_settings` custom UI slot directly in the Admin sidebar.
-- **Global Search (`ntr.core.search.v1.SearchService`):** Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` for OPA-filtered `Cmd+K` search and `<NtrResourcePicker />` recents/results.
+- **Global Search** requires the [permission-aware provider contract](https://os.ntr.dev/docs/search). Follow the [starter example](docs/examples/search-provider.go.example) and check both direct and live reads before exposing results.
 - **Activity, Scheduler, Feature Gates, Webhooks, Audit & MCP:** `ntr.core.activity.v1`, `ntr.core.scheduler.v1`, `ntr.core.gates.v1`, `webhooks.inbound`, automatic PDP audit log, and `(.ntr.mcp.v1.tool)` automatic MCP tool exposure.
 - **Local Dev CLI DX:** Run `./ntr --upgrade-wrapper && ./ntr dev refresh-core` anytime to upgrade the CLI binary and pull the latest Core + mirrored peer System container images; `ntr dev` automatically rebuilds `descriptors.pb` whenever `.proto` files change and mirrors full `NTR_DEV_SYSTEM_DIR` bucket, settings, and feature-gate registration parity locally.
 

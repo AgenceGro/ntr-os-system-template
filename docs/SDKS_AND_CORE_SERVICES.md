@@ -304,7 +304,18 @@ Export named React components from `ui/src/index.tsx` accepting `NtrSlotComponen
   - Declare filter chips & defaults under `extensions.activity_types[]` in `system.ntr.yaml`.
 
 ### Global Search & Executable `Cmd+K` Actions
-- Publish `SearchDocumentUpsertedEvent` / `SearchDocumentDeletedEvent` via `_ntr.outbox` for OPA-filtered `Cmd+K` search and `<NtrResourcePicker />` results/recents.
+Use the [provider integration guide](https://os.ntr.dev/docs/search) and [optional Go implementation](examples/search-provider.go.example). Enable search only after implementing `Store` with your current read rules. Use one copy of the generated SDK types in your server. Include the standard search provider descriptor in your bundle with `starter.items.read` on ResolveSearchHits and SearchResources, then mount the provider behind the PDP using the SDK identity interceptor.
+
+```yaml
+search_providers:
+  - service: ntr.ext.search.v1.SearchProviderService
+    required_permission: starter.items.read
+    resource_classes: [items]
+    capabilities: [indexed, live]
+```
+
+Publish versioned binary search events using `ntr.PublishSearchDocument` in the write transaction. Keep content local and restrict the snapshot to approved metadata. Run `searchtest.CheckVisibility` for a unique record under both an authorized and a denied identity, then revoke access and repeat. Confirm the default indexed lookup still works when live search is disabled.
+
 - Declare parameterized `ui.actions[]` in `system.ntr.yaml` to invoke binary Connect-RPC methods directly from `Cmd+K`.
 
 ---
