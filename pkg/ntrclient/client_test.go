@@ -21,14 +21,21 @@ func TestResolveBaseURLPrecedence(t *testing.T) {
 		t.Fatalf("expected default PDP URL, got %q", got)
 	}
 
-	t.Setenv("NTR_GATEWAY_URL", "http://ntr-gateway:8080/")
-	if got := ResolveBaseURL("ntr.os/apps/business-core"); got != "http://ntr-gateway:8080" {
-		t.Fatalf("expected gateway URL, got %q", got)
+	// Bare host:port NTR_PDP_ADDR must be normalized with http:// scheme.
+	t.Setenv("NTR_PDP_ADDR", "127.0.0.1:8444")
+	if got := ResolveBaseURL("ntr.os/apps/business-core"); got != "http://127.0.0.1:8444" {
+		t.Fatalf("expected normalized NTR_PDP_ADDR URL, got %q", got)
 	}
 
 	t.Setenv("NTR_PDP_LOCAL_URL", "http://127.0.0.1:9444/")
 	if got := ResolveBaseURL("ntr.os/apps/business-core"); got != "http://127.0.0.1:9444" {
-		t.Fatalf("expected PDP local URL over gateway URL, got %q", got)
+		t.Fatalf("expected NTR_PDP_LOCAL_URL over NTR_PDP_ADDR, got %q", got)
+	}
+
+	// NTR_GATEWAY_URL takes precedence over local PDP listener addresses (NTR-87).
+	t.Setenv("NTR_GATEWAY_URL", "http://ntr-gateway:8080/")
+	if got := ResolveBaseURL("ntr.os/apps/business-core"); got != "http://ntr-gateway:8080" {
+		t.Fatalf("expected gateway URL over PDP local addresses, got %q", got)
 	}
 
 	t.Setenv("NTR_PDP_URL", "http://pdp-custom:8443/")

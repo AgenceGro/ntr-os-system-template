@@ -109,8 +109,8 @@ _, err = tx.Exec(ctx, `
 | `NTR_INSTALLATION_ID` | `<NtrSystem CR name>` | *(optional)* | Installation UUIDv7 / name (required for `RealtimeService`, `IngressService`, multi-install routing). |
 | `NTR_BIND_ADDR` | `127.0.0.1:<port>` (default `9090`) | `127.0.0.1:9090` | **Mandatory loopback bind address.** Your server MUST refuse non-loopback binds. |
 | `NTR_PDP_ADDR` | `127.0.0.1:8444` | *(use `NTR_PDP_LOCAL_URL`)* | Co-located `ntr-pdp` Phase 2 local listener (`PdpService`). |
-| `NTR_PDP_LOCAL_URL` | *(use `NTR_PDP_ADDR`)* | `http://127.0.0.1:8444` | Full HTTP URL to local `ntr-pdp` Phase 2 listener (`pkg/ntrclient` checks `NTR_PDP_URL` → `NTR_PDP_LOCAL_URL` → `NTR_PDP_ADDR` → `NTR_GATEWAY_URL`). |
-| `NTR_GATEWAY_URL` | *(in-cluster Gateway / peer routing)* | `http://127.0.0.1:8080` | Edge Gateway base URL for calling Core and peer System RPCs. |
+| `NTR_PDP_LOCAL_URL` | *(use `NTR_PDP_ADDR`)* | `http://127.0.0.1:8444` | Full HTTP URL to local `ntr-pdp` Phase 2 listener (`pkg/ntrclient` checks `NTR_PDP_URL` → `NTR_GATEWAY_URL` → `NTR_PDP_LOCAL_URL` → `NTR_PDP_ADDR`). |
+| `NTR_GATEWAY_URL` | `http://ntr-gateway.<ns>.svc.cluster.local:8080` | `http://127.0.0.1:8080` | In-cluster Edge Gateway base URL for calling Core IAM and peer System RPCs. |
 | `NTR_CORE_SERVICES_URL` | `http://ntr-core-services.<ns>.svc.cluster.local:8085` | `http://127.0.0.1:8080` (via Gateway) | Core Standard Services endpoint (Storage, AI, Connectors, Email, Activity, Mailbox, Settings, Notifications, Scheduler, Sharing, Search). |
 | `NTR_REALTIME_URL` | `http://ntr-realtime.<ns>.svc.cluster.local:8086` | `http://127.0.0.1:8080` (via Gateway) | Core Realtime endpoint (`Publish`, `Broadcast`, `Presence`, `MintChannelToken`, `RevokeChannelMember`). |
 | `NTR_INTERNAL_SERVICE_TOKEN` | From `ntr-kms-master` Secret (`master-key`) | *(optional)* | Internal cluster service authentication token when calling Core internal service endpoints. |
@@ -194,7 +194,7 @@ resp, err := parties.BatchGetParties(
 ```
 
 `pkg/ntrclient` automatically:
-1. Resolves the target base URL (`NTR_PDP_URL` → `NTR_PDP_LOCAL_URL` → `NTR_PDP_ADDR` → `NTR_GATEWAY_URL` → `http://127.0.0.1:8444`).
+1. Resolves the target base URL (`NTR_PDP_URL` → `NTR_GATEWAY_URL` → `NTR_PDP_LOCAL_URL` → `NTR_PDP_ADDR` → `http://127.0.0.1:8444`), automatically prepending `http://` if a bare `host:port` is supplied.
 2. Enforces binary Protobuf (`Content-Type: application/proto`).
 3. Propagates caller identity & locale headers (`Authorization`, `Cookie`, `X-Ntr-Internal-Jwt`, `X-Ntr-Sub`, `X-Ntr-Actor-Sub`, `X-Ntr-Caller-System`, `X-Ntr-Locale`) and sets `X-Ntr-Target-System` so `ntr-gateway` / `ntr-pdp` enforces end-to-end RBAC on behalf of the original caller.
 

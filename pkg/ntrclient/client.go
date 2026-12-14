@@ -86,17 +86,32 @@ func IdentityInterceptor() connect.UnaryInterceptorFunc {
 	}
 }
 
+// normalizeBaseURL trims whitespace and trailing slashes and prepends http://
+// when given a bare host:port value such as NTR_PDP_ADDR=127.0.0.1:8444.
+func normalizeBaseURL(raw string) string {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return ""
+	}
+	if !strings.Contains(v, "://") {
+		v = "http://" + v
+	}
+	return strings.TrimRight(v, "/")
+}
+
 // ResolveBaseURL resolves the outbound Connect-RPC base URL for calling Core or peer Systems.
-// Precedence: NTR_PDP_URL -> NTR_PDP_LOCAL_URL -> NTR_PDP_ADDR -> NTR_GATEWAY_URL -> http://127.0.0.1:8444.
+// Precedence: NTR_PDP_URL -> NTR_GATEWAY_URL -> NTR_PDP_LOCAL_URL -> NTR_PDP_ADDR -> http://127.0.0.1:8444.
+// Preferring NTR_GATEWAY_URL over NTR_PDP_ADDR ensures Kubernetes System pods route peer System
+// and Core IAM RPCs through the in-cluster Gateway rather than the local Phase 2 PDP listener.
 func ResolveBaseURL(_ string) string {
 	for _, envKey := range []string{
 		"NTR_PDP_URL",
+		"NTR_GATEWAY_URL",
 		"NTR_PDP_LOCAL_URL",
 		"NTR_PDP_ADDR",
-		"NTR_GATEWAY_URL",
 	} {
-		if v := strings.TrimSpace(os.Getenv(envKey)); v != "" {
-			return strings.TrimRight(v, "/")
+		if v := normalizeBaseURL(os.Getenv(envKey)); v != "" {
+			return v
 		}
 	}
 	return defaultBaseURL
