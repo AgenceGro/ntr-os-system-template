@@ -23,7 +23,7 @@ const (
 )
 
 // PrivacyClass classifies sensitive or personally identifiable fields for
-// automatic Audit Log redaction and anonymized diagnostic snapshots.
+// automatic Audit Log redaction and future anonymized diagnostic snapshots.
 type PrivacyClass int32
 
 const (
@@ -85,13 +85,125 @@ func (PrivacyClass) EnumDescriptor() ([]byte, []int) {
 	return file_ntr_options_v1_options_proto_rawDescGZIP(), []int{0}
 }
 
+// Intended integration audience. This metadata never grants access.
+type ApiAudience int32
+
+const (
+	ApiAudience_API_AUDIENCE_UNSPECIFIED ApiAudience = 0
+	ApiAudience_API_AUDIENCE_SYSTEM      ApiAudience = 1
+	ApiAudience_API_AUDIENCE_PROVIDER    ApiAudience = 2
+	ApiAudience_API_AUDIENCE_ADMIN       ApiAudience = 3
+	ApiAudience_API_AUDIENCE_INTERNAL    ApiAudience = 4
+)
+
+// Enum value maps for ApiAudience.
+var (
+	ApiAudience_name = map[int32]string{
+		0: "API_AUDIENCE_UNSPECIFIED",
+		1: "API_AUDIENCE_SYSTEM",
+		2: "API_AUDIENCE_PROVIDER",
+		3: "API_AUDIENCE_ADMIN",
+		4: "API_AUDIENCE_INTERNAL",
+	}
+	ApiAudience_value = map[string]int32{
+		"API_AUDIENCE_UNSPECIFIED": 0,
+		"API_AUDIENCE_SYSTEM":      1,
+		"API_AUDIENCE_PROVIDER":    2,
+		"API_AUDIENCE_ADMIN":       3,
+		"API_AUDIENCE_INTERNAL":    4,
+	}
+)
+
+func (x ApiAudience) Enum() *ApiAudience {
+	p := new(ApiAudience)
+	*p = x
+	return p
+}
+
+func (x ApiAudience) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ApiAudience) Descriptor() protoreflect.EnumDescriptor {
+	return file_ntr_options_v1_options_proto_enumTypes[1].Descriptor()
+}
+
+func (ApiAudience) Type() protoreflect.EnumType {
+	return &file_ntr_options_v1_options_proto_enumTypes[1]
+}
+
+func (x ApiAudience) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ApiAudience.Descriptor instead.
+func (ApiAudience) EnumDescriptor() ([]byte, []int) {
+	return file_ntr_options_v1_options_proto_rawDescGZIP(), []int{1}
+}
+
+type ApiStability int32
+
+const (
+	ApiStability_API_STABILITY_UNSPECIFIED ApiStability = 0
+	ApiStability_API_STABILITY_PREVIEW     ApiStability = 1
+	ApiStability_API_STABILITY_STABLE      ApiStability = 2
+	ApiStability_API_STABILITY_DEPRECATED  ApiStability = 3
+)
+
+// Enum value maps for ApiStability.
+var (
+	ApiStability_name = map[int32]string{
+		0: "API_STABILITY_UNSPECIFIED",
+		1: "API_STABILITY_PREVIEW",
+		2: "API_STABILITY_STABLE",
+		3: "API_STABILITY_DEPRECATED",
+	}
+	ApiStability_value = map[string]int32{
+		"API_STABILITY_UNSPECIFIED": 0,
+		"API_STABILITY_PREVIEW":     1,
+		"API_STABILITY_STABLE":      2,
+		"API_STABILITY_DEPRECATED":  3,
+	}
+)
+
+func (x ApiStability) Enum() *ApiStability {
+	p := new(ApiStability)
+	*p = x
+	return p
+}
+
+func (x ApiStability) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ApiStability) Descriptor() protoreflect.EnumDescriptor {
+	return file_ntr_options_v1_options_proto_enumTypes[2].Descriptor()
+}
+
+func (ApiStability) Type() protoreflect.EnumType {
+	return &file_ntr_options_v1_options_proto_enumTypes[2]
+}
+
+func (x ApiStability) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ApiStability.Descriptor instead.
+func (ApiStability) EnumDescriptor() ([]byte, []int) {
+	return file_ntr_options_v1_options_proto_rawDescGZIP(), []int{2}
+}
+
 // ResourceClassOptions marks a Protobuf message as a first-class NTR-OS Resource Class.
 type ResourceClassOptions struct {
-	state                  protoimpl.MessageState `protogen:"open.v1"`
-	Name                   string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Singular               string                 `protobuf:"bytes,2,opt,name=singular,proto3" json:"singular,omitempty"`
-	Searchable             bool                   `protobuf:"varint,3,opt,name=searchable,proto3" json:"searchable,omitempty"`
-	SupportsLocalAncestors bool                   `protobuf:"varint,4,opt,name=supports_local_ancestors,json=supportsLocalAncestors,proto3" json:"supports_local_ancestors,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Plural collection segment used in Resource URNs: ntr://<system-id>/<name>/<uuidv7>.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Singular human-readable name (e.g., "deal").
+	Singular string `protobuf:"bytes,2,opt,name=singular,proto3" json:"singular,omitempty"`
+	// Whether instances of this Resource Class can be indexed in Global Search (Cmd+K).
+	Searchable bool `protobuf:"varint,3,opt,name=searchable,proto3" json:"searchable,omitempty"`
+	// Whether this Resource Class uses opt-in intra-system ancestor chains for RBAC.
+	SupportsLocalAncestors bool `protobuf:"varint,4,opt,name=supports_local_ancestors,json=supportsLocalAncestors,proto3" json:"supports_local_ancestors,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -156,14 +268,21 @@ func (x *ResourceClassOptions) GetSupportsLocalAncestors() bool {
 
 // AuthMethodOptions declares perimeter PDP authorization metadata for an RPC.
 type AuthMethodOptions struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	RequiredPermission string                 `protobuf:"bytes,1,opt,name=required_permission,json=requiredPermission,proto3" json:"required_permission,omitempty"`
-	AllowAnonymous     bool                   `protobuf:"varint,2,opt,name=allow_anonymous,json=allowAnonymous,proto3" json:"allow_anonymous,omitempty"`
-	AllowExternal      bool                   `protobuf:"varint,3,opt,name=allow_external,json=allowExternal,proto3" json:"allow_external,omitempty"`
-	Mutating           bool                   `protobuf:"varint,4,opt,name=mutating,proto3" json:"mutating,omitempty"`
-	FeatureGate        string                 `protobuf:"bytes,5,opt,name=feature_gate,json=featureGate,proto3" json:"feature_gate,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Permission string evaluated by Core + System Rego (e.g., "crm.deals.write").
+	RequiredPermission string `protobuf:"bytes,1,opt,name=required_permission,json=requiredPermission,proto3" json:"required_permission,omitempty"`
+	// Explicitly permits unauthenticated public access (gated by Edge rate limits).
+	AllowAnonymous bool `protobuf:"varint,2,opt,name=allow_anonymous,json=allowAnonymous,proto3" json:"allow_anonymous,omitempty"`
+	// Explicitly permits EXTERNAL Principals (portal/customer users).
+	AllowExternal bool `protobuf:"varint,3,opt,name=allow_external,json=allowExternal,proto3" json:"allow_external,omitempty"`
+	// Marks state-changing RPCs for automatic PDP Audit Log emission.
+	Mutating bool `protobuf:"varint,4,opt,name=mutating,proto3" json:"mutating,omitempty"`
+	// Optional Feature Gate key checked automatically at the PDP perimeter.
+	FeatureGate string `protobuf:"bytes,5,opt,name=feature_gate,json=featureGate,proto3" json:"feature_gate,omitempty"`
+	// Explicitly permits invocation via a scoped PUBLIC_SHARE capability JWT (Phase 33).
+	AllowPublicShare bool `protobuf:"varint,6,opt,name=allow_public_share,json=allowPublicShare,proto3" json:"allow_public_share,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *AuthMethodOptions) Reset() {
@@ -231,6 +350,83 @@ func (x *AuthMethodOptions) GetFeatureGate() string {
 	return ""
 }
 
+func (x *AuthMethodOptions) GetAllowPublicShare() bool {
+	if x != nil {
+		return x.AllowPublicShare
+	}
+	return false
+}
+
+type ApiOptions struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Audience  ApiAudience            `protobuf:"varint,1,opt,name=audience,proto3,enum=ntr.options.v1.ApiAudience" json:"audience,omitempty"`
+	Stability ApiStability           `protobuf:"varint,2,opt,name=stability,proto3,enum=ntr.options.v1.ApiStability" json:"stability,omitempty"`
+	// First Core version with this documented contract.
+	Since string `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
+	// Required migration guidance when a method is deprecated.
+	Migration     string `protobuf:"bytes,4,opt,name=migration,proto3" json:"migration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApiOptions) Reset() {
+	*x = ApiOptions{}
+	mi := &file_ntr_options_v1_options_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApiOptions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApiOptions) ProtoMessage() {}
+
+func (x *ApiOptions) ProtoReflect() protoreflect.Message {
+	mi := &file_ntr_options_v1_options_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApiOptions.ProtoReflect.Descriptor instead.
+func (*ApiOptions) Descriptor() ([]byte, []int) {
+	return file_ntr_options_v1_options_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ApiOptions) GetAudience() ApiAudience {
+	if x != nil {
+		return x.Audience
+	}
+	return ApiAudience_API_AUDIENCE_UNSPECIFIED
+}
+
+func (x *ApiOptions) GetStability() ApiStability {
+	if x != nil {
+		return x.Stability
+	}
+	return ApiStability_API_STABILITY_UNSPECIFIED
+}
+
+func (x *ApiOptions) GetSince() string {
+	if x != nil {
+		return x.Since
+	}
+	return ""
+}
+
+func (x *ApiOptions) GetMigration() string {
+	if x != nil {
+		return x.Migration
+	}
+	return ""
+}
+
 var file_ntr_options_v1_options_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.MessageOptions)(nil),
@@ -264,6 +460,14 @@ var file_ntr_options_v1_options_proto_extTypes = []protoimpl.ExtensionInfo{
 		Tag:           "bytes,51001,opt,name=auth",
 		Filename:      "ntr/options/v1/options.proto",
 	},
+	{
+		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
+		ExtensionType: (*ApiOptions)(nil),
+		Field:         51002,
+		Name:          "ntr.options.v1.api",
+		Tag:           "bytes,51002,opt,name=api",
+		Filename:      "ntr/options/v1/options.proto",
+	},
 }
 
 // Extension fields to descriptorpb.MessageOptions.
@@ -274,8 +478,12 @@ var (
 
 // Extension fields to descriptorpb.FieldOptions.
 var (
+	// Marks the canonical UUIDv7 primary resource ID field.
+	//
 	// optional bool resource_id = 51001;
 	E_ResourceId = &file_ntr_options_v1_options_proto_extTypes[1]
+	// Privacy classification for Audit Log redaction & snapshot scrubbing.
+	//
 	// optional ntr.options.v1.PrivacyClass privacy = 51002;
 	E_Privacy = &file_ntr_options_v1_options_proto_extTypes[2]
 )
@@ -284,6 +492,8 @@ var (
 var (
 	// optional ntr.options.v1.AuthMethodOptions auth = 51001;
 	E_Auth = &file_ntr_options_v1_options_proto_extTypes[3]
+	// optional ntr.options.v1.ApiOptions api = 51002;
+	E_Api = &file_ntr_options_v1_options_proto_extTypes[4]
 )
 
 var File_ntr_options_v1_options_proto protoreflect.FileDescriptor
@@ -297,13 +507,20 @@ const file_ntr_options_v1_options_proto_rawDesc = "" +
 	"\n" +
 	"searchable\x18\x03 \x01(\bR\n" +
 	"searchable\x128\n" +
-	"\x18supports_local_ancestors\x18\x04 \x01(\bR\x16supportsLocalAncestors\"\xd3\x01\n" +
+	"\x18supports_local_ancestors\x18\x04 \x01(\bR\x16supportsLocalAncestors\"\x81\x02\n" +
 	"\x11AuthMethodOptions\x12/\n" +
 	"\x13required_permission\x18\x01 \x01(\tR\x12requiredPermission\x12'\n" +
 	"\x0fallow_anonymous\x18\x02 \x01(\bR\x0eallowAnonymous\x12%\n" +
 	"\x0eallow_external\x18\x03 \x01(\bR\rallowExternal\x12\x1a\n" +
 	"\bmutating\x18\x04 \x01(\bR\bmutating\x12!\n" +
-	"\ffeature_gate\x18\x05 \x01(\tR\vfeatureGate*\xe0\x01\n" +
+	"\ffeature_gate\x18\x05 \x01(\tR\vfeatureGate\x12,\n" +
+	"\x12allow_public_share\x18\x06 \x01(\bR\x10allowPublicShare\"\xb5\x01\n" +
+	"\n" +
+	"ApiOptions\x127\n" +
+	"\baudience\x18\x01 \x01(\x0e2\x1b.ntr.options.v1.ApiAudienceR\baudience\x12:\n" +
+	"\tstability\x18\x02 \x01(\x0e2\x1c.ntr.options.v1.ApiStabilityR\tstability\x12\x14\n" +
+	"\x05since\x18\x03 \x01(\tR\x05since\x12\x1c\n" +
+	"\tmigration\x18\x04 \x01(\tR\tmigration*\xe0\x01\n" +
 	"\fPrivacyClass\x12\x1d\n" +
 	"\x19PRIVACY_CLASS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14PRIVACY_CLASS_PUBLIC\x10\x01\x12\"\n" +
@@ -311,12 +528,24 @@ const file_ntr_options_v1_options_proto_rawDesc = "" +
 	"\x17PRIVACY_CLASS_PII_EMAIL\x10\x03\x12\x1a\n" +
 	"\x16PRIVACY_CLASS_PII_NAME\x10\x04\x12\x1b\n" +
 	"\x17PRIVACY_CLASS_PII_PHONE\x10\x05\x12\x1d\n" +
-	"\x19PRIVACY_CLASS_PII_ADDRESS\x10\x06:c\n" +
+	"\x19PRIVACY_CLASS_PII_ADDRESS\x10\x06*\x92\x01\n" +
+	"\vApiAudience\x12\x1c\n" +
+	"\x18API_AUDIENCE_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13API_AUDIENCE_SYSTEM\x10\x01\x12\x19\n" +
+	"\x15API_AUDIENCE_PROVIDER\x10\x02\x12\x16\n" +
+	"\x12API_AUDIENCE_ADMIN\x10\x03\x12\x19\n" +
+	"\x15API_AUDIENCE_INTERNAL\x10\x04*\x80\x01\n" +
+	"\fApiStability\x12\x1d\n" +
+	"\x19API_STABILITY_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15API_STABILITY_PREVIEW\x10\x01\x12\x18\n" +
+	"\x14API_STABILITY_STABLE\x10\x02\x12\x1c\n" +
+	"\x18API_STABILITY_DEPRECATED\x10\x03:c\n" +
 	"\bresource\x12\x1f.google.protobuf.MessageOptions\x18\xb9\x8e\x03 \x01(\v2$.ntr.options.v1.ResourceClassOptionsR\bresource:@\n" +
 	"\vresource_id\x12\x1d.google.protobuf.FieldOptions\x18\xb9\x8e\x03 \x01(\bR\n" +
 	"resourceId:W\n" +
 	"\aprivacy\x12\x1d.google.protobuf.FieldOptions\x18\xba\x8e\x03 \x01(\x0e2\x1c.ntr.options.v1.PrivacyClassR\aprivacy:W\n" +
-	"\x04auth\x12\x1e.google.protobuf.MethodOptions\x18\xb9\x8e\x03 \x01(\v2!.ntr.options.v1.AuthMethodOptionsR\x04authB\xc0\x01\n" +
+	"\x04auth\x12\x1e.google.protobuf.MethodOptions\x18\xb9\x8e\x03 \x01(\v2!.ntr.options.v1.AuthMethodOptionsR\x04auth:N\n" +
+	"\x03api\x12\x1e.google.protobuf.MethodOptions\x18\xba\x8e\x03 \x01(\v2\x1a.ntr.options.v1.ApiOptionsR\x03apiB\xc0\x01\n" +
 	"\x12com.ntr.options.v1B\fOptionsProtoP\x01ZBgithub.com/acme/ntr-system-starter/gen/go/ntr/options/v1;optionsv1\xa2\x02\x03NOX\xaa\x02\x0eNtr.Options.V1\xca\x02\x0eNtr\\Options\\V1\xe2\x02\x1aNtr\\Options\\V1\\GPBMetadata\xea\x02\x10Ntr::Options::V1b\x06proto3"
 
 var (
@@ -331,29 +560,36 @@ func file_ntr_options_v1_options_proto_rawDescGZIP() []byte {
 	return file_ntr_options_v1_options_proto_rawDescData
 }
 
-var file_ntr_options_v1_options_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_ntr_options_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_ntr_options_v1_options_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_ntr_options_v1_options_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_ntr_options_v1_options_proto_goTypes = []any{
 	(PrivacyClass)(0),                   // 0: ntr.options.v1.PrivacyClass
-	(*ResourceClassOptions)(nil),        // 1: ntr.options.v1.ResourceClassOptions
-	(*AuthMethodOptions)(nil),           // 2: ntr.options.v1.AuthMethodOptions
-	(*descriptorpb.MessageOptions)(nil), // 3: google.protobuf.MessageOptions
-	(*descriptorpb.FieldOptions)(nil),   // 4: google.protobuf.FieldOptions
-	(*descriptorpb.MethodOptions)(nil),  // 5: google.protobuf.MethodOptions
+	(ApiAudience)(0),                    // 1: ntr.options.v1.ApiAudience
+	(ApiStability)(0),                   // 2: ntr.options.v1.ApiStability
+	(*ResourceClassOptions)(nil),        // 3: ntr.options.v1.ResourceClassOptions
+	(*AuthMethodOptions)(nil),           // 4: ntr.options.v1.AuthMethodOptions
+	(*ApiOptions)(nil),                  // 5: ntr.options.v1.ApiOptions
+	(*descriptorpb.MessageOptions)(nil), // 6: google.protobuf.MessageOptions
+	(*descriptorpb.FieldOptions)(nil),   // 7: google.protobuf.FieldOptions
+	(*descriptorpb.MethodOptions)(nil),  // 8: google.protobuf.MethodOptions
 }
 var file_ntr_options_v1_options_proto_depIdxs = []int32{
-	3, // 0: ntr.options.v1.resource:extendee -> google.protobuf.MessageOptions
-	4, // 1: ntr.options.v1.resource_id:extendee -> google.protobuf.FieldOptions
-	4, // 2: ntr.options.v1.privacy:extendee -> google.protobuf.FieldOptions
-	5, // 3: ntr.options.v1.auth:extendee -> google.protobuf.MethodOptions
-	1, // 4: ntr.options.v1.resource:type_name -> ntr.options.v1.ResourceClassOptions
-	0, // 5: ntr.options.v1.privacy:type_name -> ntr.options.v1.PrivacyClass
-	2, // 6: ntr.options.v1.auth:type_name -> ntr.options.v1.AuthMethodOptions
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	4, // [4:7] is the sub-list for extension type_name
-	0, // [0:4] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1,  // 0: ntr.options.v1.ApiOptions.audience:type_name -> ntr.options.v1.ApiAudience
+	2,  // 1: ntr.options.v1.ApiOptions.stability:type_name -> ntr.options.v1.ApiStability
+	6,  // 2: ntr.options.v1.resource:extendee -> google.protobuf.MessageOptions
+	7,  // 3: ntr.options.v1.resource_id:extendee -> google.protobuf.FieldOptions
+	7,  // 4: ntr.options.v1.privacy:extendee -> google.protobuf.FieldOptions
+	8,  // 5: ntr.options.v1.auth:extendee -> google.protobuf.MethodOptions
+	8,  // 6: ntr.options.v1.api:extendee -> google.protobuf.MethodOptions
+	3,  // 7: ntr.options.v1.resource:type_name -> ntr.options.v1.ResourceClassOptions
+	0,  // 8: ntr.options.v1.privacy:type_name -> ntr.options.v1.PrivacyClass
+	4,  // 9: ntr.options.v1.auth:type_name -> ntr.options.v1.AuthMethodOptions
+	5,  // 10: ntr.options.v1.api:type_name -> ntr.options.v1.ApiOptions
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	7,  // [7:11] is the sub-list for extension type_name
+	2,  // [2:7] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_ntr_options_v1_options_proto_init() }
@@ -366,9 +602,9 @@ func file_ntr_options_v1_options_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ntr_options_v1_options_proto_rawDesc), len(file_ntr_options_v1_options_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   2,
-			NumExtensions: 4,
+			NumEnums:      3,
+			NumMessages:   3,
+			NumExtensions: 5,
 			NumServices:   0,
 		},
 		GoTypes:           file_ntr_options_v1_options_proto_goTypes,

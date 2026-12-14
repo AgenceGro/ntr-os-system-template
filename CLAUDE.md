@@ -80,7 +80,7 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
     - Systems are singleton (`multi_install: false`) by default (while temporary `PRIVATE` Canary previews via `ntr preview` are always permitted per `ADR-41`).
 
 12. **Command Palette (`Cmd+K`) Actions & Cross-System Typed URN Slots (`ADR-47` + Phase 50):**
-    - Declare executable quick-actions under `ui.actions` and typed UI slots (`entity_panel`, `entity_badge`, `entity_action`, `entity_hover_card`, `overview_widget`, `sidebar_panel`, `topbar_pill`, `embed_block`, `admin_settings`, `quick_create`, `user_profile_panel`, **`activity_card`**, **`activity_action`**) under `ui.slots`.
+    - Declare executable quick-actions under `ui.actions` and typed UI slots (`entity_panel`, `entity_badge`, `entity_action`, `entity_hover_card`, `sidebar_panel`, `topbar_pill`, `embed_block`, `admin_settings`, `quick_create`, `user_profile_panel`, **`activity_card`**, **`activity_action`**) under `ui.slots`.
     - `activity_card` slots with `allow_unlicensed_render: true` render self-contained `entry.metadata` snapshots on shared timelines even for users without access to your System (check `canAccessSourceSystem` before showing interactive buttons); `activity_action` slots mount permission-gated header actions inside `<NtrActivityTimeline />`.
     - `quick_create` slots let users create entities in your System directly from global `Cmd+K` while working inside any other System (receiving `quickCreateContext`).
     - `entity_hover_card` slots (with `urn_prefix` / `url_patterns`) render rich inline link hover previews whenever any System renders `<NtrEntityLink urn={...} href={...} />`.
@@ -134,3 +134,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t "$REF" --push .
 DIGEST=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' | jq -er .digest)
 ./ntr push . --image-digest "$IMAGE@$DIGEST"
 ```
+
+## Home dashboard widgets
+
+Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.

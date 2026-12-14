@@ -25,3 +25,12 @@ message StarterSettings {
     widget: SETTING_WIDGET_SECRET
   }];
 }
+
+message InventoryWidgetConfig {
+  optional int32 limit = 1 [(.ntr.settings.v1.setting) = {
+    display_name: "Items"
+    display_name_i18n: {key: "fr" value: "Éléments"}
+    minimum: 1
+    maximum: 10
+  }];
+}

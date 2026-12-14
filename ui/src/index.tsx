@@ -277,3 +277,26 @@ export default function SystemApp({ path }: SystemAppProps) {
     </div>
   );
 }
+
+import { useNtrWidget, useNtrWidgetQuery } from "@ntr-os/sdk";
+import { NtrWidgetSurface, NtrWidgetHeader, NtrWidgetAction, NtrWidgetEmpty, NtrWidgetError, NtrWidgetLoading } from "@ntr-os/ui";
+
+// Gallery previews must be static. Never read real data or invoke actions here.
+export function StarterOverviewPreview() {
+  return <NtrWidgetSurface><NtrWidgetHeader>Inventory</NtrWidgetHeader>Sample item</NtrWidgetSurface>;
+}
+
+export function StarterOverviewWidget() {
+  const { transport, navigate } = useNtrHost();
+  const { config, size, refresh } = useNtrWidget<{limit?:number}>();
+  const pageSize = Math.min(config.limit ?? 3, size.height * 4);
+  const {data, error, loading} = useNtrWidgetQuery("inventory:"+pageSize,
+    signal => createClient(ItemService,transport).listItems({pageSize},{signal}),60000);
+  return <NtrWidgetSurface>
+    <NtrWidgetHeader>Inventory</NtrWidgetHeader>
+    {loading ? <NtrWidgetLoading>…</NtrWidgetLoading> :
+      error ? <NtrWidgetError><NtrWidgetAction onClick={refresh}>Retry</NtrWidgetAction></NtrWidgetError> :
+      !data?.items.length ? <NtrWidgetEmpty>No items yet</NtrWidgetEmpty> :
+      data.items.map(item => <NtrWidgetAction key={item.id} onClick={()=>navigate?.("/starter")}>{item.title}</NtrWidgetAction>)}
+  </NtrWidgetSurface>;
+}

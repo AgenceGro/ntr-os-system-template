@@ -246,7 +246,7 @@ Export named React components from `ui/src/index.tsx` accepting `NtrSlotComponen
 - **`entity_badge`** — compact pill mounted via `<NtrEntityBadges urn={entity.urn} />`.
 - **`entity_action`** — declarative cross-system button (`action_kind: quick_create | navigate | rpc`) mounted via `<NtrEntityActions urn={...} />` (**zero React bundle required**).
 - **`entity_hover_card`** — inline hover preview card triggered automatically whenever any System renders `<NtrEntityLink urn={...} href={...} />` matching `urn_prefix`, `target_urn_pattern`, or `url_patterns`.
-- **`overview_widget`** — dashboard card (`preferred_size: sm | md | lg`) on the Core Shell Home overview.
+- **`overview_widget`** — deprecated and hidden. Migrate to `ui.widgets`.
 - **`sidebar_panel`** / **`topbar_pill`** — contextual sidebar widget or admin-approved topbar status pill.
 - **`embed_block`** — interactive block embeddable inside **Notes** slash-command menus (`/business-table`, etc.) via `<NtrEmbedBlockHost />` and `useNtrBlockExtensions()`.
 - **`admin_settings`** — custom settings UI rendered inside **Administration → Installed Systems → Your System** (receives `settingsContext`).
@@ -494,3 +494,7 @@ ui:
 ```
 
 Each region uses the active System's JSX if supplied, otherwise its eligible manifest slots. Keep regions compact. The shell owns scrolling, the System title, settings and resize controls.
+
+## Home dashboard widgets
+
+Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.

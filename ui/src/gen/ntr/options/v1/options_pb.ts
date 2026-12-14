@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ntr/options/v1/options.proto.
  */
 export const file_ntr_options_v1_options: GenFile = /*@__PURE__*/
-  fileDesc("ChxudHIvb3B0aW9ucy92MS9vcHRpb25zLnByb3RvEg5udHIub3B0aW9ucy52MSJsChRSZXNvdXJjZUNsYXNzT3B0aW9ucxIMCgRuYW1lGAEgASgJEhAKCHNpbmd1bGFyGAIgASgJEhIKCnNlYXJjaGFibGUYAyABKAgSIAoYc3VwcG9ydHNfbG9jYWxfYW5jZXN0b3JzGAQgASgIIokBChFBdXRoTWV0aG9kT3B0aW9ucxIbChNyZXF1aXJlZF9wZXJtaXNzaW9uGAEgASgJEhcKD2FsbG93X2Fub255bW91cxgCIAEoCBIWCg5hbGxvd19leHRlcm5hbBgDIAEoCBIQCghtdXRhdGluZxgEIAEoCBIUCgxmZWF0dXJlX2dhdGUYBSABKAkq4AEKDFByaXZhY3lDbGFzcxIdChlQUklWQUNZX0NMQVNTX1VOU1BFQ0lGSUVEEAASGAoUUFJJVkFDWV9DTEFTU19QVUJMSUMQARIiCh5QUklWQUNZX0NMQVNTX1NFTlNJVElWRV9SRURBQ1QQAhIbChdQUklWQUNZX0NMQVNTX1BJSV9FTUFJTBADEhoKFlBSSVZBQ1lfQ0xBU1NfUElJX05BTUUQBBIbChdQUklWQUNZX0NMQVNTX1BJSV9QSE9ORRAFEh0KGVBSSVZBQ1lfQ0xBU1NfUElJX0FERFJFU1MQBjpjCghyZXNvdXJjZRIfLmdvb2dsZS5wcm90b2J1Zi5NZXNzYWdlT3B0aW9ucxi5jgMgASgLMiQubnRyLm9wdGlvbnMudjEuUmVzb3VyY2VDbGFzc09wdGlvbnNSCHJlc291cmNlOkAKC3Jlc291cmNlX2lkEh0uZ29vZ2xlLnByb3RvYnVmLkZpZWxkT3B0aW9ucxi5jgMgASgIUgpyZXNvdXJjZUlkOlcKB3ByaXZhY3kSHS5nb29nbGUucHJvdG9idWYuRmllbGRPcHRpb25zGLqOAyABKA4yHC5udHIub3B0aW9ucy52MS5Qcml2YWN5Q2xhc3NSB3ByaXZhY3k6VwoEYXV0aBIeLmdvb2dsZS5wcm90b2J1Zi5NZXRob2RPcHRpb25zGLmOAyABKAsyIS5udHIub3B0aW9ucy52MS5BdXRoTWV0aG9kT3B0aW9uc1IEYXV0aELAAQoSY29tLm50ci5vcHRpb25zLnYxQgxPcHRpb25zUHJvdG9QAVpCZ2l0aHViLmNvbS9hY21lL250ci1zeXN0ZW0tc3RhcnRlci9nZW4vZ28vbnRyL29wdGlvbnMvdjE7b3B0aW9uc3YxogIDTk9YqgIOTnRyLk9wdGlvbnMuVjHKAg5OdHJcT3B0aW9uc1xWMeICGk50clxPcHRpb25zXFYxXEdQQk1ldGFkYXRh6gIQTnRyOjpPcHRpb25zOjpWMWIGcHJvdG8z", [file_google_protobuf_descriptor]);
+  fileDesc("ChxudHIvb3B0aW9ucy92MS9vcHRpb25zLnByb3RvEg5udHIub3B0aW9ucy52MSJsChRSZXNvdXJjZUNsYXNzT3B0aW9ucxIMCgRuYW1lGAEgASgJEhAKCHNpbmd1bGFyGAIgASgJEhIKCnNlYXJjaGFibGUYAyABKAgSIAoYc3VwcG9ydHNfbG9jYWxfYW5jZXN0b3JzGAQgASgIIqUBChFBdXRoTWV0aG9kT3B0aW9ucxIbChNyZXF1aXJlZF9wZXJtaXNzaW9uGAEgASgJEhcKD2FsbG93X2Fub255bW91cxgCIAEoCBIWCg5hbGxvd19leHRlcm5hbBgDIAEoCBIQCghtdXRhdGluZxgEIAEoCBIUCgxmZWF0dXJlX2dhdGUYBSABKAkSGgoSYWxsb3dfcHVibGljX3NoYXJlGAYgASgIIo4BCgpBcGlPcHRpb25zEi0KCGF1ZGllbmNlGAEgASgOMhsubnRyLm9wdGlvbnMudjEuQXBpQXVkaWVuY2USLwoJc3RhYmlsaXR5GAIgASgOMhwubnRyLm9wdGlvbnMudjEuQXBpU3RhYmlsaXR5Eg0KBXNpbmNlGAMgASgJEhEKCW1pZ3JhdGlvbhgEIAEoCSrgAQoMUHJpdmFjeUNsYXNzEh0KGVBSSVZBQ1lfQ0xBU1NfVU5TUEVDSUZJRUQQABIYChRQUklWQUNZX0NMQVNTX1BVQkxJQxABEiIKHlBSSVZBQ1lfQ0xBU1NfU0VOU0lUSVZFX1JFREFDVBACEhsKF1BSSVZBQ1lfQ0xBU1NfUElJX0VNQUlMEAMSGgoWUFJJVkFDWV9DTEFTU19QSUlfTkFNRRAEEhsKF1BSSVZBQ1lfQ0xBU1NfUElJX1BIT05FEAUSHQoZUFJJVkFDWV9DTEFTU19QSUlfQUREUkVTUxAGKpIBCgtBcGlBdWRpZW5jZRIcChhBUElfQVVESUVOQ0VfVU5TUEVDSUZJRUQQABIXChNBUElfQVVESUVOQ0VfU1lTVEVNEAESGQoVQVBJX0FVRElFTkNFX1BST1ZJREVSEAISFgoSQVBJX0FVRElFTkNFX0FETUlOEAMSGQoVQVBJX0FVRElFTkNFX0lOVEVSTkFMEAQqgAEKDEFwaVN0YWJpbGl0eRIdChlBUElfU1RBQklMSVRZX1VOU1BFQ0lGSUVEEAASGQoVQVBJX1NUQUJJTElUWV9QUkVWSUVXEAESGAoUQVBJX1NUQUJJTElUWV9TVEFCTEUQAhIcChhBUElfU1RBQklMSVRZX0RFUFJFQ0FURUQQAzpjCghyZXNvdXJjZRIfLmdvb2dsZS5wcm90b2J1Zi5NZXNzYWdlT3B0aW9ucxi5jgMgASgLMiQubnRyLm9wdGlvbnMudjEuUmVzb3VyY2VDbGFzc09wdGlvbnNSCHJlc291cmNlOkAKC3Jlc291cmNlX2lkEh0uZ29vZ2xlLnByb3RvYnVmLkZpZWxkT3B0aW9ucxi5jgMgASgIUgpyZXNvdXJjZUlkOlcKB3ByaXZhY3kSHS5nb29nbGUucHJvdG9idWYuRmllbGRPcHRpb25zGLqOAyABKA4yHC5udHIub3B0aW9ucy52MS5Qcml2YWN5Q2xhc3NSB3ByaXZhY3k6VwoEYXV0aBIeLmdvb2dsZS5wcm90b2J1Zi5NZXRob2RPcHRpb25zGLmOAyABKAsyIS5udHIub3B0aW9ucy52MS5BdXRoTWV0aG9kT3B0aW9uc1IEYXV0aDpOCgNhcGkSHi5nb29nbGUucHJvdG9idWYuTWV0aG9kT3B0aW9ucxi6jgMgASgLMhoubnRyLm9wdGlvbnMudjEuQXBpT3B0aW9uc1IDYXBpQsABChJjb20ubnRyLm9wdGlvbnMudjFCDE9wdGlvbnNQcm90b1ABWkJnaXRodWIuY29tL2FjbWUvbnRyLXN5c3RlbS1zdGFydGVyL2dlbi9nby9udHIvb3B0aW9ucy92MTtvcHRpb25zdjGiAgNOT1iqAg5OdHIuT3B0aW9ucy5WMcoCDk50clxPcHRpb25zXFYx4gIaTnRyXE9wdGlvbnNcVjFcR1BCTWV0YWRhdGHqAhBOdHI6Ok9wdGlvbnM6OlYxYgZwcm90bzM", [file_google_protobuf_descriptor]);
 
 /**
  * ResourceClassOptions marks a Protobuf message as a first-class NTR-OS Resource Class.
@@ -21,21 +21,29 @@ export const file_ntr_options_v1_options: GenFile = /*@__PURE__*/
  */
 export type ResourceClassOptions = Message<"ntr.options.v1.ResourceClassOptions"> & {
   /**
+   * Plural collection segment used in Resource URNs: ntr://<system-id>/<name>/<uuidv7>.
+   *
    * @generated from field: string name = 1;
    */
   name: string;
 
   /**
+   * Singular human-readable name (e.g., "deal").
+   *
    * @generated from field: string singular = 2;
    */
   singular: string;
 
   /**
+   * Whether instances of this Resource Class can be indexed in Global Search (Cmd+K).
+   *
    * @generated from field: bool searchable = 3;
    */
   searchable: boolean;
 
   /**
+   * Whether this Resource Class uses opt-in intra-system ancestor chains for RBAC.
+   *
    * @generated from field: bool supports_local_ancestors = 4;
    */
   supportsLocalAncestors: boolean;
@@ -55,29 +63,46 @@ export const ResourceClassOptionsSchema: GenMessage<ResourceClassOptions> = /*@_
  */
 export type AuthMethodOptions = Message<"ntr.options.v1.AuthMethodOptions"> & {
   /**
+   * Permission string evaluated by Core + System Rego (e.g., "crm.deals.write").
+   *
    * @generated from field: string required_permission = 1;
    */
   requiredPermission: string;
 
   /**
+   * Explicitly permits unauthenticated public access (gated by Edge rate limits).
+   *
    * @generated from field: bool allow_anonymous = 2;
    */
   allowAnonymous: boolean;
 
   /**
+   * Explicitly permits EXTERNAL Principals (portal/customer users).
+   *
    * @generated from field: bool allow_external = 3;
    */
   allowExternal: boolean;
 
   /**
+   * Marks state-changing RPCs for automatic PDP Audit Log emission.
+   *
    * @generated from field: bool mutating = 4;
    */
   mutating: boolean;
 
   /**
+   * Optional Feature Gate key checked automatically at the PDP perimeter.
+   *
    * @generated from field: string feature_gate = 5;
    */
   featureGate: string;
+
+  /**
+   * Explicitly permits invocation via a scoped PUBLIC_SHARE capability JWT (Phase 33).
+   *
+   * @generated from field: bool allow_public_share = 6;
+   */
+  allowPublicShare: boolean;
 };
 
 /**
@@ -88,8 +113,44 @@ export const AuthMethodOptionsSchema: GenMessage<AuthMethodOptions> = /*@__PURE_
   messageDesc(file_ntr_options_v1_options, 1);
 
 /**
+ * @generated from message ntr.options.v1.ApiOptions
+ */
+export type ApiOptions = Message<"ntr.options.v1.ApiOptions"> & {
+  /**
+   * @generated from field: ntr.options.v1.ApiAudience audience = 1;
+   */
+  audience: ApiAudience;
+
+  /**
+   * @generated from field: ntr.options.v1.ApiStability stability = 2;
+   */
+  stability: ApiStability;
+
+  /**
+   * First Core version with this documented contract.
+   *
+   * @generated from field: string since = 3;
+   */
+  since: string;
+
+  /**
+   * Required migration guidance when a method is deprecated.
+   *
+   * @generated from field: string migration = 4;
+   */
+  migration: string;
+};
+
+/**
+ * Describes the message ntr.options.v1.ApiOptions.
+ * Use `create(ApiOptionsSchema)` to create a new message.
+ */
+export const ApiOptionsSchema: GenMessage<ApiOptions> = /*@__PURE__*/
+  messageDesc(file_ntr_options_v1_options, 2);
+
+/**
  * PrivacyClass classifies sensitive or personally identifiable fields for
- * automatic Audit Log redaction and anonymized diagnostic snapshots.
+ * automatic Audit Log redaction and future anonymized diagnostic snapshots.
  *
  * @generated from enum ntr.options.v1.PrivacyClass
  */
@@ -137,18 +198,91 @@ export const PrivacyClassSchema: GenEnum<PrivacyClass> = /*@__PURE__*/
   enumDesc(file_ntr_options_v1_options, 0);
 
 /**
+ * Intended integration audience. This metadata never grants access.
+ *
+ * @generated from enum ntr.options.v1.ApiAudience
+ */
+export enum ApiAudience {
+  /**
+   * @generated from enum value: API_AUDIENCE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: API_AUDIENCE_SYSTEM = 1;
+   */
+  SYSTEM = 1,
+
+  /**
+   * @generated from enum value: API_AUDIENCE_PROVIDER = 2;
+   */
+  PROVIDER = 2,
+
+  /**
+   * @generated from enum value: API_AUDIENCE_ADMIN = 3;
+   */
+  ADMIN = 3,
+
+  /**
+   * @generated from enum value: API_AUDIENCE_INTERNAL = 4;
+   */
+  INTERNAL = 4,
+}
+
+/**
+ * Describes the enum ntr.options.v1.ApiAudience.
+ */
+export const ApiAudienceSchema: GenEnum<ApiAudience> = /*@__PURE__*/
+  enumDesc(file_ntr_options_v1_options, 1);
+
+/**
+ * @generated from enum ntr.options.v1.ApiStability
+ */
+export enum ApiStability {
+  /**
+   * @generated from enum value: API_STABILITY_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: API_STABILITY_PREVIEW = 1;
+   */
+  PREVIEW = 1,
+
+  /**
+   * @generated from enum value: API_STABILITY_STABLE = 2;
+   */
+  STABLE = 2,
+
+  /**
+   * @generated from enum value: API_STABILITY_DEPRECATED = 3;
+   */
+  DEPRECATED = 3,
+}
+
+/**
+ * Describes the enum ntr.options.v1.ApiStability.
+ */
+export const ApiStabilitySchema: GenEnum<ApiStability> = /*@__PURE__*/
+  enumDesc(file_ntr_options_v1_options, 2);
+
+/**
  * @generated from extension: ntr.options.v1.ResourceClassOptions resource = 51001;
  */
 export const resource: GenExtension<MessageOptions, ResourceClassOptions> = /*@__PURE__*/
   extDesc(file_ntr_options_v1_options, 0);
 
 /**
+ * Marks the canonical UUIDv7 primary resource ID field.
+ *
  * @generated from extension: bool resource_id = 51001;
  */
 export const resource_id: GenExtension<FieldOptions, boolean> = /*@__PURE__*/
   extDesc(file_ntr_options_v1_options, 1);
 
 /**
+ * Privacy classification for Audit Log redaction & snapshot scrubbing.
+ *
  * @generated from extension: ntr.options.v1.PrivacyClass privacy = 51002;
  */
 export const privacy: GenExtension<FieldOptions, PrivacyClass> = /*@__PURE__*/
@@ -159,4 +293,10 @@ export const privacy: GenExtension<FieldOptions, PrivacyClass> = /*@__PURE__*/
  */
 export const auth: GenExtension<MethodOptions, AuthMethodOptions> = /*@__PURE__*/
   extDesc(file_ntr_options_v1_options, 3);
+
+/**
+ * @generated from extension: ntr.options.v1.ApiOptions api = 51002;
+ */
+export const api: GenExtension<MethodOptions, ApiOptions> = /*@__PURE__*/
+  extDesc(file_ntr_options_v1_options, 4);
 

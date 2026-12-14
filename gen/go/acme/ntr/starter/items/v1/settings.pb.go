@@ -75,6 +75,50 @@ func (x *StarterSettings) GetExternalWebhookSecret() string {
 	return ""
 }
 
+type InventoryWidgetConfig struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Limit         *int32                 `protobuf:"varint,1,opt,name=limit,proto3,oneof" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InventoryWidgetConfig) Reset() {
+	*x = InventoryWidgetConfig{}
+	mi := &file_acme_ntr_starter_items_v1_settings_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InventoryWidgetConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InventoryWidgetConfig) ProtoMessage() {}
+
+func (x *InventoryWidgetConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_acme_ntr_starter_items_v1_settings_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InventoryWidgetConfig.ProtoReflect.Descriptor instead.
+func (*InventoryWidgetConfig) Descriptor() ([]byte, []int) {
+	return file_acme_ntr_starter_items_v1_settings_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *InventoryWidgetConfig) GetLimit() int32 {
+	if x != nil && x.Limit != nil {
+		return *x.Limit
+	}
+	return 0
+}
+
 var File_acme_ntr_starter_items_v1_settings_proto protoreflect.FileDescriptor
 
 const file_acme_ntr_starter_items_v1_settings_proto_rawDesc = "" +
@@ -86,7 +130,13 @@ const file_acme_ntr_starter_items_v1_settings_proto_rawDesc = "" +
 	"0\x01R\x0fdefaultCurrency\x12\x8f\x01\n" +
 	"\x17external_webhook_secret\x18\x02 \x01(\tBW\x8a\x80\x19S\n" +
 	"\x16Webhook Signing Secret\x125Write-only secret stored with KMS envelope encryption\x18\x01 \x06R\x15externalWebhookSecret:N\x8a\x80\x19J\n" +
-	"\x17Starter System Settings\x12/Instance-level configuration for Starter SystemB\x84\x02\n" +
+	"\x17Starter System Settings\x12/Instance-level configuration for Starter System\"m\n" +
+	"\x15InventoryWidgetConfig\x12J\n" +
+	"\x05limit\x18\x01 \x01(\x05B/\x8a\x80\x19+\n" +
+	"\x05Items9\x00\x00\x00\x00\x00\x00\xf0?A\x00\x00\x00\x00\x00\x00$@J\x10\n" +
+	"\x02fr\x12\n" +
+	"ÉlémentsH\x00R\x05limit\x88\x01\x01B\b\n" +
+	"\x06_limitB\x84\x02\n" +
 	"\x1dcom.acme.ntr.starter.items.v1B\rSettingsProtoP\x01ZKgithub.com/acme/ntr-system-starter/gen/go/acme/ntr/starter/items/v1;itemsv1\xa2\x02\x04ANSI\xaa\x02\x19Acme.Ntr.Starter.Items.V1\xca\x02\x19Acme\\Ntr\\Starter\\Items\\V1\xe2\x02%Acme\\Ntr\\Starter\\Items\\V1\\GPBMetadata\xea\x02\x1dAcme::Ntr::Starter::Items::V1b\x06proto3"
 
 var (
@@ -101,9 +151,10 @@ func file_acme_ntr_starter_items_v1_settings_proto_rawDescGZIP() []byte {
 	return file_acme_ntr_starter_items_v1_settings_proto_rawDescData
 }
 
-var file_acme_ntr_starter_items_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_acme_ntr_starter_items_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_acme_ntr_starter_items_v1_settings_proto_goTypes = []any{
-	(*StarterSettings)(nil), // 0: acme.ntr.starter.items.v1.StarterSettings
+	(*StarterSettings)(nil),       // 0: acme.ntr.starter.items.v1.StarterSettings
+	(*InventoryWidgetConfig)(nil), // 1: acme.ntr.starter.items.v1.InventoryWidgetConfig
 }
 var file_acme_ntr_starter_items_v1_settings_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -118,13 +169,14 @@ func file_acme_ntr_starter_items_v1_settings_proto_init() {
 	if File_acme_ntr_starter_items_v1_settings_proto != nil {
 		return
 	}
+	file_acme_ntr_starter_items_v1_settings_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_acme_ntr_starter_items_v1_settings_proto_rawDesc), len(file_acme_ntr_starter_items_v1_settings_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

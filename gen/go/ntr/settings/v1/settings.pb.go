@@ -41,6 +41,8 @@ const (
 	SettingWidget_SETTING_WIDGET_PRINCIPAL_REF SettingWidget = 12
 	SettingWidget_SETTING_WIDGET_ROLE_REF      SettingWidget = 13
 	SettingWidget_SETTING_WIDGET_RESOURCE_REF  SettingWidget = 14
+	SettingWidget_SETTING_WIDGET_DATE          SettingWidget = 15
+	SettingWidget_SETTING_WIDGET_GROUP_REF     SettingWidget = 16
 )
 
 // Enum value maps for SettingWidget.
@@ -61,6 +63,8 @@ var (
 		12: "SETTING_WIDGET_PRINCIPAL_REF",
 		13: "SETTING_WIDGET_ROLE_REF",
 		14: "SETTING_WIDGET_RESOURCE_REF",
+		15: "SETTING_WIDGET_DATE",
+		16: "SETTING_WIDGET_GROUP_REF",
 	}
 	SettingWidget_value = map[string]int32{
 		"SETTING_WIDGET_UNSPECIFIED":   0,
@@ -78,6 +82,8 @@ var (
 		"SETTING_WIDGET_PRINCIPAL_REF": 12,
 		"SETTING_WIDGET_ROLE_REF":      13,
 		"SETTING_WIDGET_RESOURCE_REF":  14,
+		"SETTING_WIDGET_DATE":          15,
+		"SETTING_WIDGET_GROUP_REF":     16,
 	}
 )
 
@@ -170,8 +176,11 @@ type SettingFieldOptions struct {
 	Secret bool          `protobuf:"varint,3,opt,name=secret,proto3" json:"secret,omitempty"`
 	Widget SettingWidget `protobuf:"varint,4,opt,name=widget,proto3,enum=ntr.settings.v1.SettingWidget" json:"widget,omitempty"`
 	// Target resource class URN prefix when widget is SETTING_WIDGET_RESOURCE_REF.
-	ResourceClassRef string `protobuf:"bytes,5,opt,name=resource_class_ref,json=resourceClassRef,proto3" json:"resource_class_ref,omitempty"`
-	Required         bool   `protobuf:"varint,6,opt,name=required,proto3" json:"required,omitempty"`
+	ResourceClassRef string            `protobuf:"bytes,5,opt,name=resource_class_ref,json=resourceClassRef,proto3" json:"resource_class_ref,omitempty"`
+	Required         bool              `protobuf:"varint,6,opt,name=required,proto3" json:"required,omitempty"`
+	Minimum          *float64          `protobuf:"fixed64,7,opt,name=minimum,proto3,oneof" json:"minimum,omitempty"`
+	Maximum          *float64          `protobuf:"fixed64,8,opt,name=maximum,proto3,oneof" json:"maximum,omitempty"`
+	DisplayNameI18N  map[string]string `protobuf:"bytes,9,rep,name=display_name_i18n,json=displayNameI18n,proto3" json:"display_name_i18n,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -248,6 +257,27 @@ func (x *SettingFieldOptions) GetRequired() bool {
 	return false
 }
 
+func (x *SettingFieldOptions) GetMinimum() float64 {
+	if x != nil && x.Minimum != nil {
+		return *x.Minimum
+	}
+	return 0
+}
+
+func (x *SettingFieldOptions) GetMaximum() float64 {
+	if x != nil && x.Maximum != nil {
+		return *x.Maximum
+	}
+	return 0
+}
+
+func (x *SettingFieldOptions) GetDisplayNameI18N() map[string]string {
+	if x != nil {
+		return x.DisplayNameI18N
+	}
+	return nil
+}
+
 var file_ntr_settings_v1_settings_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.MessageOptions)(nil),
@@ -286,14 +316,24 @@ const file_ntr_settings_v1_settings_proto_rawDesc = "" +
 	"\x1entr/settings/v1/settings.proto\x12\x0fntr.settings.v1\x1a google/protobuf/descriptor.proto\"\\\n" +
 	"\x15SettingsSchemaOptions\x12!\n" +
 	"\fdisplay_name\x18\x01 \x01(\tR\vdisplayName\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\"\xf4\x01\n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\"\xf5\x03\n" +
 	"\x13SettingFieldOptions\x12!\n" +
 	"\fdisplay_name\x18\x01 \x01(\tR\vdisplayName\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
 	"\x06secret\x18\x03 \x01(\bR\x06secret\x126\n" +
 	"\x06widget\x18\x04 \x01(\x0e2\x1e.ntr.settings.v1.SettingWidgetR\x06widget\x12,\n" +
 	"\x12resource_class_ref\x18\x05 \x01(\tR\x10resourceClassRef\x12\x1a\n" +
-	"\brequired\x18\x06 \x01(\bR\brequired*\xba\x03\n" +
+	"\brequired\x18\x06 \x01(\bR\brequired\x12\x1d\n" +
+	"\aminimum\x18\a \x01(\x01H\x00R\aminimum\x88\x01\x01\x12\x1d\n" +
+	"\amaximum\x18\b \x01(\x01H\x01R\amaximum\x88\x01\x01\x12e\n" +
+	"\x11display_name_i18n\x18\t \x03(\v29.ntr.settings.v1.SettingFieldOptions.DisplayNameI18nEntryR\x0fdisplayNameI18n\x1aB\n" +
+	"\x14DisplayNameI18nEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\n" +
+	"\n" +
+	"\b_minimumB\n" +
+	"\n" +
+	"\b_maximum*\xf1\x03\n" +
 	"\rSettingWidget\x12\x1e\n" +
 	"\x1aSETTING_WIDGET_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13SETTING_WIDGET_TEXT\x10\x01\x12\x1b\n" +
@@ -310,7 +350,9 @@ const file_ntr_settings_v1_settings_proto_rawDesc = "" +
 	"\x17SETTING_WIDGET_DURATION\x10\v\x12 \n" +
 	"\x1cSETTING_WIDGET_PRINCIPAL_REF\x10\f\x12\x1b\n" +
 	"\x17SETTING_WIDGET_ROLE_REF\x10\r\x12\x1f\n" +
-	"\x1bSETTING_WIDGET_RESOURCE_REF\x10\x0e:r\n" +
+	"\x1bSETTING_WIDGET_RESOURCE_REF\x10\x0e\x12\x17\n" +
+	"\x13SETTING_WIDGET_DATE\x10\x0f\x12\x1c\n" +
+	"\x18SETTING_WIDGET_GROUP_REF\x10\x10:r\n" +
 	"\x0fsettings_schema\x12\x1f.google.protobuf.MessageOptions\x18\x81\x90\x03 \x01(\v2&.ntr.settings.v1.SettingsSchemaOptionsR\x0esettingsSchema:_\n" +
 	"\asetting\x12\x1d.google.protobuf.FieldOptions\x18\x81\x90\x03 \x01(\v2$.ntr.settings.v1.SettingFieldOptionsR\asettingB\xc8\x01\n" +
 	"\x13com.ntr.settings.v1B\rSettingsProtoP\x01ZDgithub.com/acme/ntr-system-starter/gen/go/ntr/settings/v1;settingsv1\xa2\x02\x03NSX\xaa\x02\x0fNtr.Settings.V1\xca\x02\x0fNtr\\Settings\\V1\xe2\x02\x1bNtr\\Settings\\V1\\GPBMetadata\xea\x02\x11Ntr::Settings::V1b\x06proto3"
@@ -328,25 +370,27 @@ func file_ntr_settings_v1_settings_proto_rawDescGZIP() []byte {
 }
 
 var file_ntr_settings_v1_settings_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_ntr_settings_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_ntr_settings_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_ntr_settings_v1_settings_proto_goTypes = []any{
 	(SettingWidget)(0),                  // 0: ntr.settings.v1.SettingWidget
 	(*SettingsSchemaOptions)(nil),       // 1: ntr.settings.v1.SettingsSchemaOptions
 	(*SettingFieldOptions)(nil),         // 2: ntr.settings.v1.SettingFieldOptions
-	(*descriptorpb.MessageOptions)(nil), // 3: google.protobuf.MessageOptions
-	(*descriptorpb.FieldOptions)(nil),   // 4: google.protobuf.FieldOptions
+	nil,                                 // 3: ntr.settings.v1.SettingFieldOptions.DisplayNameI18nEntry
+	(*descriptorpb.MessageOptions)(nil), // 4: google.protobuf.MessageOptions
+	(*descriptorpb.FieldOptions)(nil),   // 5: google.protobuf.FieldOptions
 }
 var file_ntr_settings_v1_settings_proto_depIdxs = []int32{
 	0, // 0: ntr.settings.v1.SettingFieldOptions.widget:type_name -> ntr.settings.v1.SettingWidget
-	3, // 1: ntr.settings.v1.settings_schema:extendee -> google.protobuf.MessageOptions
-	4, // 2: ntr.settings.v1.setting:extendee -> google.protobuf.FieldOptions
-	1, // 3: ntr.settings.v1.settings_schema:type_name -> ntr.settings.v1.SettingsSchemaOptions
-	2, // 4: ntr.settings.v1.setting:type_name -> ntr.settings.v1.SettingFieldOptions
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	3, // [3:5] is the sub-list for extension type_name
-	1, // [1:3] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	3, // 1: ntr.settings.v1.SettingFieldOptions.display_name_i18n:type_name -> ntr.settings.v1.SettingFieldOptions.DisplayNameI18nEntry
+	4, // 2: ntr.settings.v1.settings_schema:extendee -> google.protobuf.MessageOptions
+	5, // 3: ntr.settings.v1.setting:extendee -> google.protobuf.FieldOptions
+	1, // 4: ntr.settings.v1.settings_schema:type_name -> ntr.settings.v1.SettingsSchemaOptions
+	2, // 5: ntr.settings.v1.setting:type_name -> ntr.settings.v1.SettingFieldOptions
+	6, // [6:6] is the sub-list for method output_type
+	6, // [6:6] is the sub-list for method input_type
+	4, // [4:6] is the sub-list for extension type_name
+	2, // [2:4] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_ntr_settings_v1_settings_proto_init() }
@@ -354,13 +398,14 @@ func file_ntr_settings_v1_settings_proto_init() {
 	if File_ntr_settings_v1_settings_proto != nil {
 		return
 	}
+	file_ntr_settings_v1_settings_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ntr_settings_v1_settings_proto_rawDesc), len(file_ntr_settings_v1_settings_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 2,
 			NumServices:   0,
 		},

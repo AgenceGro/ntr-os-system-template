@@ -66,14 +66,21 @@ ui:
       path: /starter/items
       icon: box
       required_permission: starter.items.read
-  slots:
-    - slot_id: starter-overview-kpi
-      placement: overview_widget
+  widgets:
+    - id: starter-overview-kpi
       title: Starter inventory
+      title_i18n: {fr: "Inventaire"}
+      description: Browse the latest items.
       export_name: StarterOverviewWidget
-      preferred_size: sm
+      preview_export_name: StarterOverviewPreview
       required_permission: starter.items.read
-      priority: 10
+      supported_sizes: [{width: 2, height: 1}, {width: 2, height: 2}]
+      default_size: {width: 2, height: 1}
+      configuration:
+        schema: acme.ntr.starter.items.v1.InventoryWidgetConfig
+        version: 1
+        defaults_json: '{"limit":3}'
+  slots:
     - slot_id: starter-item-notes
       placement: entity_panel
       target_urn_pattern: ntr://acme.internal/ntr/starter/item/*

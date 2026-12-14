@@ -21,6 +21,8 @@ enum SettingWidget {
   SETTING_WIDGET_PRINCIPAL_REF = 12;
   SETTING_WIDGET_ROLE_REF = 13;
   SETTING_WIDGET_RESOURCE_REF = 14;
+  SETTING_WIDGET_DATE = 15;
+  SETTING_WIDGET_GROUP_REF = 16;
 }
 
 // SettingsSchemaOptions marks a Protobuf message as a System's declarative settings schema.
@@ -39,6 +41,9 @@ message SettingFieldOptions {
   // Target resource class URN prefix when widget is SETTING_WIDGET_RESOURCE_REF.
   string resource_class_ref = 5;
   bool required = 6;
+  optional double minimum = 7;
+  optional double maximum = 8;
+  map<string, string> display_name_i18n = 9;
 }
 
 extend google.protobuf.MessageOptions {

@@ -2532,3 +2532,65 @@ declare module "@ntr-os/ui" {
   export const NtrRichTextEditor: React.FC<NtrRichTextEditorProps>;
   export const NtrEntityLink: React.FC<NtrEntityLinkProps>;
 }
+
+declare module "@ntr-os/sdk" {
+  export interface NtrWidgetContext<T = Record<string, unknown>> {
+    dashboardId: string;
+    widgetId: string;
+    installationId: string;
+    size: {width: number; height: number};
+    config: Readonly<T>;
+    preview: boolean;
+    canEdit: boolean;
+    refreshKey: number;
+    refresh: () => void;
+  }
+  export function useNtrWidget<T = Record<string, unknown>>(): NtrWidgetContext<T>;
+  export function useNtrWidgetQuery<T>(key: string, load: (signal: AbortSignal) => Promise<T>, intervalMs?: number): {loading:boolean; data?:T; error?:unknown};
+  export function recordResourceVisit(transport: import("@connectrpc/connect").Transport, urn: string, installationId: string): Promise<void>;
+}
+
+declare module "@ntr-os/ui" {
+  import type React from "react";
+  export const NtrWidgetSurface: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetStack: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetRow: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetHeader: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetTitle: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetLabel: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetMetric: React.FC<{label?:React.ReactNode;value?:React.ReactNode;children?:React.ReactNode}>;
+  export const NtrWidgetDelta: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetCaption: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetList: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetListItem: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetImage: React.FC<React.ComponentProps<"img"> & {alt:string}>;
+  export const NtrWidgetProgress: React.FC<React.ComponentProps<"progress">>;
+  export const NtrWidgetDivider: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetAction: React.FC<React.ComponentProps<"button">>;
+  export const NtrWidgetEmpty: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetError: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetLoading: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetFooter: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetBadge: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetIcon: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetGrid: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetValue: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetLink: React.FC<React.ComponentProps<"a">>;
+  export const NtrBarChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrDonutChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrStreamgraph: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrBrushChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrWaffleChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrSlopeChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrActivityHeatmap: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrRidgeline: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrTreemap: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrBeeswarm: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrSunburst: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrSankeyFlow: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrFunnelChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrRadarChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrRealtimeStream: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrRaceBarChart: React.ComponentType<{label: string; [prop:string]:unknown}>;
+  export const NtrChordDiagram: React.ComponentType<{label: string; [prop:string]:unknown}>;
+}

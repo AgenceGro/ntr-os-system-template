@@ -101,3 +101,7 @@ Every System provides an XSS-safe custom SVG icon (`<= 32 KB`, `viewBox` require
 - `[data-ntr-notif-pulse="true"]` — new notification just arrived
 - `[data-ntr-status="warning" | "error"]` — health/alert indicator
 - `var(--ntr-sys-accent)` — your System's accent color from `system.ntr.yaml`
+
+## Home dashboard widgets
+
+Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.

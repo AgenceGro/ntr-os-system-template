@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file acme/ntr/starter/items/v1/settings.proto.
  */
 export const file_acme_ntr_starter_items_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("CihhY21lL250ci9zdGFydGVyL2l0ZW1zL3YxL3NldHRpbmdzLnByb3RvEhlhY21lLm50ci5zdGFydGVyLml0ZW1zLnYxIrwCCg9TdGFydGVyU2V0dGluZ3MSXwoQZGVmYXVsdF9jdXJyZW5jeRgBIAEoCUJFioAZQQoQRGVmYXVsdCBDdXJyZW5jeRIpSVNPLTQyMTcgY3VycmVuY3kgY29kZSB1c2VkIGZvciBuZXcgaXRlbXMgCjABEngKF2V4dGVybmFsX3dlYmhvb2tfc2VjcmV0GAIgASgJQleKgBlTChZXZWJob29rIFNpZ25pbmcgU2VjcmV0EjVXcml0ZS1vbmx5IHNlY3JldCBzdG9yZWQgd2l0aCBLTVMgZW52ZWxvcGUgZW5jcnlwdGlvbhgBIAY6ToqAGUoKF1N0YXJ0ZXIgU3lzdGVtIFNldHRpbmdzEi9JbnN0YW5jZS1sZXZlbCBjb25maWd1cmF0aW9uIGZvciBTdGFydGVyIFN5c3RlbUKEAgodY29tLmFjbWUubnRyLnN0YXJ0ZXIuaXRlbXMudjFCDVNldHRpbmdzUHJvdG9QAVpLZ2l0aHViLmNvbS9hY21lL250ci1zeXN0ZW0tc3RhcnRlci9nZW4vZ28vYWNtZS9udHIvc3RhcnRlci9pdGVtcy92MTtpdGVtc3YxogIEQU5TSaoCGUFjbWUuTnRyLlN0YXJ0ZXIuSXRlbXMuVjHKAhlBY21lXE50clxTdGFydGVyXEl0ZW1zXFYx4gIlQWNtZVxOdHJcU3RhcnRlclxJdGVtc1xWMVxHUEJNZXRhZGF0YeoCHUFjbWU6Ok50cjo6U3RhcnRlcjo6SXRlbXM6OlYxYgZwcm90bzM", [file_ntr_settings_v1_settings]);
+  fileDesc("CihhY21lL250ci9zdGFydGVyL2l0ZW1zL3YxL3NldHRpbmdzLnByb3RvEhlhY21lLm50ci5zdGFydGVyLml0ZW1zLnYxIrwCCg9TdGFydGVyU2V0dGluZ3MSXwoQZGVmYXVsdF9jdXJyZW5jeRgBIAEoCUJFioAZQQoQRGVmYXVsdCBDdXJyZW5jeRIpSVNPLTQyMTcgY3VycmVuY3kgY29kZSB1c2VkIGZvciBuZXcgaXRlbXMgCjABEngKF2V4dGVybmFsX3dlYmhvb2tfc2VjcmV0GAIgASgJQleKgBlTChZXZWJob29rIFNpZ25pbmcgU2VjcmV0EjVXcml0ZS1vbmx5IHNlY3JldCBzdG9yZWQgd2l0aCBLTVMgZW52ZWxvcGUgZW5jcnlwdGlvbhgBIAY6ToqAGUoKF1N0YXJ0ZXIgU3lzdGVtIFNldHRpbmdzEi9JbnN0YW5jZS1sZXZlbCBjb25maWd1cmF0aW9uIGZvciBTdGFydGVyIFN5c3RlbSJmChVJbnZlbnRvcnlXaWRnZXRDb25maWcSQwoFbGltaXQYASABKAVCL4qAGSsKBUl0ZW1zOQAAAAAAAPA/QQAAAAAAACRAShAKAmZyEgrDiWzDqW1lbnRzSACIAQFCCAoGX2xpbWl0QoQCCh1jb20uYWNtZS5udHIuc3RhcnRlci5pdGVtcy52MUINU2V0dGluZ3NQcm90b1ABWktnaXRodWIuY29tL2FjbWUvbnRyLXN5c3RlbS1zdGFydGVyL2dlbi9nby9hY21lL250ci9zdGFydGVyL2l0ZW1zL3YxO2l0ZW1zdjGiAgRBTlNJqgIZQWNtZS5OdHIuU3RhcnRlci5JdGVtcy5WMcoCGUFjbWVcTnRyXFN0YXJ0ZXJcSXRlbXNcVjHiAiVBY21lXE50clxTdGFydGVyXEl0ZW1zXFYxXEdQQk1ldGFkYXRh6gIdQWNtZTo6TnRyOjpTdGFydGVyOjpJdGVtczo6VjFiBnByb3RvMw", [file_ntr_settings_v1_settings]);
 
 /**
  * StarterSettings is auto-discovered by NTR-OS Core Settings UI from your System's FileDescriptorSet.
@@ -36,4 +36,21 @@ export type StarterSettings = Message<"acme.ntr.starter.items.v1.StarterSettings
  */
 export const StarterSettingsSchema: GenMessage<StarterSettings> = /*@__PURE__*/
   messageDesc(file_acme_ntr_starter_items_v1_settings, 0);
+
+/**
+ * @generated from message acme.ntr.starter.items.v1.InventoryWidgetConfig
+ */
+export type InventoryWidgetConfig = Message<"acme.ntr.starter.items.v1.InventoryWidgetConfig"> & {
+  /**
+   * @generated from field: optional int32 limit = 1;
+   */
+  limit?: number | undefined;
+};
+
+/**
+ * Describes the message acme.ntr.starter.items.v1.InventoryWidgetConfig.
+ * Use `create(InventoryWidgetConfigSchema)` to create a new message.
+ */
+export const InventoryWidgetConfigSchema: GenMessage<InventoryWidgetConfig> = /*@__PURE__*/
+  messageDesc(file_acme_ntr_starter_items_v1_settings, 1);
 

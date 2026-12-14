@@ -284,7 +284,7 @@ ui:
 | --- | --- | --- |
 | `entity_panel` | `export_name`, `target_urn_pattern` (`ntr://...`), `title` | Card mounted on another System's entity detail page via `<NtrEntitySlots urn={...} />`. |
 | `entity_badge` | `export_name`, `target_urn_pattern` (`ntr://...`) | Compact inline pill next to an entity header via `<NtrEntityBadges urn={...} />`. |
-| `overview_widget` | `export_name`, `title`, `preferred_size` (`sm` \| `md` default \| `lg`) | Dashboard card on the Core Shell Home Overview (`/`). |
+| `overview_widget` | `export_name`, `title`, `preferred_size` (`sm` \| `md` default \| `lg`) | Deprecated and hidden. Use `ui.widgets`. |
 | `topbar_pill` | `export_name`, `title` | Compact live status indicator in Core Shell top bar (admin-approved). |
 | `sidebar_panel` | `export_name`, `title` | Contextual sidebar widget slot. |
 | `embed_block` | `export_name`, `target_slot` (e.g. `ntr.os/apps/notes/block`), `slash_trigger`, `slash_aliases`, `keywords`, `icon`, `block_type`, `default_config_json` | Interactive inline block in rich editors (e.g. Notes `/slash` menu) via `<NtrEmbedBlockHost />`. |
@@ -480,3 +480,7 @@ Running `./ntr lint .` (or `make lint`) enforces every check below and fails fas
 3. **Custom SVG XSS Sanitization (`svgsanitize.Validate`):** If `system.branding.icon.custom_svg_path` is set, verifies the file exists, is `<= 32 KB`, has a `viewBox`, and contains zero `<script>`, `javascript:`, `<iframe>`, or `on*` event attributes.
 4. **Rolling DDL Safety (`manifest.ValidateRollingMigrationSQL`):** When `infrastructure.postgres.upgrade_strategy: rolling`, scans all `*.sql` files in `migrations_dir` (stripping SQL comments) and rejects `DROP COLUMN`, `DROP TABLE`, `ALTER TYPE`, and `RENAME COLUMN` / `RENAME TO`.
 5. **OPA Policy Tests:** If `policies/` exists, automatically runs `opa test policies/`.
+
+## Home dashboard widgets
+
+Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.
