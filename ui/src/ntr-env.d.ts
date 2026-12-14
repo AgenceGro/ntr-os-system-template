@@ -1437,7 +1437,22 @@ declare module "@ntr-os/sdk" {
     close: () => void;
     activePrincipalId: string | null;
   };
+  export type NtrProminenceTone = "live" | "recording" | "warning" | "accent";
+  export type NtrProminenceLockMode = "cross-system" | "all";
+  export type NtrProminenceWidth = "compact" | "balanced";
+  export interface NtrProminenceOptions {
+    active: boolean;
+    tone?: NtrProminenceTone;
+    label?: string;
+    sublabel?: string;
+    lockNavigation?: NtrProminenceLockMode;
+    preventClose?: boolean;
+    confirmCloseMessage?: string;
+    preferredWidth?: NtrProminenceWidth;
+    autoCloseOnEnd?: boolean;
+  }
   export function useNtrUnsavedChanges(dirty: boolean, message?: string): void;
+  export function useNtrProminence(options: NtrProminenceOptions): void;
   export function useNtrBeforeHotSwap(flush: () => Promise<void> | void): void;
   export function useNtrBackgroundTasks(): {
     upsert: (task: NtrBackgroundTask) => void;
