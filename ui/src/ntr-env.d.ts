@@ -1523,6 +1523,31 @@ declare module "@ntr-os/sdk" {
   export function downloadMailboxAttachment(transport: Transport, req: Record<string, any>): Promise<any>;
   export function syncMailboxNow(transport: Transport, req: Record<string, any>): Promise<any>;
 
+  // NTR-83 Editor Media Helpers
+  export const NTR_STORAGE_URL_PREFIX: string;
+  export const NTR_STAGED_URL_PREFIX: string;
+  export interface NtrStagedMediaReplacement {
+    storageObjectKey?: string;
+    url?: string;
+    filename?: string;
+    contentType?: string;
+    sizeBytes?: number;
+  }
+  export interface NtrEditorMediaRef {
+    kind: "storage" | "staged";
+    id: string;
+    isImage: boolean;
+    rawSrc: string;
+    label: string;
+  }
+  export function buildNtrStorageUrl(objectKey: string): string;
+  export function parseNtrStorageUrl(src: string): string | null;
+  export function buildNtrStagedUrl(localId: string): string;
+  export function parseNtrStagedUrl(src: string): string | null;
+  export function replaceStagedMediaUrls(markdown: string, mapping: Record<string, NtrStagedMediaReplacement>): string;
+  export function removeMediaReferencesFromMarkdown(markdown: string, identifier: string): string;
+  export function extractEditorMediaRefs(markdown: string): NtrEditorMediaRef[];
+
   export interface NtrPublicShareContext {
     shareId: string;
     systemId: string;
@@ -2157,6 +2182,74 @@ declare module "@ntr-os/ui" {
     style?: React.CSSProperties;
   }
 
+  export interface NtrUploadedMediaResult {
+    url?: string;
+    storageObjectKey?: string;
+    localId?: string;
+    staged?: boolean;
+    filename?: string;
+    contentType?: string;
+    sizeBytes?: number;
+  }
+
+  export interface NtrRichTextUploadContext {
+    source: "paste" | "drop" | "picker" | "slash";
+    isImage: boolean;
+  }
+
+  export interface NtrRemovedMediaEvent {
+    storageObjectKey?: string;
+    localId?: string;
+    src: string;
+    filename?: string;
+    isImage: boolean;
+  }
+
+  export interface NtrRichTextSlashCommandContext {
+    insertMarkdown: (markdown: string) => void;
+    insertText: (text: string) => void;
+    insertImage: (attrs: {
+      src: string;
+      alt?: string;
+      storageObjectKey?: string;
+      localId?: string;
+      filename?: string;
+      sizeBytes?: number;
+    }) => void;
+    insertFile: (attrs: {
+      src: string;
+      filename: string;
+      contentType?: string;
+      sizeBytes?: number;
+      storageObjectKey?: string;
+      localId?: string;
+    }) => void;
+    insertEmbed: (attrs: {
+      systemId: string;
+      blockType: string;
+      config?: Record<string, unknown>;
+    }) => void;
+    pickFile: (accept?: string) => void;
+  }
+
+  export interface NtrRichTextSlashCommand {
+    id: string;
+    trigger: string;
+    aliases?: string[];
+    title: string;
+    description?: string;
+    keywords?: string[];
+    group?: string;
+    icon?: React.ReactNode;
+    run: (ctx: NtrRichTextSlashCommandContext) => void | Promise<void>;
+  }
+
+  export interface NtrRichTextEmbedContext {
+    documentId: string;
+    documentUrn: string;
+    title?: string;
+  }
+
   export interface NtrRichTextEditorProps {
     value?: string;
     defaultValue?: string;
@@ -2171,6 +2264,24 @@ declare module "@ntr-os/ui" {
     onLinkClick?: (href: string) => void;
     enableMentions?: boolean;
     enableEntityLinks?: boolean;
+    enableSlashCommands?: boolean;
+    enableEmbedBlocks?: boolean;
+    embedSlotTargets?: string[];
+    embedContext?: NtrRichTextEmbedContext;
+    slashCommands?: NtrRichTextSlashCommand[];
+    onUploadFile?: (
+      file: File,
+      context: NtrRichTextUploadContext,
+    ) => Promise<NtrUploadedMediaResult | null | undefined>;
+    onRemoveMedia?: (media: NtrRemovedMediaEvent) => void;
+    resolveMediaUrl?: (ref: {
+      storageObjectKey?: string;
+      localId?: string;
+      src: string;
+    }) => string | Promise<string | null>;
+    stagedPreviewUrls?: Record<string, string>;
+    acceptFiles?: string;
+    maxFileSizeBytes?: number;
     onMention?: (principal: { id: string; sub: string; displayName: string; email: string }) => void;
     ariaLabel?: string;
     className?: string;

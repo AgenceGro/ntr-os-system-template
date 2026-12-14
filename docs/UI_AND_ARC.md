@@ -28,7 +28,7 @@ All types are pre-declared in [`ui/src/ntr-env.d.ts`](../ui/src/ntr-env.d.ts). E
 - `NtrDateReel` (3D physical-momentum drum picker for `datetime` / `date` / `time` with presets, keyboard & reduced-motion support)
 - `NtrChipGroup` (spring-animated single/multi filter chips with automatic `+N more` overflow folding)
 - `NtrInput`, `NtrSearchField`, `NtrCheckbox`, `NtrSwitch`, `NtrCopyButton`, `NtrEmojiPicker`
-- `NtrRichTextEditor` (lazy-loaded Markdown/HTML rich text editor with built-in `@` teammate mentions with real avatars and `#` cross-system entity links with hover preview cards — **never bundle your own TipTap**)
+- `NtrRichTextEditor` (lazy-loaded full-blown Markdown/HTML rich text editor with `/` slash commands, custom per-System `slashCommands`, transparent cross-System `embed_block` UISlot cards, `@` teammate mentions, `#` cross-system entity links with hover preview cards, inline image preview + lightbox, clickable file chips, and paste/drop/picker uploads with 2-way Attachments sync via `onUploadFile` / `onRemoveMedia` — **never bundle your own TipTap**)
 
 ### Overlays, Layout & Navigation
 - `NtrDialog`, `NtrDialogTrigger`, `NtrDialogClose`, `NtrDialogContent`
