@@ -152,3 +152,12 @@ DIGEST=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' |
 ## Home dashboard widgets
 
 Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.
+
+## Reporting Agent Work on NTR-OS Tickets (MCP)
+
+Whenever you are working on an **NTR-OS Tickets** ticket (e.g. `NTR-74`), use the **NTR-OS MCP** (`ntr-os`) to keep live agent presence and ticket status up to date throughout your run:
+
+1. **Start presence when beginning work:** Call `core_agent_session_upsert` with a stable `client_session_id`, your `agent_name` / `provider` / `model`, the ticket's canonical `resource_urn` (from `tickets_get_ticket_by_key`, e.g. `ntr://ntr.os/apps/tickets/tickets/<id>`), an active `status` (`AGENT_SESSION_STATUS_ANALYZING` or `AGENT_SESSION_STATUS_WORKING`), a short non-sensitive `status_detail`, and `ttl_seconds` (e.g. `180`–`300`).
+2. **Send regular progress heartbeats:** Renew the session and report phase transitions (analysis → implementation → testing/verification) via `core_agent_session_heartbeat` using the returned `session_id` before the TTL expires, updating `status` (`ANALYZING` / `WORKING` / `VERIFYING` / `WAITING_FOR_INPUT`) and `status_detail`. Never include secrets or private credentials in status text.
+3. **Update the ticket at key milestones:** Move the ticket state as appropriate via `tickets_update_ticket` (e.g. `In Progress` → `QA`) and post concise progress or completion summaries via `tickets_add_comment`.
+4. **Close the agent session when done (or blocked/stopping):** Always call `core_agent_session_end` with `session_id` once work finishes or hands off so stale live badges are cleared immediately.
