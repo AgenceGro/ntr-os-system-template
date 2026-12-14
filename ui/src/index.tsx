@@ -288,15 +288,18 @@ export function StarterOverviewPreview() {
 
 export function StarterOverviewWidget() {
   const { transport, navigate } = useNtrHost();
-  const { config, size, refresh } = useNtrWidget<{limit?:number}>();
-  const pageSize = Math.min(config.limit ?? 3, size.height * 4);
-  const {data, error, loading} = useNtrWidgetQuery("inventory:"+pageSize,
-    signal => createClient(ItemService,transport).listItems({pageSize},{signal}),60000);
+  const { config, size, refresh, expanded, setExpanded } = useNtrWidget<{ limit?: number }>();
+  const pageSize = expanded ? 20 : Math.min(config.limit ?? 3, size.height * 4);
+  const { data, error, loading } = useNtrWidgetQuery(
+    "inventory:" + pageSize,
+    (signal) => createClient(ItemService, transport).listItems({ pageSize }, { signal }),
+    { refreshMs: 60_000 },
+  );
   return <NtrWidgetSurface>
     <NtrWidgetHeader>Inventory</NtrWidgetHeader>
     {loading ? <NtrWidgetLoading>…</NtrWidgetLoading> :
       error ? <NtrWidgetError><NtrWidgetAction onClick={refresh}>Retry</NtrWidgetAction></NtrWidgetError> :
       !data?.items.length ? <NtrWidgetEmpty>No items yet</NtrWidgetEmpty> :
-      data.items.map(item => <NtrWidgetAction key={item.id} onClick={()=>navigate?.("/starter")}>{item.title}</NtrWidgetAction>)}
+      data.items.map(item => <NtrWidgetAction key={item.id} onClick={() => { setExpanded(false); navigate?.("/starter"); }}>{item.title}</NtrWidgetAction>)}
   </NtrWidgetSurface>;
 }

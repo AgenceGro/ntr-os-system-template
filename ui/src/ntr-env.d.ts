@@ -2534,6 +2534,14 @@ declare module "@ntr-os/ui" {
 }
 
 declare module "@ntr-os/sdk" {
+  export type NtrWidgetChrome = "standard" | "bleed" | "frameless";
+  export type NtrDashboardTimeframe = "7d" | "30d" | "90d" | "ytd";
+  export type NtrPowerMode = "active" | "background" | "power-saver";
+  export interface NtrWidgetQueryOptions {
+    refreshMs?: number;
+    invalidateOn?: string[];
+    debounceMs?: number;
+  }
   export interface NtrWidgetContext<T = Record<string, unknown>> {
     dashboardId: string;
     widgetId: string;
@@ -2544,15 +2552,31 @@ declare module "@ntr-os/sdk" {
     canEdit: boolean;
     refreshKey: number;
     refresh: () => void;
+    expanded: boolean;
+    expandedDetail?: unknown;
+    setExpanded: (open: boolean, detail?: unknown) => void;
+    chrome: NtrWidgetChrome;
+    timeframe: NtrDashboardTimeframe;
+    powerMode: NtrPowerMode;
   }
   export function useNtrWidget<T = Record<string, unknown>>(): NtrWidgetContext<T>;
-  export function useNtrWidgetQuery<T>(key: string, load: (signal: AbortSignal) => Promise<T>, intervalMs?: number): {loading:boolean; data?:T; error?:unknown};
+  export function useNtrPowerMode(): NtrPowerMode;
+  export function useNtrWidgetQuery<T>(key: string, load: (signal: AbortSignal) => Promise<T>, intervalOrOptions?: number | NtrWidgetQueryOptions): {loading:boolean; data?:T; error?:unknown; powerMode: NtrPowerMode};
   export function recordResourceVisit(transport: import("@connectrpc/connect").Transport, urn: string, installationId: string): Promise<void>;
 }
 
 declare module "@ntr-os/ui" {
   import type React from "react";
-  export const NtrWidgetSurface: React.FC<React.HTMLAttributes<HTMLDivElement>>;
+  export const NtrWidgetSurface: React.FC<React.HTMLAttributes<HTMLDivElement> & { padding?: "default" | "none"; variant?: "card" | "frameless" }>;
+  export const NtrGauge: React.ComponentType<any>;
+  export const NtrMetricCard: React.ComponentType<any>;
+  export const NtrSparkline: React.ComponentType<any>;
+  export const NtrAnimatedCounter: React.ComponentType<any>;
+  export const NtrTextShimmer: React.ComponentType<any>;
+  export const NtrLineChart: React.ComponentType<any>;
+  export const NtrSplitBar: React.ComponentType<any>;
+  export const NtrUsageMeter: React.ComponentType<any>;
+  export const NtrAgentStatus: React.ComponentType<any>;
   export const NtrWidgetStack: React.FC<React.HTMLAttributes<HTMLDivElement>>;
   export const NtrWidgetRow: React.FC<React.HTMLAttributes<HTMLDivElement>>;
   export const NtrWidgetHeader: React.FC<React.HTMLAttributes<HTMLDivElement>>;

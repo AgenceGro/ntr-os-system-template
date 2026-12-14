@@ -497,4 +497,8 @@ Each region uses the active System's JSX if supplied, otherwise its eligible man
 
 ## Home dashboard widgets
 
-Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.
+Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example.
+
+- `useNtrWidget<TConfig>()` provides `{ config, size, preview, canEdit, refresh, expanded, expandedDetail, setExpanded, chrome, timeframe, powerMode }`.
+- `useNtrWidgetQuery(key, load, { refreshMs, invalidateOn })` adds power-aware adaptive refresh (tab visibility, focus/idle, battery, macOS Low Power Mode) plus debounced Valkey realtime channel invalidation (`invalidateOn: ["my:changes"]`).
+- Prefer shared `NtrWidget*` primitives (`NtrWidgetSurface` with `padding="none"` / `variant="frameless"`) and Arc data-viz wrappers (`NtrGauge`, `NtrMetricCard`, `NtrSparkline`, `NtrAnimatedCounter`, `NtrTextShimmer`, `NtrLineChart`, `NtrBarChart`, `NtrDonutChart`, `NtrSplitBar`, `NtrActivityHeatmap`, `NtrRealtimeStream`) from `@ntr-os/ui`. Define settings in Protobuf, keep previews strictly synthetic, and verify principal permissions on every backend read/action.

@@ -483,4 +483,11 @@ Running `./ntr lint .` (or `make lint`) enforces every check below and fails fas
 
 ## Home dashboard widgets
 
-Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.
+Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example.
+
+- **12-column grid (`width: 1..12`, `height: 1..8`):** Declare `default_size` plus either continuous `min_size` / `max_size` bounds or discrete `supported_sizes` presets.
+- **Chrome modes (`chrome`):** `"standard"` (default padded card), `"bleed"` (zero-padding edge-to-edge card for charts/maps), or `"frameless"` (borderless transparent canvas).
+- **Spotlight mode (`expandable: true`):** Lets users elevate a widget above the blurred dashboard (`expanded`, `expandedDetail`, `setExpanded` in `useNtrWidget()`).
+- **Shared timeframe (`subscribes_timeframe: true`):** Surfaces the dashboard timeframe bar (`7d | 30d | 90d | ytd`) and exposes `timeframe` in `useNtrWidget()`.
+- **Power-aware & realtime queries:** `useNtrWidgetQuery(key, load, { refreshMs, invalidateOn: ["channel"] })` automatically adapts polling to tab visibility / power mode and refetches on realtime channel pushes.
+- Prefer the shared `NtrWidget*` and Arc data-viz primitives (`NtrGauge`, `NtrMetricCard`, `NtrSparkline`, `NtrAnimatedCounter`, `NtrTextShimmer`, `NtrLineChart`, `NtrBarChart`, `NtrDonutChart`, `NtrSplitBar`, `NtrActivityHeatmap`, `NtrRealtimeStream`) from `@ntr-os/ui`. Define settings in Protobuf, keep previews 100% synthetic, and enforce authorization on every backend read/action.
