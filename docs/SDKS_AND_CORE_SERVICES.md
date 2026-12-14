@@ -352,18 +352,22 @@ useNtrAppBadge(unreadCount);
 
 ---
 
-## 7. Hybrid Mailbox Sync (`MailboxService` & `useNtrMailboxes` — Phase 52)
+## 7. Hybrid Mailbox Sync & Google Workspace Gmail (`MailboxService` & `useNtrMailboxes` — Phase 52 / NTR-37)
 
-Build unified inboxes and Deal/Contact email tabs using NTR-OS Core's provider-abstracted **`ntr.core.mailbox.v1.MailboxService`** (Gmail shipped; Microsoft 365 / Outlook drop-in ready) without bulk-ingesting years of email history:
+Build unified inboxes and Deal/Contact email tabs using NTR-OS Core's provider-abstracted **`ntr.core.mailbox.v1.MailboxService`** (Google Workspace / Gmail shipped with incremental OAuth scopes; Microsoft 365 / Outlook drop-in ready) without bulk-ingesting years of email history:
 
-- **Users connect personal mailboxes** in *Account Settings → Connected Mailboxes* (with personal exclusion rules: block addresses/domains or exclude internal coworkers).
-- **Admins connect shared team mailboxes** (`sales@`, `support@`) in *Administration → Connections → Shared Mailboxes*.
-- **Hybrid Storage Model:**
+- **Admins configure Google Workspace OAuth once** in *Administration → Connections → Shared Mailboxes* (Client ID + KMS-encrypted Client Secret + optional GCP Pub/Sub topic for near-instant inbound push) and can connect shared team mailboxes (`sales@`, `support@`).
+- **Users connect personal Google accounts** in *Account Settings → Connected Mailboxes* (with personal exclusion rules: block addresses/domains or exclude internal coworkers).
+- **Hybrid Storage & Complete Gmail Lifecycle:**
+  - `ListMailboxLabels(mailbox_id)` returns system and custom folders/labels with unread/total counts.
+  - `ListMailboxThreads(mailbox_id, label_ids, unread_only, linked_urn, stored_only, page_size, page_token)` browses live Gmail folders (enriched with local `is_stored` & `linked_urns`) or stored CRM-linked threads.
+  - `ModifyMailboxThread(mailbox_id, thread_id | provider_thread_id, mark_read | mark_unread | archive | trash | star | unstar | add_label_ids | remove_label_ids)` mutates thread state in Gmail and local Core Postgres.
   - `SearchMessages(query, mailbox_ids, resource_urn, include_live: true)` runs Postgres full-text search on selectively stored threads **in parallel** with live provider search on the caller's connected mailboxes, deduplicating results and tagging each with `is_stored` and `linked_urns`.
   - `GetThread(mailbox_id, thread_id | provider_thread_id)` serves from Postgres if stored, or fetches live on demand without persisting.
   - `StoreAndLinkThread` / `UnlinkThread` / `SetThreadVisibility` (`PRIVATE` vs `SHARED`) selectively persist and attach threads to Deal/Party/Project URNs.
-  - `SyncTrackedAddresses(system_id, addresses, replace_all)` registers active CRM contact emails so Core's background delta-sync worker automatically captures replies & mobile-sent emails while ignoring all excluded/unrelated traffic.
-  - `SendMailboxEmail` / `SaveMailboxDraft` sends & threads directly through the user's real Gmail/Outlook mailbox, persists immediately, emits `ntr.core.mailbox.message_stored` (`MailboxMessageStoredEvent`) on `NTR_EVENTS`, and optionally records an `ActivityEntry` (`mailbox.email_sent`) on linked URNs!
+  - `SyncTrackedAddresses(system_id, addresses, replace_all)` & `SyncMailboxNow(mailbox_id)` register active CRM contact emails and run immediate or background delta sync (60s polling or real-time GCP Pub/Sub push) while respecting privacy exclusions.
+  - `SaveMailboxDraft` / `ListMailboxDrafts` / `DeleteMailboxDraft` / `SendMailboxEmail` (with optional `draft_id` to promote and send cleanly via `drafts.send` with zero zombie drafts) sends & threads directly through the user's real Gmail mailbox, emits `ntr.core.mailbox.message_stored` (`MailboxMessageStoredEvent`) on `NTR_EVENTS`, and optionally records an `ActivityEntry` (`mailbox.email_sent`) on linked URNs.
+  - `DownloadMailboxAttachment(mailbox_id, message_id, provider_attachment_id)` fetches inbound attachments on demand, lazily caches them in Core Storage, and returns `storage_object_id` + an authorized `download_url`.
 
 ### Frontend Hook (`useNtrMailboxes`)
 ```tsx

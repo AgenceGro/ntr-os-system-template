@@ -1235,6 +1235,13 @@ declare module "@ntr-os/sdk" {
     syncTrackedAddresses: (req: Record<string, any>) => Promise<any>;
     sendMailboxEmail: (req: Record<string, any>) => Promise<any>;
     saveMailboxDraft: (req: Record<string, any>) => Promise<any>;
+    listMailboxLabels: (req: Record<string, any>) => Promise<any>;
+    listMailboxThreads: (req?: Record<string, any>) => Promise<any>;
+    modifyMailboxThread: (req: Record<string, any>) => Promise<any>;
+    listMailboxDrafts: (req: Record<string, any>) => Promise<any>;
+    deleteMailboxDraft: (req: Record<string, any>) => Promise<any>;
+    downloadMailboxAttachment: (req: Record<string, any>) => Promise<any>;
+    syncMailboxNow: (req: Record<string, any>) => Promise<any>;
   }
 
   export interface UseNtrMailboxesOptions {
@@ -1508,6 +1515,13 @@ declare module "@ntr-os/sdk" {
   export function syncTrackedAddresses(transport: Transport, req: Record<string, any>): Promise<any>;
   export function sendMailboxEmail(transport: Transport, req: Record<string, any>): Promise<any>;
   export function saveMailboxDraft(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function listMailboxLabels(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function listMailboxThreads(transport: Transport, req?: Record<string, any>): Promise<any>;
+  export function modifyMailboxThread(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function listMailboxDrafts(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function deleteMailboxDraft(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function downloadMailboxAttachment(transport: Transport, req: Record<string, any>): Promise<any>;
+  export function syncMailboxNow(transport: Transport, req: Record<string, any>): Promise<any>;
 
   export interface NtrPublicShareContext {
     shareId: string;
