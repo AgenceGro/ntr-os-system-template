@@ -1,71 +1,45 @@
 ---
 name: ntr-sync-template
-description: Pulls all latest NTR-OS platform updates into this project: syncs upstream improvements from AgenceGro/ntr-os-system-template (docs, SDK typings, skills, build config), upgrades the local ntr CLI wrapper, refreshes local NTR-OS Core & mirrored peer System container images (`ntr dev refresh-core`), and updates BSR `.proto` dependencies. Run whenever the user asks to "pull the latest changes from NTR-OS", "update NTR-OS", "sync from template", "update from the NTR-OS template", or "pull latest template docs/SDKs".
+description: Pulls all latest NTR-OS platform updates into this project via `./ntr upgrade` (upgrades the local ntr CLI binary, syncs upstream improvements from AgenceGro/ntr-os-system-template with safe 3-tier ownership, refreshes local NTR-OS Core & mirrored peer container images, updates BSR `.proto` deps, and records the latest Core publication baseline). Run whenever the user asks to "pull the latest changes from NTR-OS", "update NTR-OS", "sync from template", or says yes to an `[NTR-OS Update Available]` prompt.
 ---
 
-# Sync Project from NTR-OS System Template
+# Sync & Upgrade Project to Latest NTR-OS
 
-Because GitHub's **"Use this template"** creates an independent Git history with no shared ancestor, never run a raw `git merge` against the template repo. Follow this safe 3-tier sync workflow instead.
+Because GitHub's **"Use this template"** creates an independent Git history with no shared ancestor, never run a raw `git merge` against the template repo. Use `./ntr upgrade` and the safe 3-tier workflow below instead.
 
 ## File Ownership Tiers (Defined in `.ntr-template.json`)
 
 | Tier | Paths | Sync Strategy |
 | --- | --- | --- |
-| **Tier 1 — Platform-Owned** | `docs/*`, `.agents/skills/*`, `.cursor/rules/*`, `ui/src/ntr-env.d.ts`, `third_party/ntr-core/*`, `ntr`, `ntr.ps1`, `ntr.cmd`, `scripts/sync-template.sh` | **Safe direct overwrite** from upstream `main`. |
-| **Tier 2 — Hybrid** | `AGENTS.md`, `CLAUDE.md`, `Makefile`, `Dockerfile`, `.github/workflows/*`, `buf.yaml`, `buf.gen.yaml` | **Intelligent 3-way merge** by the AI agent: incorporate upstream NTR-OS improvements while preserving project-specific System IDs, extra BSR deps, custom Make targets, and custom agent notes. |
+| **Tier 1 — Platform-Owned** | `docs/*`, `.agents/skills/*`, `.cursor/rules/*`, `ui/src/ntr-env.d.ts`, `pkg/ntrclient/*`, `third_party/ntr-core/*`, `ntr`, `ntr.ps1`, `ntr.cmd`, `scripts/sync-template.sh` | **Safe direct overwrite** from upstream `main`. |
+| **Tier 2 — Hybrid** | `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `Makefile`, `Dockerfile`, `.github/workflows/*`, `buf.yaml`, `buf.gen.yaml`, `ui/vite.config.ts`, `.gitignore`, `.dockerignore` | **Intelligent 3-way merge** by the AI agent: incorporate upstream NTR-OS improvements while preserving project-specific System IDs, extra BSR deps, custom Make targets, hooks, and custom agent notes. |
 | **Tier 3 — App-Owned** | `system.ntr.yaml`, `proto/*` (except `third_party/ntr-core`), `internal/*`, `cmd/*`, `migrations/*`, `policies/*`, `ui/src/index.tsx`, `README.md` | **NEVER overwrite automatically.** Inspect upstream diffs and report notable new patterns as optional recommendations to the user. |
 
-## Sync Procedure
+## Upgrade Procedure
 
-### 1. Preview Upstream Changes
-Run the built-in helper script in check mode first:
-
-```bash
-./scripts/sync-template.sh --check
-```
-
-This fetches `https://github.com/AgenceGro/ntr-os-system-template` (`main`) into a temporary directory, compares against `last_synced_commit` in `.ntr-template.json`, and prints:
-- New upstream commits since the last sync
-- Files changed in Tier 1, Tier 2, and Tier 3
-
-### 2. Apply Tier 1 Updates & Generate Tier 2 Diffs
-If the working tree is clean (or the user approves), run:
+### 1. Run Unified `./ntr upgrade`
+Check what's new (optional dry run: `./ntr upgrade --dry-run`), then run:
 
 ```bash
-./scripts/sync-template.sh
+./ntr upgrade
 ```
 
-This automatically:
-1. Copies updated **Tier 1** platform-owned files into the repo.
-2. Writes upstream **Tier 2** files into `.ntr-dev/template-sync/upstream/` and unified diffs into `.ntr-dev/template-sync/tier2.diff` (gitignored).
-3. Writes a summary of **Tier 3** upstream changes into `.ntr-dev/template-sync/tier3-summary.txt` without touching any app-owned file.
+This single command automatically:
+1. Upgrades the local `ntr` CLI binary (SHA-256 verified) if a newer release is available.
+2. Runs `./scripts/sync-template.sh` to copy updated **Tier 1** platform-owned files and stage any **Tier 2** diffs in `.ntr-dev/template-sync/tier2.diff` (and upstream copies in `.ntr-dev/template-sync/upstream/`).
+3. Refreshes local NTR-OS Core & mirrored peer System container images (`ntr dev refresh-core`) without wiping local DB data.
+4. Runs `buf dep update` if `buf.yaml` declares remote BSR dependencies.
+5. Records `last_synced_publication_id`, `last_synced_commit`, and `last_synced_at` in `.ntr-template.json` and refreshes `.ntr-dev/update-status.json`.
 
-### 3. Intelligently Merge Tier 2 Hybrid Files
-Read `.ntr-dev/template-sync/tier2.diff` and compare each changed Tier 2 file against `.ntr-dev/template-sync/upstream/<file>`:
-- Bring in new NTR-OS platform rules, CI improvements, Dockerfile hardening, and Make targets.
-- **Preserve** the project's custom System ID, Go module path, extra `buf.yaml` dependencies, and project-specific instructions in `AGENTS.md` / `CLAUDE.md`.
+*(If a repo does not yet have the latest `ntr` CLI with `upgrade`, run `./ntr --upgrade-wrapper` first or fall back to `./scripts/sync-template.sh && ./ntr dev refresh-core && ./scripts/sync-template.sh --mark-synced`.)*
 
-### 4. Mark Synced, Refresh Local NTR-OS Core & CLI, and Verify
-Record the new upstream commit SHA in `.ntr-template.json`:
+### 2. Intelligently Merge Any Staged Tier 2 Hybrid Files
+If `./ntr upgrade` prints `[Agent Action Required]`, inspect `.ntr-dev/template-sync/tier2.diff` and `.ntr-dev/template-sync/upstream/<file>`:
+- Bring in new NTR-OS platform rules, Claude hooks, CI improvements, Dockerfile hardening, and Make targets.
+- **Preserve** the project's custom System ID, Go module path, extra `buf.yaml` dependencies, custom hooks, and project-specific instructions in `AGENTS.md` / `CLAUDE.md`.
 
-```bash
-./scripts/sync-template.sh --mark-synced
-```
-
-Then upgrade the local `ntr` CLI binary and pull the latest NTR-OS Core (Shell UI, sidebar, backend) + mirrored peer System container images into the local dev environment:
-
-```bash
-./ntr --upgrade-wrapper          # Windows PowerShell: .\ntr.ps1 --upgrade-wrapper
-./ntr dev refresh-core           # pulls latest Core & peer images and recreates local dev containers without wiping DB data
-```
-
-If `buf.yaml` declares remote NTR-OS BSR dependencies (e.g. `registry.<instance>/ntr/core` or `.../ntr/business-core`), also refresh `.proto` contracts:
-
-```bash
-buf dep update && make proto-gen
-```
-
-Run the full closed verification loop before summarizing to the user:
+### 3. Regenerate Protos (If Needed) & Verify
+If `.proto` dependencies changed, run `make proto-gen`. Then run the full verification loop:
 
 ```bash
 ./ntr lint .
@@ -74,10 +48,11 @@ opa test -v policies/
 go test ./...
 ```
 
-### 5. Summarize Clearly for the Developer
-Report:
-- Previous vs. new template commit SHA
-- Tier 1 files refreshed automatically
-- Tier 2 improvements merged (and custom edits preserved)
-- Whether the `ntr` CLI binary, local Core/peer container images (`ntr dev refresh-core`), and BSR `.proto` deps were refreshed
-- Any optional Tier 3 template patterns worth adopting (without forcing them)
+### 4. Summarize in Plain Language
+Report concisely to the developer (avoiding unnecessary jargon for non-technical builders):
+- Which new NTR-OS Core release(s) were pulled (and link to the release notes)
+- Whether local dev containers, CLI, and platform docs/skills were refreshed
+- Any Tier 2 files merged while keeping their project customizations intact
+- Any optional new NTR-OS features (e.g. widgets, split views, agent presence) they could adopt next
+
+> **Snoozing:** If the developer declines an update prompt (*"not now"*), run `./ntr updates --dismiss` so update prompts stay quiet until the next NTR-OS Core publication.

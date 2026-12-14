@@ -27,7 +27,12 @@ Whenever a user starts working in a new project (e.g., *"Let's start working on 
    - **Ignore platform-admin Systems (`NTR Fleet` / `agencegro.com/apps/ntr-fleet` and `Hub Console` / `ntr.os/apps/hub-console`):** These are dedicated exclusively to platform administrators and rely on restricted production control-plane/Hub credentials — they will never work in local dev environments. Completely ignore them: do not mention, inspect, depend on, troubleshoot, or report errors from either one.
 4. If `system.ntr.yaml` still contains `acme.internal/ntr/starter`, ask what System they are building and rename the placeholders cleanly.
 
-> **Pulling Latest NTR-OS Updates:** When the user asks to **"pull the latest changes from NTR-OS"**, **"update NTR-OS"**, or **"sync from template"**, follow [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) — it updates both the template files (`./scripts/sync-template.sh`) AND the local NTR-OS CLI, Core Shell/backend container images (`./ntr --upgrade-wrapper && ./ntr dev refresh-core`), and BSR `.proto` deps.
+> **Proactive NTR-OS Update Check:** At the start of a new work session (if `.ntr-dev/update-status.json` is missing or older than 6 hours), run `./ntr updates --agent-hint` (or check `core_get_platform_updates` via MCP). Whenever an `[NTR-OS Update Available]` notice appears:
+> 1. Summarize what's new for the developer in **1–2 plain, jargon-free sentences** (skip terms like SHA, BSR, or Tier 2) and ask: *"Want me to pull this NTR-OS update into your project?"*
+> 2. If they say **yes**, follow [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) (runs `./ntr upgrade`, smart-merges any staged Tier 2 files in `.ntr-dev/template-sync/tier2.diff`, and verifies).
+> 3. If they say **not now / later**, run `./ntr updates --dismiss` so it stays quiet until the next Core release.
+>
+> **Pulling Latest NTR-OS Updates:** When the user asks to **"pull the latest changes from NTR-OS"**, **"update NTR-OS"**, or **"sync from template"**, follow [`.agents/skills/ntr-sync-template/SKILL.md`](.agents/skills/ntr-sync-template/SKILL.md) — it runs `./ntr upgrade` (CLI wrapper, Tier 1 template files, Core & peer Docker images, BSR `.proto` deps, and publication baseline) and guides smart-merging any Tier 2 hybrid files.
 
 ---
 

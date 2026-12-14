@@ -1,6 +1,7 @@
 {
   "template_repo": "https://github.com/AgenceGro/ntr-os-system-template",
   "branch": "main",
+  "last_synced_publication_id": "",
   "last_synced_commit": "",
   "last_synced_at": "",
   "tier1_auto_update": [
@@ -18,6 +19,7 @@
   "tier2_smart_merge": [
     "AGENTS.md",
     "CLAUDE.md",
+    ".claude/settings.json",
     "Makefile",
     "Dockerfile",
     ".github/workflows/*",
