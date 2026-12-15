@@ -1,9 +1,9 @@
 ---
-name: ntr-arc-ui
-description: First-party NTR-OS + Arc UI spatial architecture, component-reuse, theming, motion, accessibility, and visual-verification workflow for NTR-OS Systems. Always read and apply automatically when building, redesigning, polishing, or auditing React UI inside an NTR-OS System. Transparently delegates to /arc-pro and Arc MCP when available.
+name: ntr-ui
+description: NTR-UI — First-party NTR-OS spatial architecture, component-reuse, theming, motion, accessibility, and visual-verification workflow for NTR-OS Systems. Always read and apply automatically when building, redesigning, polishing, or auditing React UI inside an NTR-OS System. Transparently delegates to /arc-pro and Arc MCP when available.
 ---
 
-# NTR-OS + Arc UI Spatial & Visual Engineering Skill
+# NTR-UI — Spatial, Component & Visual Engineering Skill
 
 Use this workflow **automatically** whenever creating, redesigning, polishing, or auditing React UI inside an NTR-OS System. Its goal is to eliminate "LLM UI drift" — aimless layouts, misaligned neighboring controls, mismatched heights, ad-hoc flex soup, and reinvented components — and to verify every UI change **visually with real screenshots**.
 

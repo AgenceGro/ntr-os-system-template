@@ -53,7 +53,7 @@ We strongly encourage building every NTR-OS System with the provided, battle-tes
 
 This template uses **Arc UI** as the visual foundation and bundles first-party NTR-OS skills directly in `.agents/skills/`:
 - `.agents/skills/ntr-onboarding/` — prompts developers to log into their NTR-OS instance immediately and introspect installed Systems.
-- `.agents/skills/ntr-arc-ui/` — NTR-OS + Arc UI design, theming, motion, responsive, and accessibility standards.
+- `.agents/skills/ntr-ui/` (**NTR-UI**) — spatial grid, control height parity, component-reuse, transparent `/arc-pro` delegation, runtime theming, and reduced-motion visual verification standards.
 - `.agents/skills/ntr-sync-template/` — safe 3-tier sync & smart merge from upstream `AgenceGro/ntr-os-system-template`.
 
 Arc UI offers free components (free skill at `https://uiarc.dev/r/skills/arc/SKILL.md` and MCP at `https://uiarc.dev/api/mcp`) alongside paid **Arc Pro** components and workflows. Many core and Pro-grade components are already bridged into every System through `@ntr-os/ui`, and developers who want full Arc Pro access can purchase it at **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**.
