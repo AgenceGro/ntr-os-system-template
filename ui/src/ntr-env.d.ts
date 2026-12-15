@@ -2508,6 +2508,8 @@ declare module "@ntr-os/ui" {
     composerTrailingActions?: React.ReactNode;
     enableEmojiShortcodes?: boolean;
     enableEmoticonAutoReplace?: boolean;
+    /** Removes the outer card border, radius, and background when embedded inside a custom composite card (NTR-120). */
+    borderless?: boolean;
     ariaLabel?: string;
     className?: string;
     style?: React.CSSProperties;
