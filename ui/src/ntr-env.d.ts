@@ -557,6 +557,38 @@ declare module "@ntr-os/sdk" {
     };
   }
 
+  export type NtrEntityInspectorAccessTier = "public" | "read" | "write";
+
+  export interface NtrEntityInspectorMetadata {
+    title?: string;
+    subtitle?: string;
+    uiPath?: string;
+    icon?: NtrIconName;
+    canNavigateFull?: boolean;
+  }
+
+  export interface NtrOpenEntityInspectorOptions {
+    title?: string;
+    subtitle?: string;
+    uiPath?: string;
+    icon?: NtrIconName;
+    replace?: boolean;
+  }
+
+  export interface NtrEntityInspectorSlotProps extends NtrSlotComponentProps {
+    urn: string;
+    uiPath?: string;
+    canAccessSourceSystem: boolean;
+    allowUnlicensedRender: boolean;
+    principalType: NtrPrincipalType;
+    accessTier: NtrEntityInspectorAccessTier;
+    publicRpc?: string;
+    openInSplitView?: (path: string) => void;
+    onMetadata?: (meta: NtrEntityInspectorMetadata) => void;
+    onBack?: () => void;
+    onNavigateFull?: () => void;
+  }
+
   export interface NtrInspectorOptions {
     title: string;
     subtitle?: string;
@@ -704,6 +736,10 @@ declare module "@ntr-os/sdk" {
     setSelectionBarConfig?: (config: NtrSelectionBarConfig | null) => void;
     openInspector?: (opts: NtrInspectorOptions) => void;
     closeInspector?: () => void;
+    openEntityInspector?: (urn: string, opts?: NtrOpenEntityInspectorOptions) => void;
+    popEntityInspector?: () => void;
+    closeEntityInspector?: () => void;
+    openInSplitView?: (path: string) => void;
     themeModePreference?: NtrThemeModePreference;
     themeSkin?: NtrThemeSkin;
     themeAccent?: NtrThemeAccent;
@@ -800,7 +836,8 @@ declare module "@ntr-os/sdk" {
     | "entity_action"
     | "activity_card"
     | "activity_action"
-    | "url_unfurl_card";
+    | "url_unfurl_card"
+    | "entity_inspector";
 
   export type NtrSlotPreferredSize = "sm" | "md" | "lg";
 
@@ -863,9 +900,10 @@ declare module "@ntr-os/sdk" {
     confirmText?: string;
     tone?: "default" | "primary" | "danger" | string;
     quickCreateSlotId?: string;
-    /** Phase 50 Rich Activity Card unlicensed render & source-system capability metadata. */
+    /** Phase 50 / NTR-108 Rich Activity Card & Entity Inspector unlicensed render & source-system capability metadata. */
     allowUnlicensedRender?: boolean;
     canAccessSourceSystem?: boolean;
+    publicRpc?: string;
     activityCardComponent?: React.ComponentType<NtrActivityCardProps>;
     embedBlockComponent?: React.ComponentType<NtrEmbedBlockProps>;
   }
@@ -1516,6 +1554,9 @@ declare module "@ntr-os/sdk" {
   export function useNtrInspector(): {
     open: (opts: NtrInspectorOptions) => void;
     close: () => void;
+    openEntity: (urn: string, opts?: NtrOpenEntityInspectorOptions) => void;
+    popEntity: () => void;
+    closeEntity: () => void;
     dock: (config: NtrInspectorRailConfig | null) => void;
     undock: () => void;
     railOpen: boolean;
@@ -1568,6 +1609,22 @@ declare module "@ntr-os/sdk" {
     error: string | null;
   }
 
+  export interface UseNtrEntityInspectorSlotResult {
+    slots: SlotRegistration[];
+    primarySlot: SlotRegistration | null;
+    matched: boolean;
+    loading: boolean;
+    error: string | null;
+  }
+
+  export function resolveNtrEntityInspectorSlots(
+    slots: SlotRegistration[],
+    options: { urn?: string; url?: string },
+  ): SlotRegistration[];
+  export function useNtrEntityInspectorSlot(
+    urn?: string,
+    url?: string,
+  ): UseNtrEntityInspectorSlotResult;
   export function matchNtrUrlPattern(pattern: string, rawUrl: string): boolean;
   export function resolveNtrUrlUnfurlSlots(
     slots: SlotRegistration[],
@@ -2455,6 +2512,7 @@ declare module "@ntr-os/ui" {
     dismissible?: boolean;
     onDismiss?: () => void;
     disableHoverCardFallback?: boolean;
+    disablePeek?: boolean;
     remoteResolve?: boolean;
     accentColor?: string;
     className?: string;
@@ -2470,6 +2528,7 @@ declare module "@ntr-os/ui" {
     fallbackLabel?: string;
     variant?: "pill" | "inline";
     disableHoverCard?: boolean;
+    peekOnClick?: boolean;
     className?: string;
     style?: React.CSSProperties;
     onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -2848,7 +2907,23 @@ declare module "@ntr-os/ui" {
   export const NtrRichTextEditor: React.ForwardRefExoticComponent<
     NtrRichTextEditorProps & React.RefAttributes<NtrRichTextEditorHandle>
   >;
+  export interface NtrEntityInspectorProps {
+    urn: string;
+    uiPath?: string;
+    title?: string;
+    subtitle?: string;
+    onNavigateFull?: () => void;
+    onOpenInSplitView?: (path: string) => void;
+    onMetadata?: (meta: import("@ntr-os/sdk").NtrEntityInspectorMetadata) => void;
+    onBack?: () => void;
+    onClose?: () => void;
+    showHeader?: boolean;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+
   export const NtrEntityLink: React.FC<NtrEntityLinkProps>;
+  export const NtrEntityInspector: React.FC<NtrEntityInspectorProps>;
   export const NtrUrlUnfurlCard: React.FC<NtrUrlUnfurlCardProps>;
   export const NtrEntityPreviewCard: React.FC<NtrEntityPreviewCardProps>;
 }

@@ -278,7 +278,7 @@ ui:
 | `nav_items[]` | `NavItem[]` | Static fallback navigation entries (`label`, `label_i18n`, `path`, `icon`, `required_permission`, `badge_key`). Dynamic navigation should use `useNtrSidebar()`. |
 | `portal` | `PortalSpec` | External portal opt-in: `enabled`, `entry_export`, `allow_external_principals`. Required for inviting `EXTERNAL` guests to this System (`PortalsService/InviteExternalGuest`). |
 
-### `ui.slots[]` — All 13 `SlotPlacement` Values
+### `ui.slots[]` — All 15 `SlotPlacement` Values
 
 | `placement` | Required / Key Fields | Where It Renders |
 | --- | --- | --- |
@@ -292,6 +292,7 @@ ui:
 | `quick_create` | `export_name`, `title`, `description`, `icon`, `keywords` | Global `Cmd+K` creation modal usable from any System (receives `quickCreateContext`). |
 | `entity_hover_card` | `export_name`, plus at least one of `urn_prefix` (`ntr://...`), `target_urn_pattern` (`ntr://...`), or `url_patterns` (leading `/`, `http://`, or `https://`) | Hover preview card rendered automatically by `<NtrEntityLink urn={...} href={...} />` (also used as automatic inline fallback by `<NtrUrlUnfurlCard />`). |
 | `url_unfurl_card` | `export_name`, plus at least one of `url_patterns` (leading `/`, `http://`, or `https://`), `urn_prefix` (`ntr://...`), or `target_urn_pattern` (`ntr://...`) | Dedicated inline URL unfurl preview card rendered by `<NtrUrlUnfurlCard url={...} />` / `<NtrEntityPreviewCard />` (e.g. below Comms messages or in documents) and resolved via `useNtrResolveUrl(url)`. |
+| `entity_inspector` (alias: `entity_peek`) | `export_name`, plus at least one of `urn_prefix` (`ntr://...`), `target_urn_pattern` (`ntr://...`), or `url_patterns`; optional **`allow_unlicensed_render: true`**, **`public_rpc`**, `url_template` | Universal right-rail inspector view rendered by `<NtrEntityInspector urn={...} />` or `useNtrInspector().openEntity(urn)` (with automatic `← Back` stack, `Open in Split View`, and `Open full page` chrome). Supports 3-tier access (`public` / `read` / `write`) for internal and external viewers. |
 | `user_profile_panel` | `export_name`, `title` (optional `target_urn_pattern` starting with `ntr://`) | Contextual card mounted inside the Shell **User Profile Drawer** when clicking any avatar or `<NtrPrincipalChip />`. |
 | `entity_action` | `target_urn_pattern` (`ntr://...`), `title`, `action_kind` (`navigate` default \| `quick_create` \| `rpc`), plus `url_template` (for `navigate`) or `target_rpc` starting with `/` (for `rpc`). **Zero `export_name` required!** | Declarative cross-system button rendered on another entity's page via `<NtrEntityActions urn={...} />`. Supports `payload_template_json`, `confirm_text`, `tone` (`default`\|`primary`\|`danger`), `quick_create_slot_id`. |
 | `activity_card` | `slot_id`, `export_name`, `title`, optional **`allow_unlicensed_render: true`** (Phase 50) | Rich activity card inside `<NtrActivityTimeline />` receiving `NtrActivityCardProps` (`entry`, `resourceUrn`, `isRolledUp`, `canAccessSourceSystem`, `locale`). |
@@ -299,7 +300,7 @@ ui:
 
 > **Common slot fields:** `slot_id` (must be unique within the System; defaults to `export_name` or `target_slot`), `export_name` (canonical alias for `component_export`), `required_permission`, `required_gate`, `priority` (`int32`, higher renders earlier), `title_i18n`, `description_i18n`, `icon`.
 >
-> **Phase 50 `allow_unlicensed_render` Security Guarantee:** Setting `allow_unlicensed_render: true` on an `activity_card` slot allows `ShellService/ListSlots` and `ntr-gateway` to serve the card's static ESM bundle to authenticated internal users who lack access to your System so they can view self-contained `entry.metadata` snapshots on shared timelines — while `ntr-pdp` continues to strictly deny every backend RPC to your System (`canAccessSourceSystem: false`).
+> **Phase 50 & NTR-108 `allow_unlicensed_render` + `public_rpc` Security Guarantee:** Setting `allow_unlicensed_render: true` on an `activity_card` slot allows `ShellService/ListSlots` and `ntr-gateway` to serve the card's static ESM bundle to authenticated internal users who lack access to your System so they can view self-contained `entry.metadata` snapshots on shared timelines — while `ntr-pdp` continues to strictly deny every backend RPC to your System (`canAccessSourceSystem: false`). On an **`entity_inspector`** (`entity_peek`) slot, `allow_unlicensed_render: true` permits both authenticated internal unlicensed viewers and invited `EXTERNAL` guests to load the inspector's static ESM bundle, and an optional exact **`public_rpc`** (e.g. `"/ntr.tickets.v1.TicketService/GetPublicTicketProjection"`) is explicitly allowed through `ntr-gateway` for authenticated callers so the inspector can hydrate a minimal non-sensitive public projection while every other RPC on the System remains strictly fail-closed (`403`).
 
 ### `ui.actions[]` — Executable `Cmd+K` Quick-Actions
 
