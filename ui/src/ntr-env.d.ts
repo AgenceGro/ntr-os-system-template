@@ -1578,6 +1578,17 @@ declare module "@ntr-os/sdk" {
   };
   export function useNtrShortcuts(bindings: NtrShortcutBinding[]): void;
   export function useNtrSelectionBar(config: NtrSelectionBarConfig | null): void;
+  export type NtrViewportOrientation = "portrait" | "landscape";
+  export interface NtrViewportInfo {
+    width: number;
+    height: number;
+    isMobile: boolean;
+    isTablet: boolean;
+    isDesktop: boolean;
+    isTouch: boolean;
+    orientation: NtrViewportOrientation;
+  }
+  export function useNtrViewport(): NtrViewportInfo;
   export interface NtrCustomEmoji {
     id: string;
     slug: string;
@@ -2314,6 +2325,8 @@ declare module "@ntr-os/ui" {
 
   export interface NtrResizablePanelsProps {
     direction?: "horizontal" | "vertical";
+    mobileMode?: "stack" | "tabs" | "keep";
+    panelLabels?: [string, string];
     defaultSize?: number;
     minSize?: number;
     maxSize?: number;
@@ -2649,6 +2662,7 @@ declare module "@ntr-os/ui" {
     label: string;
     maxHeight?: number;
     fillHeight?: boolean;
+    mobileLayout?: "scroll" | "cards";
     /** Automatically persists column widths, visibility, and pinning per-user in Core User Preferences. */
     persistKey?: string;
     persistSystemId?: string;
