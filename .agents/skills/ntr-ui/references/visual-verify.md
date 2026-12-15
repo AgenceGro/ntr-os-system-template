@@ -142,67 +142,54 @@ Evaluate this self-contained function inside the active page to detect misaligne
 
 ---
 
-## Step 3: Capture Full-Page + Cropped Section Screenshots & Visually Inspect
+## Step 3: Choose Verification Route & Inspect Visuals
 
-### Option A — Agent Has Built-In Browser / Playwright MCP / Chrome DevTools MCP
-1. Enable **`prefers-reduced-motion: reduce`** before navigating or capturing.
-2. Navigate to the target view on `make dev` (`http://localhost:8080/systems/<slug>/...`).
-3. Run the Step 2 DOM Geometry Audit script and note any issues.
-4. Capture **full-page screenshots** at:
-   - Desktop `1440×900` (Light + Dark)
-   - Narrow `768×900` or `390×844`
-   - French locale (`fr`) if localized (to expose longer-copy wrapping/clipping)
-5. Capture **zoomed-in cropped screenshots** of every specific region you built or modified (toolbar, filter bar, form row, card grid, modal, inspector rail).
-6. **Open and visually inspect every PNG** against the rubric below.
+Unless the developer already stated their preference, **ask upfront** whether they want **Route A (Fast Headless Screenshots)** or **Route B (Interactive Live Browser)**.
 
-### Option B — Terminal-Only Agent (Headless Playwright One-Shot Script)
-When no browser MCP is attached, run a temporary Node/Playwright script that writes full-page + section-cropped PNGs into `/tmp/ntr-ui-verify/` (always with `reducedMotion: "reduce"` and `animations: "disabled"`), prints the DOM Geometry Audit JSON, and **read every PNG with your image-reading tool** (`Read` / `read_file`) to inspect them visually:
+### Colocated `*.preview.tsx` Fixture Pattern (Auto-Discovered, Zero Prod Cost)
+Create a sibling `MyWidget.preview.tsx` beside `MyWidget.tsx` exporting `preview: NtrPreviewSpec`:
 
-```js
-// /tmp/ntr-ui-verify/capture.mjs (delete /tmp/ntr-ui-verify when finished!)
-import { chromium } from "playwright";
-import fs from "node:fs";
+```tsx
+import type { NtrPreviewSpec } from "./preview/types.js";
+import { MyWidget } from "./MyWidget.js";
 
-const url = process.argv[2] || "http://localhost:8080";
-const selectors = process.argv.slice(3); // e.g. ".sys-control-row" ".sys-grid-12"
-fs.mkdirSync("/tmp/ntr-ui-verify", { recursive: true });
+export const preview: NtrPreviewSpec = {
+  id: "my-widget",
+  title: "My Widget",
+  category: "Widgets",
+  states: [
+    { id: "populated", label: "1. Populated", render: ({ locale }) => <MyWidget locale={locale} /> },
+    { id: "empty", label: "2. Empty", render: () => <MyWidget items={[]} /> },
+    { id: "narrow", label: "3. Narrow (390px)", width: 390, render: () => <MyWidget /> },
+  ],
+};
 
-const browser = await chromium.launch();
-const context = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
-  reducedMotion: "reduce",
-});
-const page = await context.newPage();
-await page.goto(url, { waitUntil: "networkidle" });
-await page.evaluate(() => document.fonts.ready);
-
-await page.screenshot({
-  path: "/tmp/ntr-ui-verify/full-1440.png",
-  fullPage: true,
-  animations: "disabled",
-});
-
-for (let i = 0; i < selectors.length; i++) {
-  const loc = page.locator(selectors[i]).first();
-  if (await loc.isVisible().catch(() => false)) {
-    await loc.screenshot({
-      path: `/tmp/ntr-ui-verify/section-${i}.png`,
-      animations: "disabled",
-    });
-  }
-}
-
-await page.setViewportSize({ width: 768, height: 900 });
-await page.screenshot({
-  path: "/tmp/ntr-ui-verify/full-768.png",
-  fullPage: true,
-  animations: "disabled",
-});
-
-await browser.close();
+export default preview;
 ```
 
-Always clean up `/tmp/ntr-ui-verify` after inspection — never commit verification screenshots into the repository.
+### Route A — Fast Headless Screenshots (`pnpm preview:shot`, ~3–5s, Zero Extra Deps)
+The built-in `scripts/preview-shot.mjs` CLI uses local Chrome/Chromium via CDP with native `prefers-reduced-motion: reduce`, `&motion=reduce` CSS/Framer kill-switch, `2x` Retina DPR, automatic `window.__NTR_AUDIT__()` geometry checks, and automatic full-page + per-state 1:1 cropped PNGs:
+
+```bash
+# Core Shell (auto-boots Vite on an ephemeral port and cleans up automatically):
+pnpm --filter @ntr-os/shell preview:shot managed-topbar --themes=light,dark --locales=en,fr --strict
+
+# Third-party System (against running `make dev` on http://localhost:8080):
+(cd ui && pnpm preview:shot starter-items --themes=light,dark --locales=en,fr --strict)
+
+# List all discovered *.preview.tsx fixtures:
+pnpm preview:shot --list
+```
+
+Open and visually inspect **every** printed full-page and cropped state PNG with your image-reading tool (`read_file` / `Read`) against the Step 4 rubric, then remove `/tmp/ntr-preview-shots` when done.
+
+### Route B — Interactive Live Browser (Co-Design, Live Motion & Inline Annotations)
+1. Start the dev server (`pnpm --filter @ntr-os/shell dev` for Core Shell, or `make dev` for a System).
+2. Open the live preview URL in the browser:
+   - Core Shell: `http://localhost:5173/?preview=<id>&theme=dark&locale=en`
+   - System: `http://localhost:8080/<system-base>/__preview?preview=<id>`
+3. Toggle Light/Dark, EN/FR, Live vs. Reduced motion, and the built-in **Geometry OK / Issues** pill directly in the preview bar.
+4. For any screenshot taken inside the interactive browser, append `&motion=reduce` so Arc UI transitions settle deterministically even in sandboxed webviews.
 
 ---
 

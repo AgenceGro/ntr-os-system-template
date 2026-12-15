@@ -107,20 +107,31 @@ Every interactive control placed in the same horizontal row (toolbar, filter bar
 
 ---
 
-## 5. Mandatory 3-Stage Verification Loop (Static + Geometry Math + Visual Screenshots)
+## 5. Colocated `*.preview.tsx` Fixtures & Visual Verification Loop
 
-**Do NOT accept or report UI work as complete after only running `tsc` / `vite build`.** Run all three gates whenever possible (details and ready-to-run scripts in [`references/visual-verify.md`](references/visual-verify.md)):
+**Do NOT accept or report UI work as complete after only running `tsc` / `vite build`.**
+
+### A. Choose Verification Mode First (Ask the Developer by Default)
+Before starting visual verification on a UI slice — unless the developer already specified their preference — **ask which workflow they prefer**:
+1. **Fast Headless Screenshots (`pnpm preview:shot`)** — *fastest for autonomous iteration (~3–5s per pass)*: author/update a colocated `<Component>.preview.tsx` fixture, run `pnpm preview:shot <id> --strict` (2× Retina, native `prefers-reduced-motion: reduce`, automatic per-state 1:1 crops + DOM geometry math), inspect every PNG visually, fix until 0 issues, and clean up temporary shots.
+2. **Interactive Live Browser** — *best for co-design, testing live animations/popovers, and dropping direct inline element annotations*: open the dev preview (`/?preview=<id>` in Core Shell or `/<system>/__preview?preview=<id>` in Systems) in the live browser pane so the developer can click around, toggle Light/Dark/FR, and annotate exact elements.
+
+### B. Colocated `*.preview.tsx` Fixtures ("Mini LLM Storybook")
+Every non-trivial component or view you build or redesign **should have a colocated sibling `<Component>.preview.tsx` fixture** exporting `export const preview: NtrPreviewSpec` (`id`, `title`, `category`, and named `states` covering populated, loading, empty, error, narrow widths, and open/active variants):
+- Auto-discovered via `import.meta.glob("../**/*.preview.tsx")` — **zero manual router/entrypoint wiring**.
+- Strictly gated behind `import.meta.env.DEV` — **zero bytes in production builds**.
+- Supports deterministic URL controls (`?preview=<id>&theme=dark&locale=fr&motion=reduce&state=<stateId>&chrome=0`) and exposes `window.__NTR_AUDIT__()` automatically.
+
+### C. Mandatory 3-Stage Verification Loop (Static + Geometry Math + Visual Screenshots)
+Run all three gates (details and scripts in [`references/visual-verify.md`](references/visual-verify.md)):
 
 1. **Gate 1 — Static Anti-Slop & Build Check:**
    - Grep modified `ui/src/**` files for banned raw `<button`/`<input`/`<select`/`<textarea`, hardcoded hex colors, non-4px arbitrary spacing, and non-English symbols.
    - Run `(cd ui && pnpm build)` and confirm zero TypeScript or Vite errors.
 2. **Gate 2 — DOM Geometry Audit (Automated Pixel Math):**
-   - Run the `getBoundingClientRect()` audit script from [`references/visual-verify.md`](references/visual-verify.md) against the running app (`make dev`).
+   - Run `pnpm preview:shot <id> --strict` (which invokes `window.__NTR_AUDIT__()`) or evaluate the audit snippet from [`references/visual-verify.md`](references/visual-verify.md) in the live browser.
    - Confirm: zero horizontal sibling controls with `Δheight > 1px` or `ΔcenterY > 2px`, zero unequal-height cards in the same grid row, zero horizontal overflow (`scrollWidth > clientWidth`) at `390px` / `768px` / `1440px`, and `≤ 1` primary CTA visible.
 3. **Gate 3 — Visual Screenshot Self-Inspection (ALWAYS Reduced Motion!):**
-   - **CRITICAL: Always enable `prefers-reduced-motion: reduce`** (`reducedMotion: "reduce"` + `animations: "disabled"` + wait for `document.fonts.ready`) before taking screenshots! Arc UI uses smooth fade/spring entrances that cause mid-transition screenshots to look faded or blurry if motion is left enabled.
-   - Capture **BOTH**:
-     - **Full-page screenshots** (`1440×900` desktop and `768×900` or `390×844` narrow, in **Light & Dark**, and **FR** when localized), AND
-     - **1:1 cropped section screenshots** of the specific toolbar, filter bar, form row, card grid, or modal you created or edited (subtle 2–4px drift is invisible in full-page thumbnails but obvious in cropped snippets).
-   - **Visually open and inspect every screenshot** using your image-reading capability against the rubric in [`references/visual-verify.md`](references/visual-verify.md) (squint-test flow, control height parity, vertical alignment, card edges, text clipping, contrast).
-   - **Fix-and-re-capture loop:** If either the DOM math OR your visual inspection catches a defect, fix it, **re-capture the affected section**, and visually confirm the fix (up to 3 tight iterations). Delete temporary `/tmp/ntr-ui-verify/` screenshots before finishing so none are committed to git.
+   - **CRITICAL: Always enable `prefers-reduced-motion: reduce`** (`&motion=reduce` + native CDP/Playwright `reducedMotion: "reduce"` + `document.fonts.ready`) before taking screenshots! Arc UI uses smooth fade/spring entrances that cause mid-transition screenshots to look faded or blurry if motion is left enabled.
+   - Inspect **BOTH** full-page screenshots (`1440×900` Light & Dark, plus `fr` when localized) **AND** 1:1 cropped state/section screenshots using your image-reading capability against the 6-point rubric in [`references/visual-verify.md`](references/visual-verify.md).
+   - **Fix-and-re-capture loop:** If either the DOM math OR your visual inspection catches a defect, fix it, **re-capture**, and visually confirm the fix (up to 3 tight iterations). Delete temporary `/tmp/ntr-preview-shots/` or `/tmp/ntr-ui-verify/` files before finishing so none are committed to git.
