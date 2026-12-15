@@ -596,21 +596,27 @@ declare module "@ntr-os/sdk" {
     content: React.ReactNode;
   }
 
+  export type NtrInspectorRailMode = "docked" | "floating";
+
   export interface NtrInspectorRailConfig {
-    /** Stable key used to persist open/collapsed state and rail width in localStorage. */
+    /** Stable key used to persist open/collapsed state, mode, and rail width in localStorage. */
     storageKey?: string;
     title: string;
     subtitle?: string;
     resourceUrn?: string;
     icon?: NtrIconName;
+    onBack?: () => void;
+    backLabel?: string;
     headerActions?: React.ReactNode;
     content: React.ReactNode;
     /** Default open state when no persisted preference exists (defaults to true). */
     defaultOpen?: boolean;
+    /** Default presentation mode when no persisted preference exists (defaults to "docked"). */
+    defaultMode?: NtrInspectorRailMode;
     /** Optional controlled open state; omit to let the Shell manage & persist state. */
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
-    /** Default width in px (clamped 240..520, defaults to 340). */
+    /** Default width in px (clamped 260..540, defaults to 356). */
     defaultWidth?: number;
     minWidth?: number;
     maxWidth?: number;
