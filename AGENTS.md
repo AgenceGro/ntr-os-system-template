@@ -64,6 +64,11 @@ This repository includes first-party skills directly under `.agents/skills/` —
 
 ## 3. Non-Negotiable UI & Platform Rules for AI Agents
 
+0. **MANDATORY — ENGLISH ONLY FOR ALL CODE, SCHEMA & PROTOCOL SYMBOLS (Even When Prompted in French):**
+   - **NEVER** write French (or non-English) technical identifiers, even if the developer chats with you in French or describes domain concepts in French.
+   - **Strictly English everywhere:** file & directory names, Go/TypeScript packages, classes, structs, interfaces, types, functions, methods, React components, hooks, props, variables, constants, CSS classes & tokens; Protobuf packages, services, RPCs, messages, fields, enums; **MCP tool names & parameter names** (`(.ntr.mcp.v1.tool)`); **database schemas, tables, columns, indexes, constraints, and SQL migration names**; `system.ntr.yaml` keys, resource classes, URN types, event names, permission keys, Rego rules, URL routes, and git commits.
+   - **Where French (and other languages) belong:** **ONLY** in user-facing UI strings inside `ui/locales/fr.json` (paired with `ui/locales/en.json` via `useNtrT` / `<NtrTrans />`) and localized user-facing backend messages keyed by `X-Ntr-Locale`.
+
 1. **NEVER re-invent Users, Authentication, Logins, Passwords, or Sessions — and NEVER show raw `principal:...` IDs:**
    - Do **not** build login pages, signup forms, password reset flows, JWT issuers, or local `users` tables.
    - NTR-OS IAM + `ntr-gateway` + `ntr-pdp` manages all authentication, SSO, MFA, internal workspace members, external guests, API keys, and sessions.

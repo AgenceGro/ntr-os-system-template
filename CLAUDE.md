@@ -28,6 +28,8 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
 
 ## Hard Architectural Rules
 
+0. **MANDATORY — English Only for All Code, Schema & Protocol Symbols:** Even when the user communicates in French (or any other language), **every technical identifier MUST be in English** — file/folder names, Go & TypeScript classes/structs/interfaces/functions/components/hooks/variables/CSS classes, Protobuf packages/services/RPCs/messages/fields/enums, **MCP tool names & arguments**, **database tables/columns/indexes/migrations**, URN resource classes, events, permissions, Rego rules, and routes. Put French and other user-facing languages **exclusively** in i18n bundles (`ui/locales/fr.json`, `ui/locales/en.json`) and `X-Ntr-Locale` responses — never in code or schema symbols.
+
 1. **Protobuf, Binary Connect-RPC Only & `pkg/ntrclient`:** Define every API, Resource Class, Event, Settings schema, and MCP tool in `.proto` files under `proto/`. Zero JSON REST APIs, zero Swagger, zero server-side JavaScript (no Next.js).
    - *Tip:* When your proto package contains `.ntr.` (e.g., `acme.ntr.starter.items.v1`), always prefix Core options with a leading dot (`.ntr.options.v1.auth`, `.ntr.mcp.v1.tool`, `.ntr.settings.v1.setting`).
    - **Peer System RPC calls (`pkg/ntrclient`):** Always use the included `pkg/ntrclient` helper (`ntrclient.NewPeerClient(ctx, targetSystemID)`, `ntrclient.ConnectClient(...)`, `ntrclient.IdentityInterceptor()`, `ntrclient.ForwardIdentity(ctx, req)`) when calling Core or peer Systems from Go. It resolves `NTR_PDP_URL` / `NTR_GATEWAY_URL`, enforces binary Connect-RPC protobuf framing (`application/proto`), and forwards caller identity headers automatically.
