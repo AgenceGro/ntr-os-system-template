@@ -289,7 +289,7 @@ ui:
 | `sidebar_panel` | `export_name`, `title` | Contextual sidebar widget slot. |
 | `embed_block` | `export_name`, `target_slot` (e.g. `ntr.os/apps/notes/block`), `slash_trigger`, `slash_aliases`, `keywords`, `icon`, `block_type`, `default_config_json` | Interactive inline block in rich editors (e.g. Notes `/slash` menu) via `<NtrEmbedBlockHost />`. |
 | `admin_settings` | `export_name`, `title`, `description`, `target_system` (defaults to own System ID; `"ntr.os/core"` targets Instance Settings) | Custom settings UI under **Administration → Installed Systems → Your System** (receives `settingsContext`). |
-| `quick_create` | `export_name`, `title`, `description`, `icon`, `keywords` | Global `Cmd+K` creation modal usable from any System (receives `quickCreateContext`). |
+| `quick_create` | `export_name`, `title`, `description`, `icon`, `aliases`, `keywords` | Global `Cmd+K` creation modal usable from any System (receives `quickCreateContext`). `aliases` are search-only natural-language phrasings (never shown in UI, e.g. `["new ticket", "nouveau billet"]`) that rank like direct title matches. |
 | `entity_hover_card` | `export_name`, plus at least one of `urn_prefix` (`ntr://...`), `target_urn_pattern` (`ntr://...`), or `url_patterns` (leading `/`, `http://`, or `https://`) | Hover preview card rendered automatically by `<NtrEntityLink urn={...} href={...} />` (also used as automatic inline fallback by `<NtrUrlUnfurlCard />`). |
 | `url_unfurl_card` | `export_name`, plus at least one of `url_patterns` (leading `/`, `http://`, or `https://`), `urn_prefix` (`ntr://...`), or `target_urn_pattern` (`ntr://...`) | Dedicated inline URL unfurl preview card rendered by `<NtrUrlUnfurlCard url={...} />` / `<NtrEntityPreviewCard />` (e.g. below Comms messages or in documents) and resolved via `useNtrResolveUrl(url)`. |
 | `entity_inspector` (alias: `entity_peek`) | `export_name`, plus at least one of `urn_prefix` (`ntr://...`), `target_urn_pattern` (`ntr://...`), or `url_patterns`; optional **`allow_unlicensed_render: true`**, **`public_rpc`**, `url_template` | Universal right-rail inspector view rendered by `<NtrEntityInspector urn={...} />` or `useNtrInspector().openEntity(urn)` (with automatic `← Back` stack, `Open in Split View`, and `Open full page` chrome). Supports 3-tier access (`public` / `read` / `write`) for internal and external viewers. |
@@ -312,6 +312,8 @@ ui:
       label_i18n: { fr: Créer un élément }
       description: Create a new item directly from Cmd+K
       description_i18n: { fr: Créer un nouvel élément depuis Cmd+K }
+      # Search-only natural-language aliases (never displayed in UI; ranked like direct label matches)
+      aliases: ["new item", "add item", "nouvel élément", "ajouter élément"]
       keywords: ["new", "add", "item"]
       icon: plus
       target_rpc: /acme.ntr.starter.items.v1.ItemService/CreateItem
@@ -330,6 +332,7 @@ ui:
 Validation rules:
 - `id` (unique) and `label` are required.
 - At least one of `target_rpc` (must start with `/`) or `navigate_path` is required.
+- Always define search-only `aliases` with the natural verb/noun phrasings users type in `Cmd+K` (including synonyms and localized equivalents like `"new ticket"` / `"nouveau billet"` for `"Create ticket"`). `aliases` are matched diacritic-insensitively at high priority without being displayed in the UI.
 - Each `inputs[]` item requires `name`, `label`, and `kind` (`text`, `number`, `select`, `boolean`, `entity_urn`, `date`); `options` is required when `kind: select`. `entity_type_filter` filters Core Search when `kind: entity_urn`. `field_number` maps to the target Protobuf field number.
 
 ---

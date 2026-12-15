@@ -542,6 +542,10 @@ declare module "@ntr-os/sdk" {
     title: string;
     subtitle?: string;
     shortcut?: string;
+    /** Search-only natural-language aliases (never displayed in Cmd+K; e.g. ["new ticket", "open issue"]). */
+    aliases?: string[];
+    /** Secondary search keywords (never displayed in Cmd+K). */
+    keywords?: string[];
     onSelect: () => void;
   }
 
@@ -890,6 +894,8 @@ declare module "@ntr-os/sdk" {
     priority?: number;
     slashTrigger?: string;
     slashAliases?: string[];
+    /** Search-only natural-language aliases for Cmd+K discovery (never displayed in UI). */
+    aliases?: string[];
     keywords?: string[];
     icon?: string;
     blockType?: string;
