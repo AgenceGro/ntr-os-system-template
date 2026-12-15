@@ -799,7 +799,8 @@ declare module "@ntr-os/sdk" {
     | "user_profile_panel"
     | "entity_action"
     | "activity_card"
-    | "activity_action";
+    | "activity_action"
+    | "url_unfurl_card";
 
   export type NtrSlotPreferredSize = "sm" | "md" | "lg";
 
@@ -1553,6 +1554,29 @@ declare module "@ntr-os/sdk" {
   export function useNtrCustomEmojis(): UseNtrCustomEmojisResult;
   export function useNtrPrincipals(ids?: string[]): UseNtrPrincipalsResult;
   export function normalizePrincipalId(id: string): string;
+  export interface UseNtrResolveUrlOptions {
+    urn?: string;
+    includeHoverCardFallback?: boolean;
+    remote?: boolean;
+  }
+
+  export interface UseNtrResolveUrlResult {
+    slots: SlotRegistration[];
+    primarySlot: SlotRegistration | null;
+    matched: boolean;
+    loading: boolean;
+    error: string | null;
+  }
+
+  export function matchNtrUrlPattern(pattern: string, rawUrl: string): boolean;
+  export function resolveNtrUrlUnfurlSlots(
+    slots: SlotRegistration[],
+    options: { url?: string; urn?: string; includeHoverCardFallback?: boolean },
+  ): SlotRegistration[];
+  export function useNtrResolveUrl(
+    url?: string,
+    options?: UseNtrResolveUrlOptions,
+  ): UseNtrResolveUrlResult;
   export function matchNtrUrnPattern(pattern: string, entityUrn: string): boolean;
   export function useNtrBlockExtensions(targetSlot?: string): SlotRegistration[];
   export function useNtrChannel<T = unknown>(
@@ -2411,6 +2435,34 @@ declare module "@ntr-os/ui" {
     style?: React.CSSProperties;
   }
 
+  export interface NtrUrlUnfurlPreview {
+    site: string;
+    title: string;
+    description?: string;
+    image?: string;
+    favicon?: string;
+    badge?: string;
+    meta?: string;
+    accent?: string;
+  }
+
+  export interface NtrUrlUnfurlCardProps {
+    url?: string;
+    urn?: string;
+    preview?: NtrUrlUnfurlPreview;
+    collapsible?: boolean;
+    defaultCollapsed?: boolean;
+    dismissible?: boolean;
+    onDismiss?: () => void;
+    disableHoverCardFallback?: boolean;
+    remoteResolve?: boolean;
+    accentColor?: string;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+
+  export type NtrEntityPreviewCardProps = NtrUrlUnfurlCardProps;
+
   export interface NtrEntityLinkProps {
     urn?: string;
     href?: string;
@@ -2797,6 +2849,8 @@ declare module "@ntr-os/ui" {
     NtrRichTextEditorProps & React.RefAttributes<NtrRichTextEditorHandle>
   >;
   export const NtrEntityLink: React.FC<NtrEntityLinkProps>;
+  export const NtrUrlUnfurlCard: React.FC<NtrUrlUnfurlCardProps>;
+  export const NtrEntityPreviewCard: React.FC<NtrEntityPreviewCardProps>;
 }
 
 declare module "@ntr-os/sdk" {
