@@ -2928,6 +2928,53 @@ declare module "@ntr-os/ui" {
     style?: React.CSSProperties;
   }
 
+  export type NtrSpotlightCardSize = "sm" | "md" | "lg" | "xl" | "auto";
+  export type NtrSpotlightCardVariant = "card" | "surface" | "frameless";
+  export type NtrSpotlightCardTrigger = "button" | "card" | "manual";
+
+  export interface NtrSpotlightCardRenderContext<TDetail = unknown> {
+    expanded: boolean;
+    detail: TDetail | undefined;
+    expand: (detail?: TDetail) => void;
+    collapse: () => void;
+    toggle: (detail?: TDetail) => void;
+  }
+
+  export interface NtrSpotlightCardProps<TDetail = unknown> {
+    children: React.ReactNode | ((ctx: NtrSpotlightCardRenderContext<TDetail>) => React.ReactNode);
+    expandedContent?: React.ReactNode | ((ctx: NtrSpotlightCardRenderContext<TDetail>) => React.ReactNode);
+    expanded?: boolean;
+    defaultExpanded?: boolean;
+    onExpandedChange?: (expanded: boolean, detail?: TDetail) => void;
+    title?: React.ReactNode;
+    subtitle?: React.ReactNode;
+    headerActions?: React.ReactNode;
+    size?: NtrSpotlightCardSize;
+    maxWidth?: number | string;
+    minHeight?: number | string;
+    maxHeight?: number | string;
+    variant?: NtrSpotlightCardVariant;
+    trigger?: NtrSpotlightCardTrigger;
+    expandLabel?: string;
+    collapseLabel?: string;
+    ariaLabel?: string;
+    showCloseButton?: boolean;
+    closeOnBackdropClick?: boolean;
+    closeOnEscape?: boolean;
+    backdropBlur?: boolean;
+    disabled?: boolean;
+    layoutId?: string;
+    className?: string;
+    style?: React.CSSProperties;
+    expandedClassName?: string;
+    expandedStyle?: React.CSSProperties;
+  }
+
+  export const NtrSpotlightCard: <TDetail = unknown>(
+    props: NtrSpotlightCardProps<TDetail>,
+  ) => React.ReactElement | null;
+  export const NtrSpotlightGroup: React.FC<{ id?: string; children: React.ReactNode }>;
+
   export const NtrEntityLink: React.FC<NtrEntityLinkProps>;
   export const NtrEntityInspector: React.FC<NtrEntityInspectorProps>;
   export const NtrUrlUnfurlCard: React.FC<NtrUrlUnfurlCardProps>;

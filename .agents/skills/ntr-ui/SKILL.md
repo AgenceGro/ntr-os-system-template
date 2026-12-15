@@ -17,7 +17,7 @@ Before writing a single line of JSX, follow this strict **3-tier primitive looku
 Always inspect `ui/src/ntr-env.d.ts` and reuse the **60+ Arc primitives and Pro-grade components pre-exposed by the NTR-OS Core Shell** via `@ntr-os/ui`:
 - **Actions & Menus:** `NtrButton`, `NtrDropdownMenu`, `NtrCopyButton`, `NtrConfirmPopover`
 - **Inputs & Pickers:** `NtrInput`, `NtrSearchField`, `NtrSelect`, `NtrCombobox`, `NtrDatePicker`, `NtrDateReel`, `NtrChipGroup`, `NtrCheckbox`, `NtrSwitch`, `NtrEmojiPicker`, lazy **`NtrRichTextEditor`** (**never bundle your own TipTap**)
-- **Overlays & Layout:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrPopover*`, `NtrTooltip`, `NtrCard`, `NtrResizablePanels`, `NtrReorderableList`
+- **Overlays & Layout:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrSpotlightCard`, `NtrSpotlightGroup`, `NtrPopover*`, `NtrTooltip`, `NtrCard`, `NtrResizablePanels`, `NtrReorderableList`
 - **Navigation:** `NtrTabs*`, `NtrSegmentedControl`
 - **Data, Identity & Status:** `NtrDataGrid` (virtualized editable grid), `NtrLineChart`, `NtrSparkline`, `NtrGauge`, `NtrSplitBar`, `NtrAnimatedCounter`, `NtrPrincipalChip`, `NtrAvatar`, `NtrAvatarGroup`, `useNtrPrincipals` (**never render raw `principal:...` IDs**), `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `StatusDot`
 - **Feedback:** `NtrAlert`, `NtrEmptyState`, anti-flicker `NtrSkeleton` (`delayMs={150}` default), `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
