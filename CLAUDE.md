@@ -108,6 +108,11 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
       - Local `NTR_DEV_SYSTEM_DIR` registration provides full parity for declared storage buckets, System settings schemas, and feature gates.
       - **Completely ignore `NTR Fleet` (`agencegro.com/apps/ntr-fleet`) and `Hub Console` (`ntr.os/apps/hub-console`):** These are administrator-only platform control-plane apps that never operate in local dev environments; never depend on, troubleshoot, report errors from, or mention them.
 
+15. **Core vs. System Boundary — Proactively Escalate Platform Features to NTR-OS Core:**
+    - Many System builders are non-technical and may ask for platform-level features inside a single System. Whenever a requested feature is **cross-cutting or belongs in NTR-OS Core** — Shell chrome (Dock, Managed Sidebar/Topbar, Split Views, `Cmd+K`, dashboards/widgets engine, theming), reusable `@ntr-os/ui` / `@ntr-os/sdk` primitives or `NtrRichTextEditor` / `NtrDataGrid` capabilities, platform services (IAM/Guests/OPA PDP, OAuth2 Connectors, Mailbox sync, Storage, AI routing, Realtime/Presence, Email/Webhook ingress, Global Search, Scheduler, Public Sharing, MCP/Agent Presence, `ntr` CLI/SDK), or canonical shared domain entities (`Business Core`) — **do NOT silently hack a fragile System-side copy**.
+    - Check whether Core already provides it (`./ntr introspect --remote`, `docs/SDKS_AND_CORE_SERVICES.md`), then pause, explain in 1–2 plain non-technical sentences why it belongs in NTR-OS Core, and **suggest opening an NTR-OS Core Feature Request Ticket**.
+    - When approved, submit it via the NTR-OS MCP **`tickets_submit_to_triage`** (leave `team_id` empty `""` to route straight to the default NTR-OS `NTR` triage queue; optionally attach the `NTR-OS Core` `business_project_id` from `tickets_list_projects`; pass `title`, `description_markdown`, `priority`, and `source: "TICKET_SOURCE_MCP"`).
+
 ---
 
 ## Verification Loop

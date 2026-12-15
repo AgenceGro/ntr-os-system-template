@@ -163,6 +163,27 @@ DIGEST=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' |
 
 Read [Widgets](https://os.ntr.dev/docs/widgets.md) before implementing a provider. Use the inventory provider in `system.ntr.yaml` and `ui/src/index.tsx` as a working example. Prefer the shared `NtrWidget*` components and Core chart wrappers from `@ntr-os/ui` so future visual and accessibility improvements reach all Systems. Define settings in Protobuf. Only use synthetic previews. Check the viewing principal on every backend read and action. Migrate old overview slots explicitly.
 
+## Core vs. System Boundary — Escalating Platform Features to NTR-OS Core
+
+Many System builders are non-technical and may ask you to implement capabilities inside this System that really belong in **NTR-OS Core**. Be proactively vigilant for cross-cutting platform features and **do NOT silently hack a fragile System-side copy**:
+
+- **Belongs in NTR-OS Core (flag & escalate):**
+  - **Shell chrome & workspace UX:** Dock behavior, Managed Sidebar/Topbar capabilities, Split Views/Prominence, global `Cmd+K` palette features, global shortcuts, theming/density/branding, workspace-wide dashboards/widgets engine, global notifications/banners, or PWA/mobile chrome.
+  - **Shared UI primitives (`@ntr-os/ui` / `@ntr-os/sdk`):** New reusable Arc/NTR-OS components, `NtrRichTextEditor` capabilities, universal file previewers, shared pickers (`NtrResourcePicker`, `NtrPrincipalSelector`, `NtrDatePicker`), `NtrDataGrid` engine enhancements, or new manifest UI slot types.
+  - **Platform services & infrastructure:** Identity/IAM/SSO/MFA/guests/RBAC/OPA PDP, OAuth2 external connectors, hybrid mailbox/calendar/drive sync, object storage providers, AI model routing/RAG, realtime WebSockets/presence primitives, inbound/outbound email or webhook ingress, global search/indexing, scheduler/cron, feature gates, public sharing, audit logging, MCP gateway/agent presence, or `ntr` CLI / SDK / `ntr-operator` / BSR tooling.
+  - **Canonical shared domain models:** Cross-system master data (e.g. Parties/Companies/Contacts/Contracts/Projects in `Business Core`, or platform-wide comments/activity/mentions).
+- **Belongs in this System (build directly):** Domain-specific data models, business rules, workflows, reports, and views tailored to this System's problem domain built on top of Core primitives.
+
+**When you spot a feature that belongs in NTR-OS Core:**
+1. First verify it does not already exist in Core (`./ntr introspect --remote`, [`docs/SDKS_AND_CORE_SERVICES.md`](docs/SDKS_AND_CORE_SERVICES.md), `https://os.ntr.dev/llms.txt`).
+2. Pause before coding a workaround and explain to the developer in **1–2 plain, non-technical sentences** why this belongs in **NTR-OS Core** (so every System benefits and nothing breaks on Core upgrades).
+3. **Suggest opening an NTR-OS Core Feature Request Ticket** with a clear proposed title and summary.
+4. Once the developer approves, submit it via the **NTR-OS MCP** (`ntr-os`) using **`tickets_submit_to_triage`**:
+   - Leave `team_id` empty (`""`) so it routes straight to the default **NTR-OS (`NTR`)** triage queue.
+   - Optionally look up the **`NTR-OS Core`** project via `tickets_list_projects` (`search_query: "NTR-OS Core"`) and pass its `business_project_id`.
+   - Pass `title` (e.g. `"[Core] <concise capability>"`), `description_markdown` (System context, user problem, why it belongs in Core, proposed capability), `priority` (`PRIORITY_LOW` | `PRIORITY_MEDIUM` | `PRIORITY_HIGH`), and `source: "TICKET_SOURCE_MCP"`.
+   - Return the created ticket key to the developer and ask whether to pause that sub-feature until Core ships it or build a minimal, clearly isolated interim placeholder.
+
 ## Reporting Agent Work on NTR-OS Tickets (MCP)
 
 Whenever you are working on an **NTR-OS Tickets** ticket (e.g. `NTR-74`), use the **NTR-OS MCP** (`ntr-os`) to keep live agent presence and ticket status up to date throughout your run:
