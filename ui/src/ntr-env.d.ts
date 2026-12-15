@@ -316,6 +316,13 @@ declare module "@ntr-os/sdk" {
     | "wallet"
     | "receipt"
     | "phone"
+    | "phone-off"
+    | "headphones"
+    | "mic"
+    | "mic-off"
+    | "volume-2"
+    | "volume-x"
+    | "bell-off"
     | "map-pin"
     | "wrench"
     | "bug"
@@ -391,24 +398,45 @@ declare module "@ntr-os/sdk" {
     subtitle?: string;
     progress?: number;
     tone?: "neutral" | "info" | "success" | "warning" | "danger";
+    live?: boolean;
     collapsible?: boolean;
     defaultCollapsed?: boolean;
+    iconActions?: NtrSidebarQuickAction[];
     action?: { label: string; onClick: () => void };
     onClick?: () => void;
   }
 
   export type NtrSidebarAccentMode = "active" | "icons" | "section";
   export type NtrSidebarTone = "neutral" | "accent" | "success" | "warning" | "danger";
+  export type NtrSidebarPresence = "online" | "away" | "busy" | "offline";
+
+  export interface NtrSidebarAvatarGroupMember {
+    src?: string;
+    fallback: string;
+    presence?: NtrSidebarPresence;
+  }
+
   export interface NtrSidebarBadge {
     label: string | number;
     tone?: NtrSidebarTone;
     variant?: "subtle" | "solid" | "outline";
     tooltip?: string;
   }
+
+  export interface NtrSidebarTrailingActivity {
+    icon?: NtrIconName;
+    label?: string;
+    tone?: NtrSidebarTone;
+    variant?: "wash" | "subtle";
+    pulse?: boolean;
+    tooltip?: string;
+  }
+
   export type NtrSidebarLeading =
     | { type: "icon"; icon: NtrIconName }
     | { type: "dot"; color: string }
-    | { type: "avatar" | "logo"; src?: string; fallback: string }
+    | { type: "avatar" | "logo"; src?: string; fallback: string; presence?: NtrSidebarPresence }
+    | { type: "avatar-group"; members: NtrSidebarAvatarGroupMember[] }
     | { type: "initials"; label: string }
     | { type: "status"; tone: NtrSidebarTone; label: string; animated?: boolean };
 
@@ -420,6 +448,10 @@ declare module "@ntr-os/sdk" {
     tooltip?: string;
     disabled?: boolean;
     loading?: boolean;
+    unread?: boolean;
+    muted?: boolean;
+    trailingActivity?: NtrSidebarTrailingActivity;
+    draggable?: boolean;
     progress?: number | "indeterminate";
     id: string;
     kind?: "link" | "tree" | "divider";
@@ -443,6 +475,10 @@ declare module "@ntr-os/sdk" {
     title?: string;
     collapsible?: boolean;
     defaultCollapsed?: boolean;
+    badge?: number | string | NtrSidebarBadge;
+    maxVisible?: number;
+    emptyLabel?: string;
+    droppable?: boolean;
     onAdd?: () => void;
     addLabel?: string;
     actions?: NtrSidebarActionEntry[];
@@ -454,6 +490,14 @@ declare module "@ntr-os/sdk" {
     label: string;
     meta?: string;
     color?: string;
+    icon?: NtrIconName;
+  }
+
+  export interface NtrSidebarItemMove {
+    itemId: string;
+    fromSectionId: string;
+    toSectionId: string;
+    targetIndex: number;
   }
 
   export interface NtrSidebarConfig {
@@ -464,6 +508,7 @@ declare module "@ntr-os/sdk" {
     footer?: React.ReactNode;
     filterable?: boolean;
     filterPlaceholder?: string;
+    filterUnreadToggle?: boolean;
     headerActions?: NtrSidebarHeaderAction[];
     headerAction?: {
       label: string;
@@ -477,6 +522,8 @@ declare module "@ntr-os/sdk" {
       onChange: (id: string) => void;
     };
     sections?: NtrSidebarSection[];
+    onMoveItem?: (move: NtrSidebarItemMove) => void;
+    onReorderSections?: (sectionIds: string[]) => void;
     widgets?: NtrSidebarWidget[];
     bottomItems?: NtrSidebarItem[];
     footerStatus?: {
