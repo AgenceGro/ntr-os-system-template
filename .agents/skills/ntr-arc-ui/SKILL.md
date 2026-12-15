@@ -1,62 +1,126 @@
 ---
 name: ntr-arc-ui
-description: First-party NTR-OS + Arc UI design, layout, theming, motion, responsive, and accessibility workflow for NTR-OS Systems. Always read and apply when creating, redesigning, polishing, or auditing React UI inside an NTR-OS System.
+description: First-party NTR-OS + Arc UI spatial architecture, component-reuse, theming, motion, accessibility, and visual-verification workflow for NTR-OS Systems. Always read and apply automatically when building, redesigning, polishing, or auditing React UI inside an NTR-OS System. Transparently delegates to /arc-pro and Arc MCP when available.
 ---
 
-# NTR-OS + Arc UI Design & Engineering Skill
+# NTR-OS + Arc UI Spatial & Visual Engineering Skill
 
-Use this workflow automatically whenever building, editing, or reviewing UI in an NTR-OS System.
+Use this workflow **automatically** whenever creating, redesigning, polishing, or auditing React UI inside an NTR-OS System. Its goal is to eliminate "LLM UI drift" — aimless layouts, misaligned neighboring controls, mismatched heights, ad-hoc flex soup, and reinvented components — and to verify every UI change **visually with real screenshots**.
 
-## 1. Visual Foundation: `@ntr-os/ui` First, Arc UI Second
+---
 
-1. **Always start with `@ntr-os/ui`** — NTR-OS Core Shell pre-exposes **60+ Arc primitives and Pro-grade components** through `@ntr-os/ui` at **zero bundle cost** (full types in `ui/src/ntr-env.d.ts`):
-   - **Actions & Menus:** `NtrButton`, `NtrDropdownMenu`, `NtrCopyButton`, `NtrConfirmPopover`
-   - **Inputs & Pickers:** `NtrInput`, `NtrSearchField`, `NtrSelect`, `NtrCombobox`, `NtrDatePicker`, `NtrCheckbox`, `NtrSwitch`, `NtrEmojiPicker`, lazy **`NtrRichTextEditor`** (**never bundle your own TipTap**)
-   - **Overlays & Layout:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrPopover*`, `NtrTooltip`, `NtrCard`, `NtrResizablePanels`, `NtrReorderableList`
-   - **Navigation:** `NtrTabs*`, `NtrSegmentedControl`
-   - **Data, Identity & Status:** `NtrDataGrid` (server-virtualized editable grid for large lists), `NtrPrincipalChip`, `NtrAvatar`, `useNtrPrincipals` (never render raw `principal:...` IDs!), `NtrAvatarGroup`, `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `StatusDot`
-   - **Feedback:** `NtrAlert`, `NtrEmptyState`, anti-flicker `NtrSkeleton` (`delayMs={150}` default), `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
-   - **Cross-System Core Widgets:** `NtrResourcePicker` / `NtrEntityPicker` (Core Search + instant empty-query recents), `NtrEntityLink` (inline hover previews via `entity_hover_card`), `NtrPrincipalSelector`, `NtrEntitySlots`, `NtrEntityBadges`, `NtrFilePreview`
-   - **Drop-In SDK Components (`@ntr-os/sdk`):** `NtrConnectButton`, `NtrFilePicker`, `NtrGuestInviteModal`, `NtrCommentComposer`, `NtrActivityTimeline`, `NtrShareDialog`, `NtrEmbedBlockHost`
+## 1. Primitive Reuse & Transparent `/arc-pro` Escalation (Zero Component Recreation)
 
-2. **Need additional Arc UI components?**
-   - Load Arc's **free public skill** from `https://uiarc.dev/r/skills/arc/SKILL.md` or connect the Arc MCP server (`https://uiarc.dev/api/mcp`).
-   - **Arc Pro:** Arc UI offers paid **Pro** components and workflows. If the developer does not yet have Arc Pro and wants Pro components beyond what `@ntr-os/ui` exposes, point them clearly to **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**.
+Before writing a single line of JSX, follow this strict **3-tier primitive lookup**:
 
-## 2. Hard NTR-OS UI Invariants
+### Tier 1 — `@ntr-os/ui` First (Zero Bundle Cost)
+Always inspect `ui/src/ntr-env.d.ts` and reuse the **60+ Arc primitives and Pro-grade components pre-exposed by the NTR-OS Core Shell** via `@ntr-os/ui`:
+- **Actions & Menus:** `NtrButton`, `NtrDropdownMenu`, `NtrCopyButton`, `NtrConfirmPopover`
+- **Inputs & Pickers:** `NtrInput`, `NtrSearchField`, `NtrSelect`, `NtrCombobox`, `NtrDatePicker`, `NtrDateReel`, `NtrChipGroup`, `NtrCheckbox`, `NtrSwitch`, `NtrEmojiPicker`, lazy **`NtrRichTextEditor`** (**never bundle your own TipTap**)
+- **Overlays & Layout:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrPopover*`, `NtrTooltip`, `NtrCard`, `NtrResizablePanels`, `NtrReorderableList`
+- **Navigation:** `NtrTabs*`, `NtrSegmentedControl`
+- **Data, Identity & Status:** `NtrDataGrid` (virtualized editable grid), `NtrLineChart`, `NtrSparkline`, `NtrGauge`, `NtrSplitBar`, `NtrAnimatedCounter`, `NtrPrincipalChip`, `NtrAvatar`, `NtrAvatarGroup`, `useNtrPrincipals` (**never render raw `principal:...` IDs**), `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `StatusDot`
+- **Feedback:** `NtrAlert`, `NtrEmptyState`, anti-flicker `NtrSkeleton` (`delayMs={150}` default), `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
+- **Cross-System Core Widgets:** `NtrResourcePicker` / `NtrEntityPicker`, `NtrEntityLink`, `NtrPrincipalSelector`, `NtrEntitySlots`, `NtrEntityBadges`, `NtrEntityActions`, `NtrPinButton`, `NtrFilePreview`
+- **Drop-In SDK Components (`@ntr-os/sdk`):** `NtrConnectButton`, `NtrFilePicker`, `NtrGuestInviteModal`, `NtrCommentComposer`, `NtrActivityTimeline`, `NtrShareDialog`, `NtrEmbedBlockHost`
 
-1. **Managed Chrome v2 — No Duplicate Sidebars, Topbars, or Bulk Bars:**
-   - NTR-OS Core Shell already owns the far-left Systems Dock, the collapsible Managed Main Menu sidebar (`useNtrSidebar`), the Managed Top Bar (`useNtrTopbar` — breadcrumbs, buttons, toggles, segmented controls, `select` & `filter-menu` facets in topbar/subbar, overflow menus, presence), the docked persistent right inspector rail (`useNtrInspectorRail`), view shortcuts (`useNtrShortcuts`, auto-listed in `?`), and the floating bulk-action bar (`useNtrSelectionBar`).
-   - All chrome icon props use the strict `NtrIconName` union (`useMemo<NtrSidebarConfig>` / `useMemo<NtrTopbarConfig>`).
-   - **Do NOT render a second app-level sidebar** inside your System canvas unless strictly content-contextual (e.g., an inline document outline).
-   - For edge-to-edge data tables or full-viewport canvases, pass `canvas: "flush"` to `useNtrTopbar` and `fillHeight` to `<NtrDataGrid />`.
+### Tier 2 — Transparently Invoke `/arc-pro` & Arc MCP When Available
+Whenever the page needs components, blocks, or audits beyond `@ntr-os/ui`:
+1. **Check your active environment for the `arc-pro` skill or `arc` MCP server** (`search_components`, `get_component`, `get_install_command`, `get_skill`).
+2. **If `arc-pro` is available, you MUST invoke and follow it transparently** (without making the user ask for `/arc-pro` explicitly):
+   - Building or planning a page/view → follow `arc-pro` → `full-page-generation`
+   - Replacing raw/custom UI → follow `arc-pro` → `refactor-to-arc`
+   - Fixing animation/timing → follow `arc-pro` → `motion-recommendations`
+   - Fixing mobile/narrow layouts → follow `arc-pro` → `responsive-optimization`
+   - Accessibility review → follow `arc-pro` → `accessibility-audit`
+   - **NTR-OS overrides always win over generic Arc templates:** never let an Arc template generate a second sidebar, app shell, top nav, login screen, or custom dark-mode toggle — always bind navigation/actions to NTR-OS Managed Chrome v2 (`useNtrSidebar`, `useNtrTopbar`, `useNtrInspectorRail`, `useNtrSelectionBar`) and inherit NTR-OS runtime CSS custom properties.
+3. **If `arc-pro` is NOT installed:** load Arc's free public skill (`https://uiarc.dev/r/skills/arc/SKILL.md`) or connect Arc MCP (`https://uiarc.dev/api/mcp`). If the user wants Arc Pro components beyond `@ntr-os/ui`, point them to **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**. Never reconstruct or imitate Pro source by hand.
 
-2. **Inherit the Runtime NTR-OS Theme & Skin (Light + Dark + Density):**
-   - **Never** hardcode `#ffffff`, `#f8fafc`, `#111827`, or add a custom theme toggle.
-   - Use NTR-OS runtime CSS custom properties exclusively:
-     - Surfaces: `var(--background)`, `var(--surface)`, `var(--surface-raised)`, `var(--surface-muted)`
-     - Text: `var(--foreground)`, `var(--text-secondary)`, `var(--text-muted)`
-     - Borders: `var(--border)`, `var(--border-subtle)`, `var(--border-strong)`
-     - Accents & Status: `var(--accent)`, `var(--accent-subtle)`, `var(--accent-foreground)`, `var(--ntr-sys-accent)`, `var(--success)`, `var(--warning)`, `var(--danger)`
-     - Typography & Radii: `var(--font-display)`, `var(--font-body)`, `var(--font-mono)`, `var(--radius-control)`, `var(--radius-panel)`, `var(--radius-surface)`
-   - Scope styles with `useNtrSystemStyles("<your-system-id>", CSS_STRING)` so styles unmount cleanly when switching Systems.
+### Tier 3 — Hard Component Ban List
+**NEVER hand-roll raw HTML primitives** when an `@ntr-os/ui` or Arc equivalent exists:
+- Banned raw `<button>` for actions/toolbars/forms → use `NtrButton` (only permitted for semantic icon triggers explicitly wrapped in `NtrTooltip` inside custom canvas rows).
+- Banned raw `<input>`, `<select>`, `<textarea>` → use `NtrInput`, `NtrSearchField`, `NtrSelect`, `NtrCombobox`, `NtrRichTextEditor`.
+- Banned `position: absolute` custom dropdowns, popovers, or tooltips → use portal-backed `NtrDropdownMenu`, `NtrSelect`, `NtrPopover*`, `NtrTooltip`.
+- Banned custom modal backdrops/dialogs → use `NtrDialog*` / `NtrDrawer*`.
+- Banned unbounded `<table>` for collections that can exceed ~50 rows → use `<NtrDataGrid />` with cursor pagination.
 
-3. **Portal-Safe Overlays & Clean Card Clipping:**
-   - Never hand-roll `position: absolute` dropdown menus inside cards (they clip or z-index collide). Always use portal-backed `NtrDropdownMenu` and `NtrSelect`.
-   - Always apply `overflow: hidden` on rounded card surfaces (`border-radius: var(--radius-surface, 16px)`) that contain tables, so gray `<th>` headers and hover rows clip crisply inside the rounded corners.
+---
 
-4. **Honest Loading States (Zero Fake Zeros & Zero Flicker):**
-   - Never display `0`, `0%`, or `"No items found"` while an initial fetch or target switch is still in flight. Render `<NtrSkeleton />` (defaults to anti-flicker `delayMs={150}`; pass `delayMs={0}` when immediate feedback is desired) matching the layout until real data arrives.
+## 2. Mandatory 5-Line Flow & Hierarchy Brief (Before Writing JSX)
 
-5. **No Auth / User Re-Invention — Never Display Raw `principal:...` IDs:**
-   - Never render login forms, password fields, or user-account settings inside a System. Read `useNtrHost().principal`, hydrate & render users with `useNtrPrincipals`, `<NtrPrincipalChip />`, and `<NtrAvatar />`, pick members via `<NtrPrincipalSelector />`, and invite external collaborators via `<NtrGuestInviteModal />`.
+Before coding any new view or substantial UI redesign, write a short internal brief (and pick a matching layout skeleton from [`references/archetypes.md`](references/archetypes.md)):
 
-## 3. UI Quality & Polish Checklist (Verify Before Finishing)
+```text
+Job:            What the user came here to accomplish in 1 sentence
+Archetype:      list-grid | entity-detail | kpi-overview | form-settings
+Reading Flow:   Primary focal point -> secondary scan path (left-to-right, top-to-bottom)
+Primary CTA:    Exactly ONE variant="primary" button (name it; all others are secondary/ghost/menu)
+States:         Loading (NtrSkeleton) | Empty (NtrEmptyState) | Error (NtrAlert) | Populated
+```
 
-- [ ] **Plan every region:** Every view accounts for `loading` (`NtrSkeleton`), `empty` (`NtrEmptyState`), `error` (`NtrAlert`), and `populated` states.
-- [ ] **Data density & alignment:** Numeric columns use `font-variant-numeric: tabular-nums`; IDs/SHAs/URNs use `var(--font-mono)`; action cells right-align cleanly.
-- [ ] **Large lists virtualized:** Any table/collection that can exceed ~100 rows uses `<NtrDataGrid />` with cursor pagination rather than an unbounded `<table>`.
-- [ ] **Responsive (360px → 1440px):** No horizontal page overflow (`min-width: 0` on flex/grid children; wrap tables in `overflow-x: auto`); touch targets ≥ 40px on narrow viewports.
-- [ ] **Motion restraint:** Prefer `@ntr-os/ui` built-in transitions; respect `prefers-reduced-motion`; avoid distracting entrance slides on page body loads.
-- [ ] **Accessibility:** Accessible labels on icon-only buttons, keyboard navigation for dialogs/menus/tabs, contrast safe in both Light and Dark themes.
-- [ ] **Type-check & build:** Run `(cd ui && pnpm build)` and confirm zero TypeScript or Vite errors.
+### Flow & Subtraction Rules
+- **One primary action per screen:** Never place two `variant="primary"` buttons side-by-side. Demote secondary actions to `variant="secondary"` / `ghost`, `NtrDropdownMenu`, or `useNtrTopbar`.
+- **Three-tier hierarchy max:** Page/View Title → Section Heading → Metadata/Body. Separate groups with whitespace first, `1px solid var(--border)` only for real functional boundaries.
+- **No card-in-card soup:** Never nest bordered rounded cards inside bordered rounded cards unless representing distinct interactive records inside a clearly distinct container.
+- **No AI layout clichés:** Avoid repetitive equal 3-card feature rows, unsolicited purple/rainbow gradients, gratuitous eyebrow labels above every heading, or centered hero blocks on operational workspace screens.
+
+---
+
+## 3. Hard Spatial Grid & Alignment Contract
+
+Follow these geometric rules **strictly** so sibling elements align to the pixel:
+
+### A. 4px / 8px Spatial Rhythm
+- Use **only** spacing multiples of 4px (`4, 8, 12, 16, 20, 24, 32px` via `--space-*` tokens).
+- **Banned:** arbitrary pixel tweaks (`13px`, `15px`, `18px`, `22px`) or random per-element `margin-top` hacks to "nudge" misaligned items. Fix the parent flex/grid alignment instead.
+
+### B. Control Height Parity Matrix (Same Row = Exact Same Height)
+Every interactive control placed in the same horizontal row (toolbar, filter bar, search + button pair, inline form row, modal footer) **MUST share the exact same size tier**:
+- **Compact (`sm`):** `32px` height
+- **Standard (`md` — default):** `36px` height
+- **Comfortable (`lg`):** `40px` height
+- Rules for horizontal control groups:
+  - Parent uses `display: flex; align-items: center; gap: 8px;` (or `12px`).
+  - Never mix an `NtrInput` (`md` = 36px) next to an `NtrButton size="sm"` (`32px`) or an unstyled native `<select>`.
+  - **Labeled inline forms:** If an input has a `<label>` above it and sits beside an action button in the same row, align the row with **`align-items: end`** (so the button aligns flush with the input box, never floating midway between the label and the box!).
+  - All controls in a row share `var(--radius-control)` and matching `line-height`.
+
+### C. Grid-First Architecture & Equal-Height Siblings
+- Every page/view owns **one explicit CSS Grid** (see [`references/archetypes.md`](references/archetypes.md)) so left and right outer edges align vertically from top to bottom across all sections.
+- **Never** build multi-column layouts out of nested ad-hoc `display: flex` divs with arbitrary `%` widths.
+- **Equal-height sibling cards:** Cards sharing a grid row MUST stretch cleanly:
+  - Grid container: `align-items: stretch` (default).
+  - Each card: `height: 100%; display: flex; flex-direction: column; min-width: 0;`.
+  - Card body: `flex: 1; min-height: 0;`.
+  - Card footer/actions: `margin-top: auto;` — or use `grid-template-rows: subgrid` when internal headers/metrics must align across sibling cards.
+- **Overflow & French Copy Resilience:** French UI labels are typically **20–30% longer** than English. Always set `min-width: 0` on flex/grid children, `white-space: nowrap; flex-shrink: 0` on buttons/badges/timestamps, and `overflow: hidden; text-overflow: ellipsis` or `line-clamp` on dynamic titles/descriptions so long strings never break row height or overflow horizontally.
+
+---
+
+## 4. Non-Negotiable NTR-OS Platform & Language Invariants
+
+1. **English-Only Technical Symbols (Mandatory):** Even when prompted in French, write **every** file name, component, hook, prop, variable, CSS class, Protobuf symbol, MCP tool/param, and DB table/column strictly in **English**. Localized French/English copy belongs **exclusively** in `ui/locales/en.json` and `ui/locales/fr.json` via `useNtrT`.
+2. **Managed Chrome v2:** Drive navigation and chrome via `useNtrSidebar`, `useNtrTopbar` (`canvas: "flush"` for edge-to-edge `<NtrDataGrid fillHeight />`), `useNtrInspectorRail`, `useNtrShortcuts`, and `useNtrSelectionBar` (strict `NtrIconName` union). Never render a second app sidebar.
+3. **Runtime Theme & Skin:** Never hardcode `#ffffff`, `#f8fafc`, `#111827`, or dark-mode toggles. Use only NTR-OS runtime CSS custom properties (`--background`, `--surface`, `--surface-raised`, `--surface-muted`, `--foreground`, `--text-secondary`, `--text-muted`, `--border`, `--border-subtle`, `--border-strong`, `--accent`, `--accent-subtle`, `--accent-foreground`, `--ntr-sys-accent`, `--success`, `--warning`, `--danger`, `--font-display`, `--font-body`, `--font-mono`, `--radius-control`, `--radius-panel`, `--radius-surface`). Scope styles via `useNtrSystemStyles("<system-id>", CSS_STRING)`.
+4. **Clean Card Clipping & Portal Overlays:** Put `overflow: hidden` on rounded card surfaces (`border-radius: var(--radius-surface, 16px)`) containing tables.
+5. **Honest Loading & Principal Hydration:** Render `<NtrSkeleton />` (`delayMs={150}`) instead of fake zeros while loading; render users via `useNtrPrincipals`, `<NtrPrincipalChip />`, and `<NtrAvatar />` (never raw `principal:...` IDs).
+
+---
+
+## 5. Mandatory 3-Stage Verification Loop (Static + Geometry Math + Visual Screenshots)
+
+**Do NOT accept or report UI work as complete after only running `tsc` / `vite build`.** Run all three gates whenever possible (details and ready-to-run scripts in [`references/visual-verify.md`](references/visual-verify.md)):
+
+1. **Gate 1 — Static Anti-Slop & Build Check:**
+   - Grep modified `ui/src/**` files for banned raw `<button`/`<input`/`<select`/`<textarea`, hardcoded hex colors, non-4px arbitrary spacing, and non-English symbols.
+   - Run `(cd ui && pnpm build)` and confirm zero TypeScript or Vite errors.
+2. **Gate 2 — DOM Geometry Audit (Automated Pixel Math):**
+   - Run the `getBoundingClientRect()` audit script from [`references/visual-verify.md`](references/visual-verify.md) against the running app (`make dev`).
+   - Confirm: zero horizontal sibling controls with `Δheight > 1px` or `ΔcenterY > 2px`, zero unequal-height cards in the same grid row, zero horizontal overflow (`scrollWidth > clientWidth`) at `390px` / `768px` / `1440px`, and `≤ 1` primary CTA visible.
+3. **Gate 3 — Visual Screenshot Self-Inspection (ALWAYS Reduced Motion!):**
+   - **CRITICAL: Always enable `prefers-reduced-motion: reduce`** (`reducedMotion: "reduce"` + `animations: "disabled"` + wait for `document.fonts.ready`) before taking screenshots! Arc UI uses smooth fade/spring entrances that cause mid-transition screenshots to look faded or blurry if motion is left enabled.
+   - Capture **BOTH**:
+     - **Full-page screenshots** (`1440×900` desktop and `768×900` or `390×844` narrow, in **Light & Dark**, and **FR** when localized), AND
+     - **1:1 cropped section screenshots** of the specific toolbar, filter bar, form row, card grid, or modal you created or edited (subtle 2–4px drift is invisible in full-page thumbnails but obvious in cropped snippets).
+   - **Visually open and inspect every screenshot** using your image-reading capability against the rubric in [`references/visual-verify.md`](references/visual-verify.md) (squint-test flow, control height parity, vertical alignment, card edges, text clipping, contrast).
+   - **Fix-and-re-capture loop:** If either the DOM math OR your visual inspection catches a defect, fix it, **re-capture the affected section**, and visually confirm the fix (up to 3 tight iterations). Delete temporary `/tmp/ntr-ui-verify/` screenshots before finishing so none are committed to git.

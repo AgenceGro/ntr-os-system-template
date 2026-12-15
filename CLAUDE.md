@@ -22,7 +22,7 @@ This repository is an **NTR-OS System** built to plug dynamically into an **NTR-
 - **NTR-OS** is an enterprise application operating system. Systems are **NOT** standalone SaaS apps.
 - **HOSTED ONLY IN NTR-OS:** Never add Vercel, Railway, Netlify, Render, Fly.io, Next.js, Remix, Express, Supabase, Firebase, or any external web/database/auth hosting. Your System compiles into a single hardened distroless container (Go Connect-RPC server on `127.0.0.1:9090` + embedded static React ESM UI in `ui/dist/`) orchestrated by `ntr-operator` inside NTR-OS.
 - **Recommended Stack:** React + TypeScript static ESM UI with **Arc UI** (`@ntr-os/ui` + Arc library; Arc Pro available at **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**) and Go Connect-RPC backend with PostgreSQL + OPA Rego v1.
-- **Bundled NTR-OS Skills:** Always read and apply [`.agents/skills/ntr-arc-ui/SKILL.md`](.agents/skills/ntr-arc-ui/SKILL.md) before creating or revising UI (and use Arc's free public skill `https://uiarc.dev/r/skills/arc/SKILL.md` or Arc MCP `https://uiarc.dev/api/mcp` when extending beyond `@ntr-os/ui`).
+- **Bundled NTR-OS Skills:** Always read and apply [`.agents/skills/ntr-arc-ui/SKILL.md`](.agents/skills/ntr-arc-ui/SKILL.md) before creating or revising UI — enforce its spatial grid, control height parity, and anti-recreation rules, **transparently invoke `/arc-pro` & Arc MCP (`https://uiarc.dev/api/mcp`) whenever available**, and visually inspect **full-page + cropped section screenshots in `prefers-reduced-motion: reduce` mode** (`.agents/skills/ntr-arc-ui/references/visual-verify.md`) before accepting UI work.
 
 ---
 
