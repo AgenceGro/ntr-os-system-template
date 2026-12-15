@@ -564,6 +564,7 @@ declare module "@ntr-os/sdk" {
     subtitle?: string;
     uiPath?: string;
     icon?: NtrIconName;
+    preferredWidth?: number;
     canNavigateFull?: boolean;
   }
 
@@ -572,6 +573,7 @@ declare module "@ntr-os/sdk" {
     subtitle?: string;
     uiPath?: string;
     icon?: NtrIconName;
+    preferredWidth?: number;
     replace?: boolean;
   }
 
