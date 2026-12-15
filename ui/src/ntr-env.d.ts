@@ -1528,6 +1528,29 @@ declare module "@ntr-os/sdk" {
   };
   export function useNtrShortcuts(bindings: NtrShortcutBinding[]): void;
   export function useNtrSelectionBar(config: NtrSelectionBarConfig | null): void;
+  export interface NtrCustomEmoji {
+    id: string;
+    slug: string;
+    name: string;
+    imageUrl: string;
+    mimeType: string;
+    isAnimated: boolean;
+    sizeBytes: number;
+    createdByPrincipalId: string;
+    createdAt?: Date;
+  }
+
+  export interface UseNtrCustomEmojisResult {
+    emojis: NtrCustomEmoji[];
+    bySlug: Record<string, NtrCustomEmoji>;
+    uploadsAdminOnly: boolean;
+    canUpload: boolean;
+    loading: boolean;
+    error: string | null;
+    refresh: () => Promise<NtrCustomEmoji[]>;
+  }
+
+  export function useNtrCustomEmojis(): UseNtrCustomEmojisResult;
   export function useNtrPrincipals(ids?: string[]): UseNtrPrincipalsResult;
   export function normalizePrincipalId(id: string): string;
   export function matchNtrUrnPattern(pattern: string, entityUrn: string): boolean;
@@ -1784,9 +1807,26 @@ declare module "@ntr-os/ui" {
 
   export type NtrResourcePickerProps = NtrEntityPickerProps;
 
+  export interface NtrEmojiSelection {
+    emoji: string;
+    base: string;
+    name: string;
+    skinTone: 0 | 1 | 2 | 3 | 4 | 5;
+    isCustom?: boolean;
+    customSlug?: string;
+    imageUrl?: string;
+  }
+
+  export interface NtrCustomEmojiProps {
+    token: string;
+    size?: number | string;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+
   export interface NtrEmojiPickerProps {
     value?: string;
-    onSelect: (emoji: string) => void;
+    onSelect: (emoji: string, selection: NtrEmojiSelection) => void;
     trigger?: React.ReactNode;
     triggerClassName?: string;
     ariaLabel?: string;
@@ -2357,6 +2397,7 @@ declare module "@ntr-os/ui" {
   export const NtrEntityPicker: React.FC<NtrEntityPickerProps>;
   export const NtrResourcePicker: React.FC<NtrResourcePickerProps>;
   export const NtrEmojiPicker: React.FC<NtrEmojiPickerProps>;
+  export const NtrCustomEmoji: React.FC<NtrCustomEmojiProps>;
   export const NtrSelect: React.FC<NtrSelectProps>;
   export const NtrSkeleton: React.FC<NtrSkeletonProps>;
   export const NtrTextShimmer: React.FC<NtrTextShimmerProps>;
