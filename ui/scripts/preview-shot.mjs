@@ -1,28 +1,33 @@
 #!/usr/bin/env node
 /**
- * NTR-OS System Zero-Dependency Headless Preview Screenshot & Geometry Audit CLI
+ * NTR-OS System Preview Studio v2 — Zero-Dependency Warm-Daemon Screenshot & Audit CLI
  *
  * Connects to your running `make dev` NTR-OS instance (default http://localhost:8080),
- * renders any colocated `*.preview.tsx` fixture under `/__preview` in native
- * `prefers-reduced-motion: reduce` at 2x Retina DPI, runs `window.__NTR_AUDIT__()`,
- * and saves full-page + per-state cropped PNGs.
+ * keeps a warm headless Chrome CDP daemon (auto-exits after 5 min idle), and switches
+ * fixtures/states/themes/locales/widths in-page via `window.__NTR_PREVIEW_CONTROL__`
+ * with zero full-page reloads (~0.4–0.9s per warm run).
  *
  * Usage:
  *   pnpm preview:shot starter-items
- *   pnpm preview:shot starter-items --themes=light,dark --locales=en,fr --strict
- *   pnpm preview:shot starter-items --url=http://localhost:8080 --path=/systems/starter/__preview
+ *   pnpm preview:shot starter-items --widths=1440,680,390 --themes=light,dark --locales=en,fr --strict
+ *   pnpm preview:shot starter-items --state=populated --skin=slate --accent=violet
  *   pnpm preview:shot --list
+ *   pnpm preview:shot --stop-daemon
  */
 
 import { spawn, execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 const PKG_ROOT = path.resolve(__dirname, "..");
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
 function resolveDefaultPreviewPath() {
   const manifestPath = path.resolve(PKG_ROOT, "../system.ntr.yaml");
@@ -30,8 +35,7 @@ function resolveDefaultPreviewPath() {
     const content = fs.readFileSync(manifestPath, "utf8");
     const routeMatch = content.match(/^\s*base_path:\s*["']?([^"'\s#]+)["']?/m);
     if (routeMatch?.[1]) {
-      const base = routeMatch[1].replace(/\/+$/, "");
-      return `${base}/__preview`;
+      return `${routeMatch[1].replace(/\/+$/, "")}/__preview`;
     }
     const idMatch = content.match(/^\s*id:\s*["']?([^"'\s#]+)["']?/m);
     if (idMatch?.[1]) {
@@ -46,88 +50,143 @@ function parseArgs(argv) {
   const opts = {
     id: "",
     list: false,
-    url: process.env.NTR_DEV_URL || "http://localhost:8080",
+    url: (process.env.NTR_DEV_URL || "http://localhost:8080").replace(/\/+$/, ""),
     pathPrefix: resolveDefaultPreviewPath(),
     themes: ["light", "dark"],
     locales: ["en"],
-    width: 1440,
+    widths: [1440],
     height: 900,
     dpr: 2,
-    states: true,
+    skin: "default",
+    accent: "blue",
+    density: "compact",
+    fontSize: "md",
+    principalType: "INTERNAL",
     state: "",
     chrome: "0",
     out: path.join(os.tmpdir(), "ntr-preview-shots"),
     strict: false,
+    strictAll: false,
     json: false,
+    daemon: true,
+    stopDaemon: false,
+    isDaemonProcess: false,
+    daemonStateFile: "",
   };
 
   for (const raw of argv) {
     if (raw === "--list") opts.list = true;
-    else if (raw === "--states") opts.states = true;
-    else if (raw === "--no-states") opts.states = false;
     else if (raw === "--strict") opts.strict = true;
-    else if (raw === "--json") opts.json = true;
+    else if (raw === "--strict-all") {
+      opts.strict = true;
+      opts.strictAll = true;
+    } else if (raw === "--json") opts.json = true;
+    else if (raw === "--no-daemon") opts.daemon = false;
+    else if (raw === "--stop-daemon") opts.stopDaemon = true;
+    else if (raw === "--__daemon") opts.isDaemonProcess = true;
+    else if (raw.startsWith("--__state-file=")) opts.daemonStateFile = raw.slice("--__state-file=".length);
     else if (raw.startsWith("--url=")) opts.url = raw.slice("--url=".length).replace(/\/+$/, "");
     else if (raw.startsWith("--path=")) opts.pathPrefix = raw.slice("--path=".length);
-    else if (raw.startsWith("--themes=")) opts.themes = raw.slice("--themes=".length).split(",").map((s) => s.trim()).filter(Boolean);
+    else if (raw.startsWith("--themes="))
+      opts.themes = raw.slice("--themes=".length).split(",").map((s) => s.trim()).filter(Boolean);
     else if (raw.startsWith("--theme=")) opts.themes = [raw.slice("--theme=".length).trim()];
-    else if (raw.startsWith("--locales=")) opts.locales = raw.slice("--locales=".length).split(",").map((s) => s.trim()).filter(Boolean);
+    else if (raw.startsWith("--locales="))
+      opts.locales = raw.slice("--locales=".length).split(",").map((s) => s.trim()).filter(Boolean);
     else if (raw.startsWith("--locale=")) opts.locales = [raw.slice("--locale=".length).trim()];
-    else if (raw.startsWith("--width=")) opts.width = Math.max(320, Number(raw.slice("--width=".length)) || 1440);
-    else if (raw.startsWith("--height=")) opts.height = Math.max(320, Number(raw.slice("--height=".length)) || 900);
+    else if (raw.startsWith("--widths=")) {
+      const parsed = raw
+        .slice("--widths=".length)
+        .split(",")
+        .map((s) => Math.max(320, Number(s.trim()) || 0))
+        .filter((n) => n >= 320);
+      if (parsed.length > 0) opts.widths = parsed;
+    } else if (raw.startsWith("--width=")) {
+      opts.widths = [Math.max(320, Number(raw.slice("--width=".length)) || 1440)];
+    } else if (raw.startsWith("--height=")) opts.height = Math.max(320, Number(raw.slice("--height=".length)) || 900);
     else if (raw.startsWith("--dpr=")) opts.dpr = Math.max(1, Math.min(3, Number(raw.slice("--dpr=".length)) || 2));
+    else if (raw.startsWith("--skin=")) opts.skin = raw.slice("--skin=".length).trim() || "default";
+    else if (raw.startsWith("--accent=")) opts.accent = raw.slice("--accent=".length).trim() || "blue";
+    else if (raw.startsWith("--density=")) opts.density = raw.slice("--density=".length).trim() || "compact";
+    else if (raw.startsWith("--font=")) opts.fontSize = raw.slice("--font=".length).trim() || "md";
+    else if (raw.startsWith("--principal=")) opts.principalType = raw.slice("--principal=".length).trim().toUpperCase() || "INTERNAL";
     else if (raw.startsWith("--state=")) opts.state = raw.slice("--state=".length).trim();
     else if (raw.startsWith("--chrome=")) opts.chrome = raw.slice("--chrome=".length).trim();
     else if (raw.startsWith("--out=")) opts.out = path.resolve(raw.slice("--out=".length));
-    else if (!raw.startsWith("-") && !opts.id) opts.id = raw.trim();
+    else if (!raw.startsWith("--") && !opts.id) opts.id = raw.trim().toLowerCase();
   }
   return opts;
 }
 
-function discoverPreviewFiles(dir, acc = []) {
-  if (!fs.existsSync(dir)) return acc;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === "dist") continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      discoverPreviewFiles(full, acc);
-    } else if (/\.preview\.tsx?$/.test(entry.name)) {
-      const content = fs.readFileSync(full, "utf8");
-      const idMatch = content.match(/export\s+(?:const\s+preview\b|default\b)[\s\S]*?\bid\s*:\s*["'`]([^"'`]+)["'`]/);
-      const fallbackSlug = entry.name
-        .replace(/\.preview\.tsx?$/, "")
-        .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-        .toLowerCase();
-      acc.push({ id: idMatch?.[1] || fallbackSlug, file: path.relative(PKG_ROOT, full) });
+function getDaemonStatePath(baseUrl, pathPrefix) {
+  const key = crypto
+    .createHash("sha256")
+    .update(`system|${PKG_ROOT}|${baseUrl}|${pathPrefix}`)
+    .digest("hex")
+    .slice(0, 12);
+  return path.join(os.tmpdir(), `ntr-preview-daemon-${key}.json`);
+}
+
+function discoverPreviewFiles(dir) {
+  const found = [];
+  function walk(current) {
+    if (!fs.existsSync(current)) return;
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name === "dist") continue;
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.preview\.tsx?$/.test(entry.name)) {
+        const content = fs.readFileSync(full, "utf8");
+        const idMatch = content.match(/\bid\s*:\s*["']([^"']+)["']/);
+        const fallbackId = entry.name
+          .replace(/\.preview\.tsx?$/, "")
+          .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+          .toLowerCase();
+        found.push({
+          id: idMatch ? idMatch[1] : fallbackId,
+          file: path.relative(PKG_ROOT, full),
+        });
+      }
     }
   }
-  return acc;
+  walk(dir);
+  return found.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 function findChromeBinary() {
-  const candidates = [
-    process.env.CHROME_PATH,
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-  ].filter(Boolean);
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) {
+    return process.env.CHROME_PATH;
+  }
+  const candidates =
+    process.platform === "darwin"
+      ? [
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
+          "/Applications/Chromium.app/Contents/MacOS/Chromium",
+          "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+          "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        ]
+      : process.platform === "win32"
+        ? [
+            path.join(process.env.PROGRAMFILES || "", "Google/Chrome/Application/chrome.exe"),
+            path.join(process.env["PROGRAMFILES(X86)"] || "", "Google/Chrome/Application/chrome.exe"),
+            path.join(process.env.LOCALAPPDATA || "", "Google/Chrome/Application/chrome.exe"),
+          ]
+        : [
+            "/usr/bin/google-chrome",
+            "/usr/bin/google-chrome-stable",
+            "/usr/bin/chromium",
+            "/usr/bin/chromium-browser",
+          ];
 
-  for (const bin of candidates) {
-    if (fs.existsSync(bin)) return bin;
+  for (const c of candidates) {
+    if (c && fs.existsSync(c)) return c;
   }
   for (const cmd of ["google-chrome", "chromium", "chromium-browser"]) {
     try {
-      const found = execFileSync("which", [cmd], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-      if (found) return found;
+      const resolved = execFileSync("which", [cmd], { encoding: "utf8" }).trim();
+      if (resolved) return resolved;
     } catch {
-      // continue
+      // ignore
     }
   }
   return null;
@@ -136,24 +195,31 @@ function findChromeBinary() {
 function getFreePort() {
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
+    srv.unref();
+    srv.on("error", reject);
     srv.listen(0, "127.0.0.1", () => {
       const addr = srv.address();
-      const port = typeof addr === "object" && addr ? addr.port : 9222;
+      const port = typeof addr === "object" && addr ? addr.port : 0;
       srv.close(() => resolve(port));
     });
-    srv.on("error", reject);
   });
 }
 
 class CdpClient {
   constructor(wsUrl) {
-    this.ws = new WebSocket(wsUrl);
     this.nextId = 1;
     this.pending = new Map();
     this.listeners = new Map();
+    this.closed = false;
+    this.ws = new WebSocket(wsUrl);
     this.ready = new Promise((resolve, reject) => {
-      this.ws.addEventListener("open", resolve, { once: true });
-      this.ws.addEventListener("error", reject, { once: true });
+      this.ws.addEventListener("open", () => resolve());
+      this.ws.addEventListener("error", (err) => reject(err));
+    });
+    this.ws.addEventListener("close", () => {
+      this.closed = true;
+      for (const [, p] of this.pending) p.reject(new Error("CDP WebSocket closed"));
+      this.pending.clear();
     });
     this.ws.addEventListener("message", (ev) => {
       const msg = JSON.parse(String(ev.data));
@@ -162,14 +228,16 @@ class CdpClient {
         this.pending.delete(msg.id);
         if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
         else resolve(msg.result);
-      } else if (msg.method && this.listeners.has(msg.method)) {
-        for (const fn of this.listeners.get(msg.method)) fn(msg.params);
+      } else if (msg.method) {
+        const handlers = this.listeners.get(msg.method) || [];
+        for (const fn of handlers) fn(msg.params);
       }
     });
   }
 
   async send(method, params = {}) {
     await this.ready;
+    if (this.closed) throw new Error("CDP connection closed");
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
@@ -188,7 +256,7 @@ class CdpClient {
 
 async function startChrome(chromeBin) {
   const port = await getFreePort();
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ntr-chrome-"));
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ntr-sys-chrome-"));
   const proc = spawn(
     chromeBin,
     [
@@ -220,7 +288,7 @@ async function startChrome(chromeBin) {
     } catch {
       // retry
     }
-    await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 80));
   }
   if (!wsUrl) {
     proc.kill("SIGKILL");
@@ -228,6 +296,7 @@ async function startChrome(chromeBin) {
   }
 
   return {
+    proc,
     wsUrl,
     cleanup() {
       try {
@@ -261,20 +330,410 @@ async function waitForPreviewReady(cdp, timeoutMs = 15000) {
   while (Date.now() < deadline) {
     const ready = await evalJson(cdp, "Boolean(window.__NTR_PREVIEW_READY__)").catch(() => false);
     if (ready) return;
-    await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 35));
   }
-  throw new Error("Timed out waiting for window.__NTR_PREVIEW_READY__ (is `make dev` running and signed in?)");
+  throw new Error(
+    "Timed out waiting for window.__NTR_PREVIEW_READY__ (ensure `make dev` is running and authenticated or reachable).",
+  );
+}
+
+class WarmCaptureSession {
+  constructor(baseUrl, chromeBin) {
+    this.baseUrl = baseUrl;
+    this.chromeBin = chromeBin;
+    this.chrome = null;
+    this.cdp = null;
+    this.bootedPathPrefix = null;
+    this.queue = Promise.resolve();
+  }
+
+  async ensureReady() {
+    if (this.cdp && !this.cdp.closed) return;
+    this.chrome?.cleanup();
+    this.chrome = await startChrome(this.chromeBin);
+    this.cdp = new CdpClient(this.chrome.wsUrl);
+    await this.cdp.send("Page.enable");
+    await this.cdp.send("Runtime.enable");
+    await this.cdp.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    this.bootedPathPrefix = null;
+  }
+
+  enqueue(fn) {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.catch(() => {});
+    return run;
+  }
+
+  async capture(reqOpts) {
+    return this.enqueue(async () => {
+      const startedAt = Date.now();
+      await this.ensureReady();
+      const cdp = this.cdp;
+
+      const outDir = path.join(reqOpts.out, reqOpts.id);
+      fs.mkdirSync(outDir, { recursive: true });
+
+      const hasBridge =
+        this.bootedPathPrefix === reqOpts.pathPrefix &&
+        (await evalJson(cdp, "typeof window.__NTR_PREVIEW_CONTROL__ === 'object'").catch(() => false));
+
+      if (!hasBridge) {
+        await cdp.send("Emulation.setDeviceMetricsOverride", {
+          width: reqOpts.widths[0],
+          height: reqOpts.height,
+          deviceScaleFactor: reqOpts.dpr,
+          mobile: reqOpts.widths[0] <= 480,
+        });
+        const bootQuery = new URLSearchParams({
+          preview: reqOpts.id,
+          theme: reqOpts.themes[0],
+          locale: reqOpts.locales[0],
+          skin: reqOpts.skin,
+          accent: reqOpts.accent,
+          density: reqOpts.density,
+          font: reqOpts.fontSize,
+          principal: reqOpts.principalType,
+          motion: "reduce",
+          chrome: reqOpts.chrome,
+        });
+        if (reqOpts.state) bootQuery.set("state", reqOpts.state);
+        const bootUrl = `${this.baseUrl}${reqOpts.pathPrefix}?${bootQuery.toString()}`;
+        await cdp.send("Page.navigate", { url: bootUrl });
+        await waitForPreviewReady(cdp);
+        this.bootedPathPrefix = reqOpts.pathPrefix;
+      }
+
+      const catalog = await evalJson(
+        cdp,
+        "window.__NTR_PREVIEW_CONTROL__ ? window.__NTR_PREVIEW_CONTROL__.getCatalog() : []",
+      );
+      const specMeta = Array.isArray(catalog)
+        ? catalog.find((s) => s.id.toLowerCase() === reqOpts.id.toLowerCase())
+        : null;
+
+      let stateIds = [];
+      if (reqOpts.state) stateIds = [reqOpts.state];
+      else if (specMeta && Array.isArray(specMeta.states) && specMeta.states.length > 0) {
+        stateIds = specMeta.states.map((st) => st.id);
+      } else {
+        stateIds = ["default"];
+      }
+
+      const runs = [];
+      let totalErrors = 0;
+      let totalWarnings = 0;
+      let totalConsoleErrors = 0;
+      const multiWidth = reqOpts.widths.length > 1;
+
+      for (const width of reqOpts.widths) {
+        await cdp.send("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: reqOpts.height,
+          deviceScaleFactor: reqOpts.dpr,
+          mobile: width <= 480,
+        });
+
+        for (const theme of reqOpts.themes) {
+          for (const locale of reqOpts.locales) {
+            for (const stateId of stateIds) {
+              const consoleErrors = [];
+              const onConsole = (p) => {
+                if (p.type === "error") {
+                  consoleErrors.push(
+                    p.args?.map((a) => a.value ?? a.description ?? "").join(" ") || "console.error",
+                  );
+                }
+              };
+              const onException = (p) => {
+                consoleErrors.push(p.exceptionDetails?.text || "Uncaught exception");
+              };
+              cdp.listeners.set("Runtime.consoleAPICalled", [onConsole]);
+              cdp.listeners.set("Runtime.exceptionThrown", [onException]);
+
+              const patch = {
+                preview: reqOpts.id,
+                state: stateId,
+                theme,
+                locale,
+                skin: reqOpts.skin,
+                accent: reqOpts.accent,
+                density: reqOpts.density,
+                fontSize: reqOpts.fontSize,
+                principalType: reqOpts.principalType,
+                reduceMotion: true,
+                chrome: reqOpts.chrome,
+                width: null,
+              };
+
+              await evalJson(
+                cdp,
+                `(() => { window.__NTR_PREVIEW_READY__ = false; window.__NTR_PREVIEW_CONTROL__.setConfig(${JSON.stringify(patch)}); return true; })()`,
+              );
+              await waitForPreviewReady(cdp);
+
+              await evalJson(
+                cdp,
+                "new Promise((r) => document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(r))))",
+              );
+
+              const audit = await evalJson(
+                cdp,
+                "window.__NTR_AUDIT__ ? window.__NTR_AUDIT__() : { ok: true, errorCount: 0, warningCount: 0, issueCount: 0, issues: [], states: [] }",
+              );
+              const metrics = await evalJson(
+                cdp,
+                "({ width: Math.max(document.documentElement.scrollWidth, window.innerWidth), height: Math.max(document.documentElement.scrollHeight, window.innerHeight) })",
+              );
+
+              const stateRect = Array.isArray(audit.states) && audit.states[0] ? audit.states[0] : null;
+              const pad = 12;
+              const clip = stateRect && stateRect.width > 0 && stateRect.height > 0 && reqOpts.chrome === "0"
+                ? {
+                    x: Math.max(0, stateRect.x - pad),
+                    y: Math.max(0, stateRect.y - pad),
+                    width: Math.min(metrics.width - Math.max(0, stateRect.x - pad), stateRect.width + pad * 2),
+                    height: Math.min(metrics.height - Math.max(0, stateRect.y - pad), stateRect.height + pad * 2),
+                    scale: reqOpts.dpr,
+                  }
+                : {
+                    x: 0,
+                    y: 0,
+                    width: Math.min(metrics.width, width),
+                    height: metrics.height,
+                    scale: reqOpts.dpr,
+                  };
+
+              const shot = await cdp.send("Page.captureScreenshot", {
+                format: "png",
+                captureBeyondViewport: true,
+                clip,
+              });
+
+              const widthPrefix = multiWidth ? `${width}w-` : "";
+              const filePath = path.join(
+                outDir,
+                `${reqOpts.id}-${widthPrefix}${theme}-${locale}-${stateId}.png`,
+              );
+              fs.writeFileSync(filePath, Buffer.from(shot.data, "base64"));
+
+              const errCount = audit.errorCount ?? 0;
+              const warnCount = audit.warningCount ?? 0;
+              totalErrors += errCount;
+              totalWarnings += warnCount;
+              totalConsoleErrors += consoleErrors.length;
+
+              runs.push({
+                width,
+                theme,
+                locale,
+                state: stateId,
+                auditOk: Boolean(audit.ok),
+                errorCount: errCount,
+                warningCount: warnCount,
+                issues: audit.issues ?? [],
+                consoleErrors,
+                file: filePath,
+              });
+            }
+          }
+        }
+      }
+
+      return {
+        fixture: reqOpts.id,
+        durationMs: Date.now() - startedAt,
+        reducedMotion: true,
+        dpr: reqOpts.dpr,
+        widths: reqOpts.widths,
+        skin: reqOpts.skin,
+        accent: reqOpts.accent,
+        density: reqOpts.density,
+        totalErrors,
+        totalWarnings,
+        totalConsoleErrors,
+        outDir,
+        runs,
+      };
+    });
+  }
+
+  cleanup() {
+    this.cdp?.close();
+    this.chrome?.cleanup();
+  }
+}
+
+async function runDaemonProcess(opts) {
+  const chromeBin = findChromeBinary();
+  if (!chromeBin) process.exit(1);
+
+  const session = new WarmCaptureSession(opts.url, chromeBin);
+  const daemonPort = await getFreePort();
+
+  let idleTimer = null;
+  const shutdown = () => {
+    if (idleTimer) clearTimeout(idleTimer);
+    try {
+      if (opts.daemonStateFile && fs.existsSync(opts.daemonStateFile)) {
+        fs.unlinkSync(opts.daemonStateFile);
+      }
+    } catch {
+      // ignore
+    }
+    session.cleanup();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 500).unref();
+  };
+
+  const resetIdle = () => {
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(shutdown, IDLE_TIMEOUT_MS);
+  };
+
+  const server = http.createServer((req, res) => {
+    resetIdle();
+    if (req.method === "GET" && req.url === "/health") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, pid: process.pid, baseUrl: opts.url }));
+      return;
+    }
+    if (req.method === "POST" && req.url === "/shutdown") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+      setTimeout(shutdown, 30);
+      return;
+    }
+    if (req.method === "POST" && req.url === "/capture") {
+      let body = "";
+      req.on("data", (chunk) => {
+        body += chunk;
+      });
+      req.on("end", async () => {
+        try {
+          const payload = JSON.parse(body);
+          const summary = await session.capture(payload);
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ ok: true, summary }));
+        } catch (err) {
+          res.writeHead(500, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : String(err) }));
+        }
+      });
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  server.listen(daemonPort, "127.0.0.1", () => {
+    if (opts.daemonStateFile) {
+      fs.writeFileSync(
+        opts.daemonStateFile,
+        JSON.stringify({ pid: process.pid, daemonPort, baseUrl: opts.url, startedAt: Date.now() }),
+      );
+    }
+    resetIdle();
+  });
+
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+}
+
+async function readLiveDaemon(stateFile) {
+  if (!fs.existsSync(stateFile)) return null;
+  try {
+    const info = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+    const res = await fetch(`http://127.0.0.1:${info.daemonPort}/health`, {
+      signal: AbortSignal.timeout(800),
+    });
+    if (res.ok) return info;
+  } catch {
+    // stale
+  }
+  try {
+    fs.unlinkSync(stateFile);
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+async function ensureWarmDaemon(opts, stateFile) {
+  const existing = await readLiveDaemon(stateFile);
+  if (existing) return { info: existing, coldStart: false };
+
+  const childArgs = [
+    __filename,
+    "--__daemon",
+    `--__state-file=${stateFile}`,
+    `--url=${opts.url}`,
+    `--path=${opts.pathPrefix}`,
+  ];
+  const child = spawn(process.execPath, childArgs, {
+    cwd: PKG_ROOT,
+    detached: true,
+    stdio: "ignore",
+  });
+  child.unref();
+
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    const live = await readLiveDaemon(stateFile);
+    if (live) return { info: live, coldStart: true };
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  throw new Error("Timed out starting NTR Preview warm daemon");
+}
+
+function printSummary(summary, daemonModeLabel) {
+  console.log(
+    `\nNTR System Preview Shot v2: ${summary.fixture} (${(summary.durationMs / 1000).toFixed(2)}s · ${daemonModeLabel} · widths=${summary.widths.join(",")} @${summary.dpr}x · reduced-motion)`,
+  );
+  for (const run of summary.runs) {
+    const badge = run.auditOk && run.consoleErrors.length === 0 ? "PASS" : "FAIL";
+    const warnPart = run.warningCount > 0 ? ` | warnings=${run.warningCount}` : "";
+    console.log(
+      `  [${badge}] ${run.width}px ${run.theme}/${run.locale} state=${run.state} | errors=${run.errorCount}${warnPart} | console=${run.consoleErrors.length}`,
+    );
+    console.log(`         -> ${run.file}`);
+    if (run.issues.length > 0) {
+      for (const iss of run.issues) {
+        console.log(`         [${iss.severity.toUpperCase()}] (${iss.kind}) ${iss.summary}`);
+      }
+    }
+    if (run.consoleErrors.length > 0) {
+      console.log(`         consoleErrors: ${JSON.stringify(run.consoleErrors)}`);
+    }
+  }
+  console.log("");
 }
 
 async function main() {
-  const startedAt = Date.now();
   const opts = parseArgs(process.argv.slice(2));
-  const discovered = discoverPreviewFiles(path.join(PKG_ROOT, "src"));
+  if (opts.isDaemonProcess) {
+    await runDaemonProcess(opts);
+    return;
+  }
 
-  if (opts.list) {
-    if (opts.json) {
-      console.log(JSON.stringify(discovered, null, 2));
+  const stateFile = getDaemonStatePath(opts.url, opts.pathPrefix);
+
+  if (opts.stopDaemon) {
+    const live = await readLiveDaemon(stateFile);
+    if (live) {
+      await fetch(`http://127.0.0.1:${live.daemonPort}/shutdown`, { method: "POST" }).catch(() => {});
+      console.log(`Stopped NTR Preview warm daemon (pid ${live.pid}).`);
     } else {
+      console.log("No active NTR Preview warm daemon running.");
+    }
+    return;
+  }
+
+  const discovered = discoverPreviewFiles(path.join(PKG_ROOT, "src"));
+  if (opts.list) {
+    if (opts.json) console.log(JSON.stringify(discovered, null, 2));
+    else {
       console.log(`Discovered ${discovered.length} preview fixture(s):`);
       for (const d of discovered) console.log(`  - ${d.id}  (${d.file})`);
     }
@@ -283,9 +742,10 @@ async function main() {
 
   const targetId = opts.id || discovered[0]?.id;
   if (!targetId) {
-    console.error("No *.preview.tsx fixtures found under src/. Add a Component.preview.tsx file first.");
+    console.error("No *.preview.tsx fixtures found under src/. Pass a fixture ID or add a Component.preview.tsx file.");
     process.exit(1);
   }
+  opts.id = targetId;
 
   const chromeBin = findChromeBinary();
   if (!chromeBin) {
@@ -293,134 +753,42 @@ async function main() {
     process.exit(1);
   }
 
-  const outDir = path.join(opts.out, targetId);
-  fs.mkdirSync(outDir, { recursive: true });
+  let summary;
+  let daemonLabel = "one-shot";
 
-  let chrome = null;
-  let cdp = null;
-
-  try {
-    chrome = await startChrome(chromeBin);
-    cdp = new CdpClient(chrome.wsUrl);
-    await cdp.send("Page.enable");
-    await cdp.send("Runtime.enable");
-    await cdp.send("Emulation.setEmulatedMedia", {
-      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  if (opts.daemon) {
+    const { info, coldStart } = await ensureWarmDaemon(opts, stateFile);
+    daemonLabel = coldStart ? "daemon cold-start" : "warm daemon";
+    const res = await fetch(`http://127.0.0.1:${info.daemonPort}/capture`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(opts),
     });
-
-    const results = [];
-    let totalIssues = 0;
-    let totalConsoleErrors = 0;
-
-    for (const theme of opts.themes) {
-      for (const locale of opts.locales) {
-        const consoleErrors = [];
-        cdp.listeners.set("Runtime.consoleAPICalled", [
-          (p) => {
-            if (p.type === "error") {
-              consoleErrors.push(p.args?.map((a) => a.value ?? a.description ?? "").join(" ") || "console.error");
-            }
-          },
-        ]);
-        cdp.listeners.set("Runtime.exceptionThrown", [
-          (p) => consoleErrors.push(p.exceptionDetails?.text || "Uncaught exception"),
-        ]);
-
-        await cdp.send("Emulation.setDeviceMetricsOverride", {
-          width: opts.width,
-          height: opts.height,
-          deviceScaleFactor: opts.dpr,
-          mobile: false,
-        });
-
-        const query = new URLSearchParams({
-          preview: targetId,
-          theme,
-          locale,
-          motion: "reduce",
-          chrome: opts.chrome,
-        });
-        if (opts.state) query.set("state", opts.state);
-
-        const targetUrl = `${opts.url}${opts.pathPrefix}?${query.toString()}`;
-        await cdp.send("Page.navigate", { url: targetUrl });
-        await waitForPreviewReady(cdp);
-
-        await evalJson(
-          cdp,
-          "new Promise((r) => document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(r))))",
-        );
-
-        const audit = await evalJson(cdp, "window.__NTR_AUDIT__ ? window.__NTR_AUDIT__() : { ok: true, issueCount: 0, issues: [], states: [] }");
-        const metrics = await evalJson(
-          cdp,
-          "({ width: Math.max(document.documentElement.scrollWidth, window.innerWidth), height: Math.max(document.documentElement.scrollHeight, window.innerHeight) })",
-        );
-
-        const files = [];
-        const fullPath = path.join(outDir, `${targetId}-${theme}-${locale}-full.png`);
-        const fullShot = await cdp.send("Page.captureScreenshot", {
-          format: "png",
-          captureBeyondViewport: true,
-          clip: { x: 0, y: 0, width: Math.min(metrics.width, opts.width), height: metrics.height, scale: opts.dpr },
-        });
-        fs.writeFileSync(fullPath, Buffer.from(fullShot.data, "base64"));
-        files.push({ state: "full", path: fullPath });
-
-        if (opts.states && Array.isArray(audit.states)) {
-          for (const st of audit.states) {
-            if (st.width <= 0 || st.height <= 0) continue;
-            const pad = 8;
-            const clipX = Math.max(0, st.x - pad);
-            const clipY = Math.max(0, st.y - pad);
-            const clipW = Math.min(metrics.width - clipX, st.width + pad * 2);
-            const clipH = Math.min(metrics.height - clipY, st.height + pad * 2);
-            const stateShot = await cdp.send("Page.captureScreenshot", {
-              format: "png",
-              captureBeyondViewport: true,
-              clip: { x: clipX, y: clipY, width: clipW, height: clipH, scale: opts.dpr },
-            });
-            const statePath = path.join(outDir, `${targetId}-${theme}-${locale}-${st.id}.png`);
-            fs.writeFileSync(statePath, Buffer.from(stateShot.data, "base64"));
-            files.push({ state: st.id, path: statePath });
-          }
-        }
-
-        totalIssues += audit.issueCount ?? 0;
-        totalConsoleErrors += consoleErrors.length;
-        results.push({
-          theme,
-          locale,
-          url: targetUrl,
-          auditOk: Boolean(audit.ok),
-          issueCount: audit.issueCount ?? 0,
-          issues: audit.issues ?? [],
-          consoleErrors,
-          files,
-        });
-      }
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `Daemon returned HTTP ${res.status}`);
     }
-
-    const durationMs = Date.now() - startedAt;
-    if (opts.json) {
-      console.log(JSON.stringify({ fixture: targetId, durationMs, totalIssues, totalConsoleErrors, outDir, runs: results }, null, 2));
-    } else {
-      console.log(`\nNTR System Preview Shot: ${targetId} (${(durationMs / 1000).toFixed(2)}s, ${opts.width}x${opts.height} @${opts.dpr}x, reduced-motion)`);
-      for (const run of results) {
-        const badge = run.auditOk && run.consoleErrors.length === 0 ? "PASS" : "FAIL";
-        console.log(`  [${badge}] theme=${run.theme} locale=${run.locale} | geometryIssues=${run.issueCount} | consoleErrors=${run.consoleErrors.length}`);
-        for (const f of run.files) console.log(`         ${f.state.padEnd(18)} -> ${f.path}`);
-        if (run.issues.length > 0) console.log(`         issues: ${JSON.stringify(run.issues)}`);
-      }
-      console.log("");
+    summary = data.summary;
+  } else {
+    const session = new WarmCaptureSession(opts.url, chromeBin);
+    try {
+      summary = await session.capture(opts);
+    } finally {
+      session.cleanup();
     }
+  }
 
-    if (opts.strict && (totalIssues > 0 || totalConsoleErrors > 0)) {
-      process.exitCode = 1;
-    }
-  } finally {
-    cdp?.close();
-    chrome?.cleanup();
+  if (opts.json) {
+    console.log(JSON.stringify(summary, null, 2));
+  } else {
+    printSummary(summary, daemonLabel);
+  }
+
+  if (
+    (opts.strict && (summary.totalErrors > 0 || summary.totalConsoleErrors > 0)) ||
+    (opts.strictAll && summary.totalWarnings > 0)
+  ) {
+    process.exitCode = 1;
   }
 }
 

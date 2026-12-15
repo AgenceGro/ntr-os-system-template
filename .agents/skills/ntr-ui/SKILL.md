@@ -107,31 +107,33 @@ Every interactive control placed in the same horizontal row (toolbar, filter bar
 
 ---
 
-## 5. Colocated `*.preview.tsx` Fixtures & Visual Verification Loop
+## 5. NTR Preview Studio v2 (`*.preview.tsx`) & Visual Verification Loop
 
 **Do NOT accept or report UI work as complete after only running `tsc` / `vite build`.**
 
 ### A. Choose Verification Mode First (Ask the Developer by Default)
 Before starting visual verification on a UI slice — unless the developer already specified their preference — **ask which workflow they prefer**:
-1. **Fast Headless Screenshots (`pnpm preview:shot`)** — *fastest for autonomous iteration (~3–5s per pass)*: author/update a colocated `<Component>.preview.tsx` fixture, run `pnpm preview:shot <id> --strict` (2× Retina, native `prefers-reduced-motion: reduce`, automatic per-state 1:1 crops + DOM geometry math), inspect every PNG visually, fix until 0 issues, and clean up temporary shots.
-2. **Interactive Live Browser** — *best for co-design, testing live animations/popovers, and dropping direct inline element annotations*: open the dev preview (`/?preview=<id>` in Core Shell or `/<system>/__preview?preview=<id>` in Systems) in the live browser pane so the developer can click around, toggle Light/Dark/FR, and annotate exact elements.
+1. **Fast Headless Screenshots (`pnpm preview:shot`)** — *fastest for autonomous iteration (~0.5s per warm pass)*: author/update a colocated `<Component>.preview.tsx` fixture, run `pnpm preview:shot <id> --widths=1440,680,390 --themes=light,dark --locales=en,fr --strict` (warm background Chrome/Vite daemon, in-page CDP state switching, 2× Retina, native `prefers-reduced-motion: reduce`, isolated per-state PNGs + expanded geometry/contrast/touch/token audit), inspect every PNG visually, fix until 0 errors, and clean up temporary shots.
+2. **Interactive Live Browser (NTR Preview Studio v2)** — *best for co-design, testing live animations/popovers, and dropping direct feedback*: open `/?preview=<id>` (Core Shell) or `/<system>/__preview?preview=<id>` (Systems, served automatically from Core via `@ntr-os/preview` -> `/shared/ntr-preview.js`).
 
-### B. Colocated `*.preview.tsx` Fixtures ("Mini LLM Storybook")
-Every non-trivial component or view you build or redesign **should have a colocated sibling `<Component>.preview.tsx` fixture** exporting `export const preview: NtrPreviewSpec` (`id`, `title`, `category`, and named `states` covering populated, loading, empty, error, narrow widths, and open/active variants):
-- Auto-discovered via `import.meta.glob("../**/*.preview.tsx")` — **zero manual router/entrypoint wiring**.
-- Strictly gated behind `import.meta.env.DEV` — **zero bytes in production builds**.
-- Supports deterministic URL controls (`?preview=<id>&theme=dark&locale=fr&motion=reduce&state=<stateId>&chrome=0`) and exposes `window.__NTR_AUDIT__()` automatically.
+### B. Colocated `*.preview.tsx` Fixtures & Studio v2 Capabilities
+Every non-trivial component or view you build or redesign **should have a colocated sibling `<Component>.preview.tsx` fixture** exporting `export const preview: NtrPreviewSpec` (`id`, `title`, `category`, optional `componentName`/`controls`/`tags`, and named `states` covering populated, loading, empty, error, narrow widths, and open/active variants):
+- **Single-state-at-a-time stage:** Studio renders one active variant at a time cleanly; navigate via the sidebar fixture→state tree, topbar variant switcher, `[` / `]` shortcuts, or `Cmd+K` fuzzy jump.
+- **Declarative `controls` & Copy JSX:** Declare optional typed `controls` (`boolean`, `select`, `text`, `number`) on a spec or state — read them via `ctx.controls` and optionally provide `jsx: (controls) => string` for 1-click Copy JSX.
+- **Live Mock Shell & Actions Tab:** Components calling `useNtrToast`, `useNtrConfirm`, `useNtrEntityInspector`, `useNtrTopbar`, `useNtrSidebar`, or `navigate` work interactively inside the stage and log every call in the **Actions** tab.
+- **Full NTR-OS Environment & Overlays:** Test Light/Dark, all 5 Surface Skins, 8 Accents, Density (`compact`/`comfortable`), Font Scale (`sm`–`xl`), EN/FR, Principal (`INTERNAL`/`EXTERNAL`), drag-to-resize viewport presets (`Full`, `680px`, `768px`, `390px`), 4px/8px Baseline Grid (`G`), Hover Bounding-Box Ruler, Visual Audit click-to-highlight, Pin Comment -> Copy LLM Prompt, and the built-in **`@ntr-os/ui` Catalog**.
+- **Zero Production Bytes:** Strictly gated behind `import.meta.env.DEV` in Systems and Core Shell; Core's Studio engine itself is code-split behind `/shared/ntr-preview.js` so normal production loads download zero extra bytes.
 
-### C. Mandatory 3-Stage Verification Loop (Static + Geometry Math + Visual Screenshots)
+### C. Mandatory 3-Stage Verification Loop (Static + Expanded Audit + Visual Screenshots)
 Run all three gates (details and scripts in [`references/visual-verify.md`](references/visual-verify.md)):
 
 1. **Gate 1 — Static Anti-Slop & Build Check:**
    - Grep modified `ui/src/**` files for banned raw `<button`/`<input`/`<select`/`<textarea`, hardcoded hex colors, non-4px arbitrary spacing, and non-English symbols.
    - Run `(cd ui && pnpm build)` and confirm zero TypeScript or Vite errors.
-2. **Gate 2 — DOM Geometry Audit (Automated Pixel Math):**
-   - Run `pnpm preview:shot <id> --strict` (which invokes `window.__NTR_AUDIT__()`) or evaluate the audit snippet from [`references/visual-verify.md`](references/visual-verify.md) in the live browser.
-   - Confirm: zero horizontal sibling controls with `Δheight > 1px` or `ΔcenterY > 2px`, zero unequal-height cards in the same grid row, zero horizontal overflow (`scrollWidth > clientWidth`) at `390px` / `768px` / `1440px`, and `≤ 1` primary CTA visible.
+2. **Gate 2 — Expanded NTR-UI Audit (`window.__NTR_AUDIT__()`):**
+   - Run `pnpm preview:shot <id> --widths=1440,680 --themes=light,dark --strict` (use `--strict-all` to also gate on WCAG AA contrast, mobile touch targets `< 36px`, missing image `alt`, and inline hardcoded color warnings; `--stop-daemon` tears down the warm daemon if needed).
+   - Confirm: zero horizontal sibling controls with `Δheight > 1px` or `ΔcenterY > 2px`, zero unequal-height cards in the same grid row, zero horizontal overflow (`scrollWidth > clientWidth`) at `390px` / `680px` / `1440px`, zero broken images, and zero console errors.
 3. **Gate 3 — Visual Screenshot Self-Inspection (ALWAYS Reduced Motion!):**
    - **CRITICAL: Always enable `prefers-reduced-motion: reduce`** (`&motion=reduce` + native CDP/Playwright `reducedMotion: "reduce"` + `document.fonts.ready`) before taking screenshots! Arc UI uses smooth fade/spring entrances that cause mid-transition screenshots to look faded or blurry if motion is left enabled.
-   - Inspect **BOTH** full-page screenshots (`1440×900` Light & Dark, plus `fr` when localized) **AND** 1:1 cropped state/section screenshots using your image-reading capability against the 6-point rubric in [`references/visual-verify.md`](references/visual-verify.md).
-   - **Fix-and-re-capture loop:** If either the DOM math OR your visual inspection catches a defect, fix it, **re-capture**, and visually confirm the fix (up to 3 tight iterations). Delete temporary `/tmp/ntr-preview-shots/` or `/tmp/ntr-ui-verify/` files before finishing so none are committed to git.
+   - Inspect isolated per-state PNGs across Light & Dark (plus `fr` and narrow `680px`/`390px` widths when applicable) using your image-reading capability against the 6-point rubric in [`references/visual-verify.md`](references/visual-verify.md).
+   - **Fix-and-re-capture loop:** If either the audit OR your visual inspection catches a defect, fix it, **re-capture** (~0.5s via warm daemon), and visually confirm the fix (up to 3 tight iterations). Delete temporary `/tmp/ntr-preview-shots/` or `/tmp/ntr-ui-verify/` files before finishing so none are committed to git.

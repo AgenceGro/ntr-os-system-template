@@ -2,9 +2,10 @@ import React, { useState } from "react";
 import { NtrAlert, NtrBadge, NtrButton, NtrEmptyState, NtrInput, NtrSkeleton } from "@ntr-os/ui";
 import type { NtrPreviewContext, NtrPreviewSpec } from "./preview/types.js";
 
-function PopulatedState({ locale }: NtrPreviewContext) {
+function PopulatedState({ locale, controls, logAction }: NtrPreviewContext) {
   const fr = locale === "fr";
   const [title, setTitle] = useState("");
+  const showIds = Boolean(controls.showIds ?? true);
   const sampleItems = [
     { id: "019a4f00-1111-7000-8000-000000000001", title: fr ? "Configurer le webhook d'entrée" : "Configure inbound webhook", status: "ACTIVE" },
     { id: "019a4f00-2222-7000-8000-000000000002", title: fr ? "Vérifier les politiques Rego" : "Verify Rego policies", status: "REVIEW" },
@@ -15,7 +16,10 @@ function PopulatedState({ locale }: NtrPreviewContext) {
     <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
       <form
         style={{ display: "flex", alignItems: "flex-end", gap: 8 }}
-        onSubmit={(e) => e.preventDefault()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          logAction("createItem", { title });
+        }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>
           <NtrInput
@@ -45,9 +49,11 @@ function PopulatedState({ locale }: NtrPreviewContext) {
           >
             <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <span style={{ fontSize: 14, fontWeight: 500 }}>{item.title}</span>
-              <code style={{ fontSize: 11.5, color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
-                {item.id}
-              </code>
+              {showIds && (
+                <code style={{ fontSize: 11.5, color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>
+                  {item.id}
+                </code>
+              )}
             </div>
             <NtrBadge size="sm" tone={item.status === "DONE" ? "success" : "neutral"}>
               {item.status}
@@ -63,16 +69,21 @@ export const preview: NtrPreviewSpec = {
   id: "starter-items",
   title: "Starter Items",
   category: "Pages",
+  componentName: "StarterItems",
   description: "Reference fixture exercising populated, loading, empty, and error states with @ntr-os/ui primitives.",
   states: [
     {
       id: "populated",
-      label: "1. Populated List & Inline Form",
+      label: "Populated List & Inline Form",
+      controls: {
+        showIds: { type: "boolean", label: "Show UUIDs", defaultValue: true },
+      },
+      jsx: (c) => `<StarterItems${c.showIds ? " showIds" : ""} />`,
       render: (ctx) => <PopulatedState {...ctx} />,
     },
     {
       id: "loading",
-      label: "2. Loading State",
+      label: "Loading State",
       render: ({ locale }) => (
         <div style={{ padding: 20 }}>
           <NtrSkeleton lines={4} label={locale === "fr" ? "Chargement…" : "Loading starter items"} />
@@ -81,8 +92,8 @@ export const preview: NtrPreviewSpec = {
     },
     {
       id: "empty",
-      label: "3. Empty State",
-      render: ({ locale }) => (
+      label: "Empty State",
+      render: ({ locale, logAction }) => (
         <div style={{ padding: 20 }}>
           <NtrEmptyState
             title={locale === "fr" ? "Aucun élément" : "No items yet"}
@@ -91,13 +102,18 @@ export const preview: NtrPreviewSpec = {
                 ? "Créez votre premier élément ci-dessus pour tester la persistance Connect-RPC."
                 : "Create your first item above to test binary Connect-RPC persistence."
             }
+            action={
+              <NtrButton size="sm" variant="primary" onClick={() => logAction("empty.createClick")}>
+                {locale === "fr" ? "Créer un élément" : "Create item"}
+              </NtrButton>
+            }
           />
         </div>
       ),
     },
     {
       id: "error",
-      label: "4. Error Banner",
+      label: "Error Banner",
       render: ({ locale }) => (
         <div style={{ padding: 20 }}>
           <NtrAlert tone="danger" title={locale === "fr" ? "Échec de la requête" : "Request failed"}>
