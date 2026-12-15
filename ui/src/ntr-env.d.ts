@@ -2337,6 +2337,31 @@ declare module "@ntr-os/ui" {
     title?: string;
   }
 
+  export interface NtrRichTextTriggerItem {
+    id: string;
+    label: string;
+    subtitle?: string;
+    icon?: React.ReactNode;
+    insertMarkdown?: string;
+    insertText?: string;
+    href?: string;
+  }
+
+  export interface NtrRichTextTrigger {
+    id: string;
+    char: string;
+    minChars?: number;
+    items: (query: string) => NtrRichTextTriggerItem[] | Promise<NtrRichTextTriggerItem[]>;
+  }
+
+  export interface NtrRichTextEditorHandle {
+    clear: () => void;
+    focus: () => void;
+    insertText: (text: string) => void;
+    insertMarkdown: (markdown: string) => void;
+    getValue: () => string;
+  }
+
   export interface NtrRichTextEditorProps {
     value?: string;
     defaultValue?: string;
@@ -2370,6 +2395,17 @@ declare module "@ntr-os/ui" {
     acceptFiles?: string;
     maxFileSizeBytes?: number;
     onMention?: (principal: { id: string; sub: string; displayName: string; email: string }) => void;
+    variant?: "document" | "composer";
+    toolbarPosition?: "top" | "bottom";
+    submitOnEnter?: boolean;
+    onSubmit?: (value: string) => void | Promise<void>;
+    submitDisabled?: boolean;
+    submitLabel?: string;
+    triggers?: NtrRichTextTrigger[];
+    composerLeadingActions?: React.ReactNode;
+    composerTrailingActions?: React.ReactNode;
+    enableEmojiShortcodes?: boolean;
+    enableEmoticonAutoReplace?: boolean;
     ariaLabel?: string;
     className?: string;
     style?: React.CSSProperties;
@@ -2757,7 +2793,9 @@ declare module "@ntr-os/ui" {
   export const NtrDataGrid: React.FC<NtrDataGridProps>;
   export const NtrEntitySlots: React.FC<{ urn: string; className?: string }>;
   export const NtrEntityBadges: React.FC<{ urn: string; className?: string }>;
-  export const NtrRichTextEditor: React.FC<NtrRichTextEditorProps>;
+  export const NtrRichTextEditor: React.ForwardRefExoticComponent<
+    NtrRichTextEditorProps & React.RefAttributes<NtrRichTextEditorHandle>
+  >;
   export const NtrEntityLink: React.FC<NtrEntityLinkProps>;
 }
 
