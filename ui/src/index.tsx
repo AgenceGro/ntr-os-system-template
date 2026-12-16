@@ -104,22 +104,7 @@ const STARTER_CSS = `
  * - Arc UI primitives pre-exposed by the Core Shell via `@ntr-os/ui`
  * - Runtime Light/Dark theme inheritance via NTR-OS CSS custom properties
  */
-const DevPreviewHost = import.meta.env.DEV
-  ? React.lazy(() => import("./preview/PreviewHost.js"))
-  : null;
-
 export default function SystemApp({ path }: SystemAppProps) {
-  if (import.meta.env.DEV && DevPreviewHost && (path === "/__preview" || path.startsWith("/__preview/"))) {
-    return (
-      <React.Suspense fallback={null}>
-        <DevPreviewHost path={path} />
-      </React.Suspense>
-    );
-  }
-  return <StarterMainApp path={path} />;
-}
-
-function StarterMainApp({ path }: SystemAppProps) {
   const host = useNtrHost();
   const toast = useNtrToast();
   useNtrSystemStyles("acme-ntr-starter", STARTER_CSS);

@@ -11,7 +11,6 @@ const SHELL_SHARED_IMPORTS: Record<string, string> = {
   "react-dom/client": "/shared/react-dom-client.js",
   "@ntr-os/sdk": "/shared/ntr-sdk.js",
   "@ntr-os/ui": "/shared/ntr-ui.js",
-  "@ntr-os/preview": "/shared/ntr-preview.js",
 };
 
 const SHELL_EXTERNALS = Object.keys(SHELL_SHARED_IMPORTS);

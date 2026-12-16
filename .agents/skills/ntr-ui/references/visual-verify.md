@@ -1,33 +1,22 @@
 # Visual Verification & DOM Geometry Audit Playbook
 
-Never rely on "the JSX looks right" or `tsc`/`vite build` alone. Whenever a local dev server (`make dev` or `ui` preview) and a browser/Playwright tool are available, run this **3-part visual verification loop** before accepting UI work.
+Never rely on "the JSX looks right" or `tsc`/`vite build` alone. Always verify UI changes visually against the **real, populated local NTR-OS instance (`http://localhost:8080`)** with hot-reloaded frontend code (see `.agents/skills/ntr-dev/SKILL.md`).
 
 ---
 
 ## CRITICAL RULE: Always Capture Screenshots in Reduced Motion Mode
 
-Arc UI and NTR-OS Core Shell make extensive use of spring transitions, opacity fades, and entrance blurs (`motion/react`). Taking a screenshot with motion enabled frequently captures half-faded or blurry mid-transition frames.
+Arc UI and NTR-OS Core Shell use spring transitions, opacity fades, and entrance blurs (`motion/react`). Capturing a screenshot with motion enabled frequently catches half-faded or blurry mid-transition frames.
 
 **ALWAYS enforce reduced motion + disabled animations + loaded fonts before every screenshot:**
-- **Playwright (JS/TS):**
-  ```ts
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    reducedMotion: "reduce",
-  });
-  // Or on an existing page:
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: "...", animations: "disabled" });
-  ```
-- **Chrome DevTools / Browser MCP:**
-  - Set `prefers-reduced-motion: reduce` via media emulation (or inject `*, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }` into the audit session) and wait for `document.fonts.ready` + network idle before capturing.
+- **Autonomous (`pnpm ui:audit`):** Automatically sets native CDP `Emulation.setEmulatedMedia` (`prefers-reduced-motion: reduce`), injects a transition kill-switch, and awaits `document.fonts.ready`.
+- **Interactive Browser / Chrome DevTools MCP:** Emulate `prefers-reduced-motion: reduce` (or inject `*, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }`) and await `document.fonts.ready` before taking verification screenshots.
 
 ---
 
-## Step 1: Static Anti-Slop Sweep (Always Run)
+## Gate 1: Static Anti-Slop Sweep (Always Run)
 
-Run this quick grep over modified UI files (`ui/src/**`) and fix any unintended hits before opening the browser:
+Run this quick grep over modified UI files (`ui/src/**` or `ui/shell/src/**`) and fix unintended hits before verifying in the browser:
 
 ```bash
 # 1. Raw HTML form controls (prefer @ntr-os/ui NtrButton, NtrInput, NtrSelect, NtrCombobox)
@@ -42,9 +31,43 @@ grep -rnE "(padding|margin|gap)[^;]*\b(13|15|17|19|21|22|23|25)px\b" ui/src/
 
 ---
 
-## Step 2: DOM Geometry Audit Snippet (Run in Browser / Playwright)
+## Gate 2: Real-Page Verification Modes
 
-Evaluate this self-contained function inside the active page to detect misaligned neighboring controls, mismatched heights, unequal grid cards, horizontal overflow, and duplicate primary CTAs with pixel accuracy:
+Unless the developer already stated their preference, **ask upfront** which mode they want:
+
+### Mode 1 — Autonomous Headless Audit (`pnpm ui:audit`, Zero Extra Deps)
+Ensure local NTR-OS is running and your frontend is hot-attached (`ntr-dev`), then run:
+
+```bash
+# Core Shell route or /@ntr-ui / /@ntr-ui/lab:
+pnpm --filter @ntr-os/shell ui:audit /admin/iam --themes=light,dark --widths=1440,680 --strict
+pnpm --filter @ntr-os/shell ui:audit /@ntr-ui/lab --themes=light,dark --widths=1440,680 --strict
+
+# System route (from inside a System repo):
+(cd ui && pnpm ui:audit /notes --themes=light,dark --widths=1440,680,390 --strict)
+
+# Test as a different seeded persona (e.g., external guest):
+(cd ui && pnpm ui:audit /notes --email=guest@acme.test --themes=light,dark --widths=1440 --strict)
+```
+
+Open and visually inspect **every** printed PNG in `/tmp/ntr-ui-audit/` using your image-reading tool against the Gate 3 rubric, fix any defects (HMR updates live!), re-run until clean, and delete `/tmp/ntr-ui-audit/` before finishing.
+
+### Mode 2 — Interactive: Integrated Browser (Default for Interactive Mode)
+1. Ensure local NTR-OS is running and attach Vite HMR (`ntr dev attach .` for Core Shell, or `ntr dev attach . --ui-only` / `ntr dev attach .` for a System).
+2. Open **`http://localhost:8080/_ntr/dev/login?next=<route>`** in the integrated browser (`browser` subagent).
+3. Iterate live with the user using instant Vite HMR and the integrated browser's point-and-click-and-comment workflow.
+4. Run the inline DOM Geometry Audit snippet below whenever validating alignment or responsiveness.
+
+### Mode 3 — Interactive: Real Chrome (`chrome-devtools` MCP)
+1. Ensure local NTR-OS is running and attach Vite HMR (`ntr-dev`).
+2. Open or navigate to **`http://localhost:8080/_ntr/dev/login?next=<route>`** in real Chrome via `chrome-devtools` MCP (`new_page` / `navigate_page`).
+3. Use `evaluate_script` to run the DOM Geometry Audit snippet, `take_screenshot` to visually inspect, and `get_devtools_comments` (see `inspect-in-devtools` skill) to collaborate via Chrome DevTools comments.
+
+---
+
+## Inline DOM Geometry Audit Snippet (For Interactive Browser / Chrome DevTools)
+
+Evaluate this self-contained function on any live `http://localhost:8080` page:
 
 ```js
 (() => {
@@ -55,7 +78,6 @@ Evaluate this self-contained function inside the active page to detect misaligne
     return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && parseFloat(s.opacity) > 0;
   };
 
-  // 1. Horizontal overflow check
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) {
     issues.push({
       kind: "horizontal-overflow",
@@ -64,18 +86,11 @@ Evaluate this self-contained function inside the active page to detect misaligne
     });
   }
 
-  // 2. Sibling interactive control height & vertical-center parity within same horizontal row
-  const controlSelector = 'button, input:not([type="hidden"]), select, [role="combobox"], [role="tab"]';
-  const parents = new Set(
-    Array.from(document.querySelectorAll(controlSelector))
-      .filter(vis)
-      .map((el) => el.parentElement)
-      .filter(Boolean),
-  );
+  const controlSel = 'button, input:not([type="hidden"]), select, [role="combobox"], [role="tab"]';
+  const parents = new Set(Array.from(document.querySelectorAll(controlSel)).filter(vis).map((el) => el.parentElement).filter(Boolean));
   for (const parent of parents) {
-    const controls = Array.from(parent.children).filter((el) => el.matches(controlSelector) && vis(el));
+    const controls = Array.from(parent.children).filter((el) => el.matches(controlSel) && vis(el));
     if (controls.length < 2) continue;
-    // Group controls that sit on the same horizontal row (vertical centers within 16px)
     const rows = [];
     for (const el of controls) {
       const r = el.getBoundingClientRect();
@@ -86,53 +101,56 @@ Evaluate this self-contained function inside the active page to detect misaligne
     }
     for (const row of rows) {
       if (row.items.length < 2) continue;
-      const heights = row.items.map((x) => Math.round(x.r.height));
-      const centers = row.items.map((x) => Math.round(x.cy));
-      const dH = Math.max(...heights) - Math.min(...heights);
-      const dY = Math.max(...centers) - Math.min(...centers);
+      const hs = row.items.map((x) => Math.round(x.r.height));
+      const cys = row.items.map((x) => Math.round(x.cy));
+      const dH = Math.max(...hs) - Math.min(...hs);
+      const dY = Math.max(...cys) - Math.min(...cys);
       if (dH > 1 || dY > 2) {
         issues.push({
           kind: "sibling-control-misalignment",
-          parentClass: parent.className || parent.tagName,
+          parentClass: String(parent.className || parent.tagName).slice(0, 60),
           heightDeltaPx: dH,
           verticalCenterDeltaPx: dY,
           items: row.items.map((x) => ({
             tag: x.el.tagName,
-            text: (x.el.textContent || x.el.getAttribute("aria-label") || "").trim().slice(0, 32),
+            text: (x.el.textContent || x.el.getAttribute("aria-label") || "").trim().slice(0, 28),
             height: Math.round(x.r.height),
-            centerY: Math.round(x.cy),
           })),
         });
       }
     }
   }
 
-  // 3. Equal-height sibling cards in CSS Grid rows
   for (const grid of document.querySelectorAll("*")) {
-    if (!vis(grid)) continue;
-    if (getComputedStyle(grid).display !== "grid") continue;
+    if (!vis(grid) || getComputedStyle(grid).display !== "grid") continue;
     const cards = Array.from(grid.children).filter((el) => vis(el) && el.getBoundingClientRect().height >= 64);
     if (cards.length < 2) continue;
     const byTop = new Map();
     for (const c of cards) {
       const r = c.getBoundingClientRect();
-      const topBucket = Math.round(r.top / 4) * 4;
-      const list = byTop.get(topBucket) || [];
-      list.push({ c, h: Math.round(r.height) });
-      byTop.set(topBucket, list);
+      const bucket = Math.round(r.top / 4) * 4;
+      const list = byTop.get(bucket) || [];
+      list.push(Math.round(r.height));
+      byTop.set(bucket, list);
     }
-    for (const [, rowCards] of byTop.entries()) {
-      if (rowCards.length < 2) continue;
-      const hs = rowCards.map((x) => x.h);
+    for (const [, hs] of byTop.entries()) {
+      if (hs.length < 2) continue;
       const dH = Math.max(...hs) - Math.min(...hs);
       if (dH > 2) {
         issues.push({
           kind: "grid-row-height-mismatch",
-          gridClass: grid.className || grid.tagName,
+          gridClass: String(grid.className || grid.tagName).slice(0, 60),
           heights: hs,
           heightDeltaPx: dH,
         });
       }
+    }
+  }
+
+  for (const img of document.querySelectorAll("img")) {
+    if (!vis(img)) continue;
+    if (!img.complete || img.naturalWidth === 0) {
+      issues.push({ kind: "broken-image", src: img.getAttribute("src") || "" });
     }
   }
 
@@ -142,60 +160,9 @@ Evaluate this self-contained function inside the active page to detect misaligne
 
 ---
 
-## Step 3: Choose Verification Route & Inspect Visuals
+## Gate 3: Visual Self-Inspection Rubric (Fix-and-Re-Verify Loop)
 
-Unless the developer already stated their preference, **ask upfront** whether they want **Route A (Fast Headless Screenshots)** or **Route B (Interactive Live Browser)**.
-
-### Colocated `*.preview.tsx` Fixture Pattern (Auto-Discovered, Zero Prod Cost)
-Create a sibling `MyWidget.preview.tsx` beside `MyWidget.tsx` exporting `preview: NtrPreviewSpec`:
-
-```tsx
-import type { NtrPreviewSpec } from "./preview/types.js";
-import { MyWidget } from "./MyWidget.js";
-
-export const preview: NtrPreviewSpec = {
-  id: "my-widget",
-  title: "My Widget",
-  category: "Widgets",
-  states: [
-    { id: "populated", label: "1. Populated", render: ({ locale }) => <MyWidget locale={locale} /> },
-    { id: "empty", label: "2. Empty", render: () => <MyWidget items={[]} /> },
-    { id: "narrow", label: "3. Narrow (390px)", width: 390, render: () => <MyWidget /> },
-  ],
-};
-
-export default preview;
-```
-
-### Route A — Fast Headless Screenshots (`pnpm preview:shot`, ~3–5s, Zero Extra Deps)
-The built-in `scripts/preview-shot.mjs` CLI uses local Chrome/Chromium via CDP with native `prefers-reduced-motion: reduce`, `&motion=reduce` CSS/Framer kill-switch, `2x` Retina DPR, automatic `window.__NTR_AUDIT__()` geometry checks, and automatic full-page + per-state 1:1 cropped PNGs:
-
-```bash
-# Core Shell (auto-boots Vite on an ephemeral port and cleans up automatically):
-pnpm --filter @ntr-os/shell preview:shot managed-topbar --themes=light,dark --locales=en,fr --strict
-
-# Third-party System (against running `make dev` on http://localhost:8080):
-(cd ui && pnpm preview:shot starter-items --themes=light,dark --locales=en,fr --strict)
-
-# List all discovered *.preview.tsx fixtures:
-pnpm preview:shot --list
-```
-
-Open and visually inspect **every** printed full-page and cropped state PNG with your image-reading tool (`read_file` / `Read`) against the Step 4 rubric, then remove `/tmp/ntr-preview-shots` when done.
-
-### Route B — Interactive Live Browser (Co-Design, Live Motion & Inline Annotations)
-1. Start the dev server (`pnpm --filter @ntr-os/shell dev` for Core Shell, or `make dev` for a System).
-2. Open the live preview URL in the browser:
-   - Core Shell: `http://localhost:5173/?preview=<id>&theme=dark&locale=en`
-   - System: `http://localhost:8080/<system-base>/__preview?preview=<id>`
-3. Toggle Light/Dark, EN/FR, Live vs. Reduced motion, and the built-in **Geometry OK / Issues** pill directly in the preview bar.
-4. For any screenshot taken inside the interactive browser, append `&motion=reduce` so Arc UI transitions settle deterministically even in sandboxed webviews.
-
----
-
-## Step 4: Visual Self-Inspection Rubric (Fix-and-Re-Capture Loop)
-
-Look directly at every captured full-page and cropped screenshot and verify all 6 points. If **any** fails, fix the code, **re-capture the affected screenshot** (still in reduced-motion mode), and re-inspect (up to 3 iterations):
+Look directly at every captured screenshot (or live view) and verify all 6 points. If **any** fails, fix the code, re-capture (still in reduced-motion mode), and re-inspect (up to 3 tight iterations):
 
 - [ ] **Clear flow (1-second squint test):** Immediate primary focal point, natural top-left → bottom-right reading flow, and at most **one** `variant="primary"` CTA visible.
 - [ ] **Horizontal row parity:** Neighboring buttons, inputs, selects, search fields, and chips have identical heights (`Δ ≤ 1px`) and sit on the exact same vertical center axis (`Δ ≤ 2px`).

@@ -1,11 +1,13 @@
 ---
 name: ntr-ui
-description: NTR-UI — First-party NTR-OS spatial architecture, component-reuse, theming, motion, accessibility, and visual-verification workflow for NTR-OS Systems. Always read and apply automatically when building, redesigning, polishing, or auditing React UI inside an NTR-OS System. Transparently delegates to /arc-pro and Arc MCP when available.
+description: NTR-UI — First-party NTR-OS spatial architecture, component-reuse, theming, motion, accessibility, and real-environment visual-verification workflow for NTR-OS Systems and Core Shell. Always read and apply automatically when building, redesigning, polishing, or auditing React UI inside NTR-OS. Transparently delegates to /arc-pro and Arc MCP when available.
 ---
 
 # NTR-UI — Spatial, Component & Visual Engineering Skill
 
-Use this workflow **automatically** whenever creating, redesigning, polishing, or auditing React UI inside an NTR-OS System. Its goal is to eliminate "LLM UI drift" — aimless layouts, misaligned neighboring controls, mismatched heights, ad-hoc flex soup, and reinvented components — and to verify every UI change **visually with real screenshots**.
+Use this workflow **automatically** whenever creating, redesigning, polishing, or auditing React UI inside NTR-OS Core Shell (`ui/shell`, `ui/ntr-ui`) or any NTR-OS System (`systems/*/ui` or external repos). Its goal is to eliminate "LLM UI drift" — aimless layouts, misaligned neighboring controls, mismatched heights, ad-hoc flex soup, and reinvented components — and to verify every UI change **visually against the real local NTR-OS instance (`http://localhost:8080`)**.
+
+For booting, reusing, and hot-attaching the shared local NTR-OS environment (`~/.ntr/local`), follow **`ntr-dev`** (`.agents/skills/ntr-dev/SKILL.md`).
 
 ---
 
@@ -14,7 +16,7 @@ Use this workflow **automatically** whenever creating, redesigning, polishing, o
 Before writing a single line of JSX, follow this strict **3-tier primitive lookup**:
 
 ### Tier 1 — `@ntr-os/ui` First (Zero Bundle Cost)
-Always inspect `ui/src/ntr-env.d.ts` and reuse the **60+ Arc primitives and Pro-grade components pre-exposed by the NTR-OS Core Shell** via `@ntr-os/ui`:
+Always inspect `ui/src/ntr-env.d.ts` (or browse live at `http://localhost:8080/@ntr-ui` in dev mode) and reuse the **60+ Arc primitives and Pro-grade components pre-exposed by the NTR-OS Core Shell** via `@ntr-os/ui`:
 - **Actions & Menus:** `NtrButton`, `NtrDropdownMenu`, `NtrCopyButton`, `NtrConfirmPopover`
 - **Inputs & Pickers:** `NtrInput`, `NtrSearchField`, `NtrSelect`, `NtrCombobox`, `NtrDatePicker`, `NtrDateReel`, `NtrChipGroup`, `NtrCheckbox`, `NtrSwitch`, `NtrEmojiPicker`, lazy **`NtrRichTextEditor`** (**never bundle your own TipTap**)
 - **Overlays & Layout:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrSpotlightCard`, `NtrSpotlightGroup`, `NtrPopover*`, `NtrTooltip`, `NtrCard`, `NtrResizablePanels`, `NtrReorderableList`
@@ -107,33 +109,32 @@ Every interactive control placed in the same horizontal row (toolbar, filter bar
 
 ---
 
-## 5. NTR Preview Studio v2 (`*.preview.tsx`) & Visual Verification Loop
+## 5. Real-Environment Visual Verification (`http://localhost:8080`)
 
 **Do NOT accept or report UI work as complete after only running `tsc` / `vite build`.**
+**NEVER create fake `*.preview.tsx` fixture files or mock shells** — verify directly on the real, populated local NTR-OS instance (`http://localhost:8080`).
 
-### A. Choose Verification Mode First (Ask the Developer by Default)
-Before starting visual verification on a UI slice — unless the developer already specified their preference — **ask which workflow they prefer**:
-1. **Fast Headless Screenshots (`pnpm preview:shot`)** — *fastest for autonomous iteration (~0.5s per warm pass)*: author/update a colocated `<Component>.preview.tsx` fixture, run `pnpm preview:shot <id> --widths=1440,680,390 --themes=light,dark --locales=en,fr --strict` (warm background Chrome/Vite daemon, in-page CDP state switching, 2× Retina, native `prefers-reduced-motion: reduce`, isolated per-state PNGs + expanded geometry/contrast/touch/token audit), inspect every PNG visually, fix until 0 errors, and clean up temporary shots.
-2. **Interactive Live Browser (NTR Preview Studio v2)** — *best for co-design, testing live animations/popovers, and dropping direct feedback*: open `/?preview=<id>` (Core Shell) or `/<system>/__preview?preview=<id>` (Systems, served automatically from Core via `@ntr-os/preview` -> `/shared/ntr-preview.js`).
+### A. Ask Verification Mode Upfront (Unless Already Specified)
+Before verifying a UI slice — unless the developer already specified their preference — **ask which of the 3 modes they want**:
+1. **Autonomous (`pnpm ui:audit <route>`)** — headless CDP check against real `http://localhost:8080` via `/_ntr/dev/login`, enforcing native `prefers-reduced-motion: reduce`, running the DOM geometry/overflow/broken-image/console audit across Light & Dark and desktop/narrow widths, and saving 2× Retina PNGs to `/tmp/ntr-ui-audit/` for visual self-inspection and fix-loop.
+2. **Interactive — Integrated Browser** *(default when the user asks for "interactive mode")* — ensure the shared local NTR-OS stack is running + hot-attach Vite HMR (see `ntr-dev`), then open `http://localhost:8080/_ntr/dev/login?next=<route>` in the integrated browser (`browser` subagent) for live HMR + point-and-click-and-comment co-design.
+3. **Interactive — Real Chrome (`chrome-devtools` MCP)** *(when the user asks for a real Chrome window)* — open/attach to the same live `http://localhost:8080/_ntr/dev/login?next=<route>` URL in real Chrome via `chrome-devtools` MCP (and use `inspect-in-devtools` / `get_devtools_comments` for interactive DevTools commenting).
 
-### B. Colocated `*.preview.tsx` Fixtures & Studio v2 Capabilities
-Every non-trivial component or view you build or redesign **should have a colocated sibling `<Component>.preview.tsx` fixture** exporting `export const preview: NtrPreviewSpec` (`id`, `title`, `category`, optional `componentName`/`controls`/`tags`, and named `states` covering populated, loading, empty, error, narrow widths, and open/active variants):
-- **Single-state-at-a-time stage:** Studio renders one active variant at a time cleanly; navigate via the sidebar fixture→state tree, topbar variant switcher, `[` / `]` shortcuts, or `Cmd+K` fuzzy jump.
-- **Declarative `controls` & Copy JSX:** Declare optional typed `controls` (`boolean`, `select`, `text`, `number`) on a spec or state — read them via `ctx.controls` and optionally provide `jsx: (controls) => string` for 1-click Copy JSX.
-- **Live Mock Shell & Actions Tab:** Components calling `useNtrToast`, `useNtrConfirm`, `useNtrEntityInspector`, `useNtrTopbar`, `useNtrSidebar`, or `navigate` work interactively inside the stage and log every call in the **Actions** tab.
-- **Full NTR-OS Environment & Overlays:** Test Light/Dark, all 5 Surface Skins, 8 Accents, Density (`compact`/`comfortable`), Font Scale (`sm`–`xl`), EN/FR, Principal (`INTERNAL`/`EXTERNAL`), drag-to-resize viewport presets (`Full`, `680px`, `768px`, `390px`), 4px/8px Baseline Grid (`G`), Hover Bounding-Box Ruler, Visual Audit click-to-highlight, Pin Comment -> Copy LLM Prompt, and the built-in **`@ntr-os/ui` Catalog**.
-- **Zero Production Bytes:** Strictly gated behind `import.meta.env.DEV` in Systems and Core Shell; Core's Studio engine itself is code-split behind `/shared/ntr-preview.js` so normal production loads download zero extra bytes.
+### B. Isolated Component Experiments (`/@ntr-ui` & `/@ntr-ui/lab`)
+When working on an isolated `@ntr-os/ui` primitive or comparing visual variations side-by-side before placing them on a page:
+- Browse live primitives inside the real Shell at **`http://localhost:8080/@ntr-ui`** (dev-only; 0 production bytes).
+- Drop temporary side-by-side variations into **`ui/shell/src/dev/NtrUiLab.tsx`** and view them with instant HMR at **`http://localhost:8080/@ntr-ui/lab`** (real themes, skins, accents, density, and Managed Chrome). Reset `NtrUiLab.tsx` to its placeholder before committing.
 
-### C. Mandatory 3-Stage Verification Loop (Static + Expanded Audit + Visual Screenshots)
-Run all three gates (details and scripts in [`references/visual-verify.md`](references/visual-verify.md)):
-
+### C. Mandatory 3-Gate Verification Loop (Static + DOM Audit + Visual Inspection)
+Run all three gates (details and snippet in [`references/visual-verify.md`](references/visual-verify.md)):
 1. **Gate 1 — Static Anti-Slop & Build Check:**
-   - Grep modified `ui/src/**` files for banned raw `<button`/`<input`/`<select`/`<textarea`, hardcoded hex colors, non-4px arbitrary spacing, and non-English symbols.
-   - Run `(cd ui && pnpm build)` and confirm zero TypeScript or Vite errors.
-2. **Gate 2 — Expanded NTR-UI Audit (`window.__NTR_AUDIT__()`):**
-   - Run `pnpm preview:shot <id> --widths=1440,680 --themes=light,dark --strict` (use `--strict-all` to also gate on WCAG AA contrast, mobile touch targets `< 36px`, missing image `alt`, and inline hardcoded color warnings; `--stop-daemon` tears down the warm daemon if needed).
-   - Confirm: zero horizontal sibling controls with `Δheight > 1px` or `ΔcenterY > 2px`, zero unequal-height cards in the same grid row, zero horizontal overflow (`scrollWidth > clientWidth`) at `390px` / `680px` / `1440px`, zero broken images, and zero console errors.
+   - Grep modified UI files for banned raw `<input`/`<select`/`<textarea`, hardcoded hex colors, non-4px arbitrary spacing, and non-English symbols.
+   - Run `pnpm build` (or `pnpm --filter @ntr-os/shell build` for Core Shell) and confirm zero TypeScript or Vite errors.
+2. **Gate 2 — Real-Page DOM Geometry & Console Audit:**
+   - Ensure local NTR-OS is running (`ntr-dev`) and the target frontend is hot-attached (`ntr dev attach .` or `ntr dev attach . --ui-only`).
+   - Run `pnpm ui:audit <route> --themes=light,dark --widths=1440,680 --strict` (or evaluate the DOM audit snippet in Interactive Mode).
+   - Confirm: zero horizontal overflow (`scrollWidth > clientWidth`), zero horizontal sibling controls with `Δheight > 1px` or `ΔcenterY > 2px`, zero unequal-height grid cards, zero broken images, and zero console errors.
 3. **Gate 3 — Visual Screenshot Self-Inspection (ALWAYS Reduced Motion!):**
-   - **CRITICAL: Always enable `prefers-reduced-motion: reduce`** (`&motion=reduce` + native CDP/Playwright `reducedMotion: "reduce"` + `document.fonts.ready`) before taking screenshots! Arc UI uses smooth fade/spring entrances that cause mid-transition screenshots to look faded or blurry if motion is left enabled.
-   - Inspect isolated per-state PNGs across Light & Dark (plus `fr` and narrow `680px`/`390px` widths when applicable) using your image-reading capability against the 6-point rubric in [`references/visual-verify.md`](references/visual-verify.md).
-   - **Fix-and-re-capture loop:** If either the audit OR your visual inspection catches a defect, fix it, **re-capture** (~0.5s via warm daemon), and visually confirm the fix (up to 3 tight iterations). Delete temporary `/tmp/ntr-preview-shots/` or `/tmp/ntr-ui-verify/` files before finishing so none are committed to git.
+   - **CRITICAL:** Always enforce `prefers-reduced-motion: reduce` + `document.fonts.ready` before capturing screenshots so Arc spring animations never blur mid-frame.
+   - Inspect screenshots across Light & Dark (and narrow `680px`/`390px` widths when relevant) against the 6-point rubric in [`references/visual-verify.md`](references/visual-verify.md).
+   - Fix any defect, let Vite HMR update instantaneously, re-verify, and remove `/tmp/ntr-ui-audit/` when done.
