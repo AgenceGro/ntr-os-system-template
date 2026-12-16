@@ -60,7 +60,29 @@ ntr dev attach .
 - Ensures the System's Postgres DB (`sys_<hash>`) and migrations are applied idempotently on the shared local Postgres.
 - Starts a lightweight `pdp-dev-<hash>` sidecar overlay bridging `host.docker.internal:9090`, registers its manifest/policies in `~/.ntr/local/attached/<hash>/`, and supervises host `go run ./cmd/server` + Vite HMR + `.proto` descriptor regeneration.
 
-### D. Detaching Overrides
+### D. Simultaneous Multi-Repo + Core Local Dev (Zero Port Collisions)
+Every repo attached via `ntr dev attach .` gets a **deterministic, collision-free port** (Core Shell on `:5173`, each System UI in `5200–5899`, each System Go backend in `9100–9899` derived from its `system_id` hash). You can work on Core and multiple Systems at the same time onto the same `http://localhost:8080`:
+
+- **Separate terminals / concurrent agents:**
+  - Terminal 1 (`ntr-os`): `ntr dev attach .` (Core Shell HMR `:5173`; run `ntr dev rebuild-core . --services=ntr-core-services` after Core Go edits)
+  - Terminal 2 (`ntr-os-tickets`): `ntr dev attach .` (full-stack Go + Vite HMR)
+  - Terminal 3 (`ntr-os-comms`): `ntr dev attach . --ui-only` (Vite HMR only; mirrored backend untouched)
+- **Single-command workspace manifest (`~/.ntr/local/workspace.yaml`):**
+  ```yaml
+  core: ~/Code/ntr-os
+  systems:
+    - path: ~/Code/ntr-os-tickets
+      mode: ui-only
+    - path: ~/Code/ntr-os-comms
+      mode: full-stack
+  ```
+  Run `ntr dev up --workspace` to boot/reuse `~/.ntr/local` and attach all listed repos in one command (`Ctrl+C` detaches all cleanly).
+- **Live Dev HUD & Self-Healing Fallback:**
+  - Attached System icons in the App Dock show a subtle **tinted orange border**; hovering reveals live port, mode, and attachment state.
+  - Click the bottom-left **DEV** pill in the App Dock to inspect live attached slices, switch seeded personas in 1 click, or prune stale overrides.
+  - If a host Vite server stops unexpectedly, `ntr-gateway` automatically falls back to the mirrored container's `entry.js` instead of returning 502.
+
+### E. Detaching Overrides
 - Stopping `ntr dev attach` (`Ctrl+C`) automatically removes its entry from `dev-overrides.json`.
 - If running Vite/Go manually or cleaning up stale overrides:
   ```bash
