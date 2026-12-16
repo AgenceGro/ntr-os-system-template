@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file ntr/mcp/v1/mcp.proto.
  */
 export const file_ntr_mcp_v1_mcp: GenFile = /*@__PURE__*/
-  fileDesc("ChRudHIvbWNwL3YxL21jcC5wcm90bxIKbnRyLm1jcC52MSJpCgtUb29sT3B0aW9ucxIPCgdlbmFibGVkGAEgASgIEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEQoJcmVhZF9vbmx5GAQgASgIEhMKC2Rlc3RydWN0aXZlGAUgASgIOk0KBHRvb2wSHi5nb29nbGUucHJvdG9idWYuTWV0aG9kT3B0aW9ucxidjwMgASgLMhcubnRyLm1jcC52MS5Ub29sT3B0aW9uc1IEdG9vbEKgAQoOY29tLm50ci5tY3AudjFCCE1jcFByb3RvUAFaOmdpdGh1Yi5jb20vYWNtZS9udHItc3lzdGVtLXN0YXJ0ZXIvZ2VuL2dvL250ci9tY3AvdjE7bWNwdjGiAgNOTViqAgpOdHIuTWNwLlYxygIKTnRyXE1jcFxWMeICFk50clxNY3BcVjFcR1BCTWV0YWRhdGHqAgxOdHI6Ok1jcDo6VjFiBnByb3RvMw", [file_google_protobuf_descriptor]);
+  fileDesc("ChRudHIvbWNwL3YxL21jcC5wcm90bxIKbnRyLm1jcC52MSK7AQoLVG9vbE9wdGlvbnMSDwoHZW5hYmxlZBgBIAEoCBIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhEKCXJlYWRfb25seRgEIAEoCBITCgtkZXN0cnVjdGl2ZRgFIAEoCBISCgphZ2VudF9oaW50GAYgASgJEhoKEnByZXNlbmNlX3Vybl9maWVsZBgHIAEoCRIgChhkaXNhYmxlX2FtYmllbnRfcHJlc2VuY2UYCCABKAg6TQoEdG9vbBIeLmdvb2dsZS5wcm90b2J1Zi5NZXRob2RPcHRpb25zGJ2PAyABKAsyFy5udHIubWNwLnYxLlRvb2xPcHRpb25zUgR0b29sQqABCg5jb20ubnRyLm1jcC52MUIITWNwUHJvdG9QAVo6Z2l0aHViLmNvbS9hY21lL250ci1zeXN0ZW0tc3RhcnRlci9nZW4vZ28vbnRyL21jcC92MTttY3B2MaICA05NWKoCCk50ci5NY3AuVjHKAgpOdHJcTWNwXFYx4gIWTnRyXE1jcFxWMVxHUEJNZXRhZGF0YeoCDE50cjo6TWNwOjpWMWIGcHJvdG8z", [file_google_protobuf_descriptor]);
 
 /**
  * ToolOptions configures opt-in exposure of a gRPC RPC through the NTR-OS MCP Gateway.
@@ -55,6 +55,30 @@ export type ToolOptions = Message<"ntr.mcp.v1.ToolOptions"> & {
    * @generated from field: bool destructive = 5;
    */
   destructive: boolean;
+
+  /**
+   * Optional factual guidance appended to the tool's MCP description and surfaced as a secondary
+   * text block on tools/call responses (keeps content[0] pure JSON).
+   *
+   * @generated from field: string agent_hint = 6;
+   */
+  agentHint: string;
+
+  /**
+   * Optional dot-path into the response message (e.g. "ticket.urn", "note.urn", "urn") identifying
+   * the canonical ntr:// resource URN for ambient auto-presence and conditional presence hints.
+   * When empty, ntr-mcp safely auto-detects a single canonical ntr:// URN on non-list single-resource RPCs.
+   *
+   * @generated from field: string presence_urn_field = 7;
+   */
+  presenceUrnField: string;
+
+  /**
+   * Explicit opt-out preventing this RPC from triggering ambient auto-presence or presence hints.
+   *
+   * @generated from field: bool disable_ambient_presence = 8;
+   */
+  disableAmbientPresence: boolean;
 };
 
 /**

@@ -35,9 +35,18 @@ type ToolOptions struct {
 	// Hints to MCP clients that this tool does not mutate state.
 	ReadOnly bool `protobuf:"varint,4,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
 	// Hints to MCP clients (e.g., Claude) to prompt user confirmation before execution.
-	Destructive   bool `protobuf:"varint,5,opt,name=destructive,proto3" json:"destructive,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Destructive bool `protobuf:"varint,5,opt,name=destructive,proto3" json:"destructive,omitempty"`
+	// Optional factual guidance appended to the tool's MCP description and surfaced as a secondary
+	// text block on tools/call responses (keeps content[0] pure JSON).
+	AgentHint string `protobuf:"bytes,6,opt,name=agent_hint,json=agentHint,proto3" json:"agent_hint,omitempty"`
+	// Optional dot-path into the response message (e.g. "ticket.urn", "note.urn", "urn") identifying
+	// the canonical ntr:// resource URN for ambient auto-presence and conditional presence hints.
+	// When empty, ntr-mcp safely auto-detects a single canonical ntr:// URN on non-list single-resource RPCs.
+	PresenceUrnField string `protobuf:"bytes,7,opt,name=presence_urn_field,json=presenceUrnField,proto3" json:"presence_urn_field,omitempty"`
+	// Explicit opt-out preventing this RPC from triggering ambient auto-presence or presence hints.
+	DisableAmbientPresence bool `protobuf:"varint,8,opt,name=disable_ambient_presence,json=disableAmbientPresence,proto3" json:"disable_ambient_presence,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ToolOptions) Reset() {
@@ -105,6 +114,27 @@ func (x *ToolOptions) GetDestructive() bool {
 	return false
 }
 
+func (x *ToolOptions) GetAgentHint() string {
+	if x != nil {
+		return x.AgentHint
+	}
+	return ""
+}
+
+func (x *ToolOptions) GetPresenceUrnField() string {
+	if x != nil {
+		return x.PresenceUrnField
+	}
+	return ""
+}
+
+func (x *ToolOptions) GetDisableAmbientPresence() bool {
+	if x != nil {
+		return x.DisableAmbientPresence
+	}
+	return false
+}
+
 var file_ntr_mcp_v1_mcp_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
@@ -127,13 +157,17 @@ var File_ntr_mcp_v1_mcp_proto protoreflect.FileDescriptor
 const file_ntr_mcp_v1_mcp_proto_rawDesc = "" +
 	"\n" +
 	"\x14ntr/mcp/v1/mcp.proto\x12\n" +
-	"ntr.mcp.v1\x1a google/protobuf/descriptor.proto\"\x9c\x01\n" +
+	"ntr.mcp.v1\x1a google/protobuf/descriptor.proto\"\xa3\x02\n" +
 	"\vToolOptions\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1b\n" +
 	"\tread_only\x18\x04 \x01(\bR\breadOnly\x12 \n" +
-	"\vdestructive\x18\x05 \x01(\bR\vdestructive:M\n" +
+	"\vdestructive\x18\x05 \x01(\bR\vdestructive\x12\x1d\n" +
+	"\n" +
+	"agent_hint\x18\x06 \x01(\tR\tagentHint\x12,\n" +
+	"\x12presence_urn_field\x18\a \x01(\tR\x10presenceUrnField\x128\n" +
+	"\x18disable_ambient_presence\x18\b \x01(\bR\x16disableAmbientPresence:M\n" +
 	"\x04tool\x12\x1e.google.protobuf.MethodOptions\x18\x9d\x8f\x03 \x01(\v2\x17.ntr.mcp.v1.ToolOptionsR\x04toolB\xa0\x01\n" +
 	"\x0ecom.ntr.mcp.v1B\bMcpProtoP\x01Z:github.com/acme/ntr-system-starter/gen/go/ntr/mcp/v1;mcpv1\xa2\x02\x03NMX\xaa\x02\n" +
 	"Ntr.Mcp.V1\xca\x02\n" +

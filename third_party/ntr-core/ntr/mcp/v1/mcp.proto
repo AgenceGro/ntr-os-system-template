@@ -17,6 +17,15 @@ message ToolOptions {
   bool read_only = 4;
   // Hints to MCP clients (e.g., Claude) to prompt user confirmation before execution.
   bool destructive = 5;
+  // Optional factual guidance appended to the tool's MCP description and surfaced as a secondary
+  // text block on tools/call responses (keeps content[0] pure JSON).
+  string agent_hint = 6;
+  // Optional dot-path into the response message (e.g. "ticket.urn", "note.urn", "urn") identifying
+  // the canonical ntr:// resource URN for ambient auto-presence and conditional presence hints.
+  // When empty, ntr-mcp safely auto-detects a single canonical ntr:// URN on non-list single-resource RPCs.
+  string presence_urn_field = 7;
+  // Explicit opt-out preventing this RPC from triggering ambient auto-presence or presence hints.
+  bool disable_ambient_presence = 8;
 }
 
 extend google.protobuf.MethodOptions {
