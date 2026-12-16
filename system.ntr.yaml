@@ -4,7 +4,7 @@ system:
   display_name: Starter System
   version: 0.1.0
   min_core_version: 0.1.0
-  description: Template NTR-OS System demonstrating manifests, custom animated SVG rail icons, Rego policies, and MCP tools.
+  description: Clean NTR-OS System starter demonstrating manifests, custom animated SVG rail icons, Rego policies, and Connect-RPC.
   branding:
     short_name: STR
     tagline: Custom NTR-OS System
@@ -27,8 +27,8 @@ i18n:
   bundles_dir: ui/locales
 
 modules:
-  - name: items
-    proto_package: acme.ntr.starter.items.v1
+  - name: app
+    proto_package: acme.ntr.starter.v1
 
 infrastructure:
   postgres:
@@ -50,10 +50,6 @@ workloads:
       min: 1
       max: 2
 
-events:
-  publishes:
-    - acme.ntr.starter.items.v1.ItemCreatedEvent
-
 security:
   rego_dir: /policies
   roles_file: /policies/roles.yaml
@@ -62,57 +58,10 @@ ui:
   bundle: /ui/dist
   mount_path: /starter
   nav_items:
-    - label: Items
-      path: /starter/items
-      icon: box
-      required_permission: starter.items.read
-  widgets:
-    - id: starter-overview-kpi
-      title: Starter inventory
-      title_i18n: {fr: "Inventaire"}
-      description: Browse the latest items.
-      export_name: StarterOverviewWidget
-      preview_export_name: StarterOverviewPreview
-      required_permission: starter.items.read
-      default_size: {width: 4, height: 2}
-      min_size: {width: 2, height: 2}
-      max_size: {width: 12, height: 6}
-      supported_sizes: [{width: 3, height: 2}, {width: 4, height: 2}, {width: 6, height: 3}]
-      expandable: true
-      chrome: standard
-      configuration:
-        schema: acme.ntr.starter.items.v1.InventoryWidgetConfig
-        version: 1
-        defaults_json: '{"limit":3}'
-  slots:
-    - slot_id: starter-item-notes
-      placement: entity_panel
-      target_urn_pattern: ntr://acme.internal/ntr/starter/item/*
-      title: Item activity
-      export_name: ItemActivityPanel
-      required_permission: starter.items.read
-      priority: 10
-  actions:
-    - id: create_item
-      label: Create starter item
-      description: Quick-create a new item directly from the Core Shell Cmd+K palette
-      keywords: ["add", "new", "item"]
-      icon: plus
-      target_rpc: /acme.ntr.starter.items.v1.ItemService/CreateItem
-      required_permission: starter.items.write
-      success_redirect_template: /starter/items/{{id}}
-      inputs:
-        - name: title
-          label: Item title
-          kind: text
-          required: true
-          placeholder: Quarterly checklist
-          field_number: 1
-
-seeding:
-  supported: true
-  service_rpc: ntr.dev.v1.SeedService/Seed
-  profiles: ["minimal", "realistic"]
+    - label: Overview
+      path: /starter
+      icon: home
+      required_permission: starter.read
 
 access_defaults:
   suggested_audience: assigned_only

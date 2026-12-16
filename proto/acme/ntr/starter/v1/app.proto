@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package acme.ntr.starter.v1;
+
+import "google/protobuf/timestamp.proto";
+import "ntr/options/v1/options.proto";
+
+message GetInfoRequest {}
+
+message GetInfoResponse {
+  string system_id = 1;
+  bool database_connected = 2;
+  google.protobuf.Timestamp server_time = 3;
+}
+
+service AppService {
+  rpc GetInfo(GetInfoRequest) returns (GetInfoResponse) {
+    option (.ntr.options.v1.auth) = {
+      required_permission: "starter.read"
+    };
+  }
+}

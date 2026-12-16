@@ -22,7 +22,7 @@ Always inspect `ui/src/ntr-env.d.ts` (or browse live at `http://localhost:8080/@
 - **Overlays & Layout:** `NtrDialog*`, `NtrDrawer*`, `useNtrDrawerItem`, `NtrSpotlightCard`, `NtrSpotlightGroup`, `NtrPopover*`, `NtrTooltip`, `NtrCard`, `NtrResizablePanels`, `NtrReorderableList`
 - **Navigation:** `NtrTabs*`, `NtrSegmentedControl`
 - **Data, Identity & Status:** `NtrDataGrid` (virtualized editable grid), `NtrLineChart`, `NtrSparkline`, `NtrGauge`, `NtrSplitBar`, `NtrAnimatedCounter`, `NtrPrincipalChip`, `NtrAvatar`, `NtrAvatarGroup`, `useNtrPrincipals` (**never render raw `principal:...` IDs**), `NtrMetricCard`, `NtrUsageMeter`, `NtrProgress`, `NtrBadge`, `NtrKbd`, `StatusDot`
-- **Feedback:** `NtrAlert`, `NtrEmptyState`, anti-flicker `NtrSkeleton` (`delayMs={150}` default), `NtrTextShimmer`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
+- **Feedback:** `NtrAlert`, `NtrEmptyState`, anti-flicker `NtrSkeleton` (`delayMs={150}` default), `NtrTextShimmer`, `NtrValueRoll`, `Banner`, `PageHeader`, `Card`, `SystemErrorBoundary`
 - **Cross-System Core Widgets:** `NtrResourcePicker` / `NtrEntityPicker`, `NtrEntityLink`, `NtrPrincipalSelector`, `NtrEntitySlots`, `NtrEntityBadges`, `NtrEntityActions`, `NtrPinButton`, `NtrFilePreview`
 - **Drop-In SDK Components (`@ntr-os/sdk`):** `NtrConnectButton`, `NtrFilePicker`, `NtrGuestInviteModal`, `NtrCommentComposer`, `NtrActivityTimeline`, `NtrShareDialog`, `NtrEmbedBlockHost`
 
@@ -97,6 +97,22 @@ Every interactive control placed in the same horizontal row (toolbar, filter bar
   - Card footer/actions: `margin-top: auto;` — or use `grid-template-rows: subgrid` when internal headers/metrics must align across sibling cards.
 - **Overflow & French Copy Resilience:** French UI labels are typically **20–30% longer** than English. Always set `min-width: 0` on flex/grid children, `white-space: nowrap; flex-shrink: 0` on buttons/badges/timestamps, and `overflow: hidden; text-overflow: ellipsis` or `line-clamp` on dynamic titles/descriptions so long strings never break row height or overflow horizontally.
 
+### D. Unified Concentric Radius Ramp (Zero Radius Drift)
+Never hardcode arbitrary pixel radii (`7px`, `9px`, `10px`, `18px`) per component. Every rounded corner in NTR-OS MUST obey the strictly monotonic global token scale (`outer >= inner`):
+- **Micro** (badges, kbd shortcuts, inline tags): `5px–6px` (or `var(--radius-pill)` / `9999px` strictly for true circles like avatars & status dots).
+- **Controls** (`var(--radius-control)` — `8px` compact / `9px` comfortable): buttons, inputs, search fields, selects, tab bar shells, segmented control shells.
+- **Panels & Lists** (`var(--radius-panel)` — `10px` compact / `12px` comfortable): cards, list groups, tables, tiles, dropdown menus, popovers.
+- **Surfaces & Modals** (`var(--radius-surface)` — `14px` compact / `16px` comfortable): dialogs, drawers, shell floating frame.
+- **Concentric nesting rule:** Any inset element inside a rounded container MUST compute `innerRadius = outerRadius - padding` (e.g. `calc(var(--radius-control) - 3px)` for active tab pills, `calc(var(--radius-panel) - 4px)` for inset row hovers). Never let a smaller control look rounder than the panel or list container below/around it.
+
+### E. Directional Value-Swap Motion Rule (Arc Value Roll)
+Pure Arc controls (`NtrSelect`, `NtrDatePicker`, `NtrNumberField`) animate displayed value changes with a **directional vertical roll + soft blur (`2px`)**. Whenever you build a custom picker, popover trigger, status pill, priority/team/assignee selector, or interactive field that swaps its displayed value, **NEVER snap text or icons in 1 frame**:
+- **Use `<NtrValueRoll />` from `@ntr-os/ui` (Preferred — Zero Boilerplate):** Wrap the trigger's displayed icon/label in `<NtrValueRoll valueKey={selected.id} index={selectedIndex}>...</NtrValueRoll>`. Moving to a later/higher option automatically rolls up from below (`y: +5px -> 0`), moving to an earlier/lower option drops down from above (`y: -5px -> 0`), with `2px` soft blur (`motionTokens.blur.subtle`), opacity crossfade, `mode="popLayout"`, `initial={false}`, and an automatic instant crossfade under `prefers-reduced-motion`.
+- **Companion Popover Trigger Physics:**
+  - **No trigger press-scale on popover anchors** (Radix measures the trigger box on `pointerdown` to position the menu; use color/border feedback only).
+  - **Smooth chevron rotation** (`180deg` on `data-state="open"`).
+  - **Gliding active-row highlight** inside custom option lists and strict `prefers-reduced-motion` instant-crossfade fallback.
+
 ---
 
 ## 4. Non-Negotiable NTR-OS Platform & Language Invariants
@@ -104,7 +120,7 @@ Every interactive control placed in the same horizontal row (toolbar, filter bar
 1. **English-Only Technical Symbols (Mandatory):** Even when prompted in French, write **every** file name, component, hook, prop, variable, CSS class, Protobuf symbol, MCP tool/param, and DB table/column strictly in **English**. Localized French/English copy belongs **exclusively** in `ui/locales/en.json` and `ui/locales/fr.json` via `useNtrT`.
 2. **Managed Chrome v2:** Drive navigation and chrome via `useNtrSidebar`, `useNtrTopbar` (`canvas: "flush"` for edge-to-edge `<NtrDataGrid fillHeight />`), `useNtrInspectorRail`, `useNtrShortcuts`, and `useNtrSelectionBar` (strict `NtrIconName` union). Never render a second app sidebar.
 3. **Runtime Theme & Skin:** Never hardcode `#ffffff`, `#f8fafc`, `#111827`, or dark-mode toggles. Use only NTR-OS runtime CSS custom properties (`--background`, `--surface`, `--surface-raised`, `--surface-muted`, `--foreground`, `--text-secondary`, `--text-muted`, `--border`, `--border-subtle`, `--border-strong`, `--accent`, `--accent-subtle`, `--accent-foreground`, `--ntr-sys-accent`, `--success`, `--warning`, `--danger`, `--font-display`, `--font-body`, `--font-mono`, `--radius-control`, `--radius-panel`, `--radius-surface`). Scope styles via `useNtrSystemStyles("<system-id>", CSS_STRING)`.
-4. **Clean Card Clipping & Portal Overlays:** Put `overflow: hidden` on rounded card surfaces (`border-radius: var(--radius-surface, 16px)`) containing tables.
+4. **Clean Card Clipping & Portal Overlays:** Put `overflow: hidden` on rounded card/table surfaces (`border-radius: var(--radius-panel)`) containing tables or list rows.
 5. **Honest Loading & Principal Hydration:** Render `<NtrSkeleton />` (`delayMs={150}`) instead of fake zeros while loading; render users via `useNtrPrincipals`, `<NtrPrincipalChip />`, and `<NtrAvatar />` (never raw `principal:...` IDs).
 
 ---

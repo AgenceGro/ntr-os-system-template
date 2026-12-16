@@ -1,10 +1,16 @@
--- Initial domain schema for the Starter System.
--- Note: NTR-OS Core automatically provisions and manages the _ntr.outbox and _ntr.inbox_dedupe schema.
-
-CREATE TABLE IF NOT EXISTS items (
-    id         UUID        PRIMARY KEY,                  -- Mandatory UUIDv7
-    title      TEXT        NOT NULL,
-    status     TEXT        NOT NULL DEFAULT 'ACTIVE',
-    version    BIGINT      NOT NULL DEFAULT 1,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
+-- Initial migration for this NTR-OS System.
+--
+-- NTR-OS Core automatically provisions and manages the `_ntr.outbox` and `_ntr.inbox_dedupe`
+-- schema in this System's isolated PostgreSQL database.
+--
+-- Add your first real domain tables below (always use UUIDv7 primary keys), or add them in
+-- subsequent numbered migrations (e.g. `0002_create_<domain>.sql`).
+--
+-- Example:
+-- CREATE TABLE IF NOT EXISTS records (
+--     id         UUID        PRIMARY KEY,                  -- Mandatory UUIDv7
+--     title      TEXT        NOT NULL,
+--     status     TEXT        NOT NULL DEFAULT 'ACTIVE',
+--     version    BIGINT      NOT NULL DEFAULT 1,
+--     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+-- );

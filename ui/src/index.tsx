@@ -4,7 +4,6 @@ import {
   useNtrHost,
   useNtrSidebar,
   useNtrSystemStyles,
-  useNtrToast,
   useNtrTopbar,
   type NtrSidebarConfig,
   type NtrTopbarConfig,
@@ -13,11 +12,10 @@ import {
   NtrAlert,
   NtrBadge,
   NtrButton,
-  NtrEmptyState,
-  NtrInput,
+  NtrCard,
   NtrSkeleton,
 } from "@ntr-os/ui";
-import { ItemService, type Item } from "./gen/acme/ntr/starter/items/v1/items_pb.js";
+import { AppService, type GetInfoResponse } from "./gen/acme/ntr/starter/v1/app_pb.js";
 
 export interface SystemAppProps {
   path: string;
@@ -25,8 +23,7 @@ export interface SystemAppProps {
 
 const STARTER_CSS = `
 .ntr-starter-root {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 20px;
   max-width: 920px;
   padding: 24px 28px;
@@ -35,7 +32,7 @@ const STARTER_CSS = `
 }
 .ntr-starter-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
@@ -51,53 +48,32 @@ const STARTER_CSS = `
   font-size: var(--text-sm, 0.875rem);
   color: var(--text-secondary);
 }
-.ntr-starter-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-.ntr-starter-form-grow {
-  flex: 1;
-  min-width: 0;
-}
-.ntr-starter-surface {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-surface, 16px);
-  background: var(--surface);
-  overflow: hidden;
-}
-.ntr-starter-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.ntr-starter-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.ntr-starter-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border-subtle, var(--border));
 }
-.ntr-starter-row:first-child {
-  border-top: none;
+.ntr-starter-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.ntr-starter-row-title {
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: 500;
-  color: var(--foreground);
+.ntr-starter-label {
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--text-muted);
 }
 .ntr-starter-mono {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--text-xs, 0.75rem);
-  color: var(--text-muted);
+  color: var(--foreground);
+  word-break: break-all;
 }
 `;
 
 /**
  * Default ESM micro-frontend entrypoint dynamically mounted by the NTR-OS Core Shell.
  *
- * Demonstrates canonical NTR-OS patterns:
+ * Demonstrates canonical NTR-OS patterns without creating placeholder database tables:
  * - Binary Protobuf Connect-RPC over the Shell's shared transport (ntr-gateway -> ntr-pdp -> 127.0.0.1:9090)
  * - Managed Main Menu sidebar via `useNtrSidebar()` (never render a duplicate app sidebar)
  * - Managed Top Bar breadcrumbs & actions via `useNtrTopbar()`
@@ -106,200 +82,115 @@ const STARTER_CSS = `
  */
 export default function SystemApp({ path }: SystemAppProps) {
   const host = useNtrHost();
-  const toast = useNtrToast();
   useNtrSystemStyles("acme-ntr-starter", STARTER_CSS);
 
-  const client = useMemo(() => createClient(ItemService, host.transport), [host.transport]);
+  const client = useMemo(() => createClient(AppService, host.transport), [host.transport]);
 
-  const [items, setItems] = useState<Item[]>([]);
-  const [nextCursor, setNextCursor] = useState<string>("");
-  const [title, setTitle] = useState<string>("");
+  const [info, setInfo] = useState<GetInfoResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadItems = useCallback(
-    async (cursor = "", append = false) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await client.listItems({ cursor, pageSize: 25 });
-        setItems((prev) => (append ? [...prev, ...res.items] : res.items));
-        setNextCursor(res.nextCursor ?? "");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load items");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [client],
-  );
+  const loadInfo = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await client.getInfo({});
+      setInfo(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not reach System backend");
+    } finally {
+      setLoading(false);
+    }
+  }, [client]);
 
   useEffect(() => {
-    void loadItems();
-  }, [loadItems]);
+    void loadInfo();
+  }, [loadInfo]);
 
   const sidebarConfig = useMemo<NtrSidebarConfig>(
     () => ({
       sections: [
         {
-          id: "starter-items",
+          id: "starter-nav",
           title: "Starter",
           items: [
             {
-              id: "starter-all",
+              id: "starter-overview",
               kind: "link",
-              label: "All items",
+              label: "Overview",
               path: "/starter",
               icon: "home",
-              badge: items.length || undefined,
             },
           ],
         },
       ],
     }),
-    [items.length],
+    [],
   );
   useNtrSidebar(sidebarConfig);
 
   const topbarConfig = useMemo<NtrTopbarConfig>(
     () => ({
-      breadcrumbs: [{ label: "All items" }],
+      breadcrumbs: [{ label: "Overview" }],
       items: [
         {
           id: "refresh",
           kind: "button",
           label: "Refresh",
           icon: "refresh",
-          disabled: loading,
-          onClick: () => void loadItems(),
+          loading,
+          onClick: () => void loadInfo(),
         },
       ],
     }),
-    [loading, loadItems],
+    [loading, loadInfo],
   );
   useNtrTopbar(topbarConfig);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = title.trim();
-    if (!trimmed || submitting) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      await client.createItem({ title: trimmed });
-      setTitle("");
-      toast.success("Item created", trimmed);
-      await loadItems();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Could not create item";
-      setError(msg);
-      toast.error("Create failed", msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="ntr-starter-root">
-      <header className="ntr-starter-header">
+    <div className="ntr-starter-root" data-subpath={path}>
+      <div className="ntr-starter-header">
         <div>
-          <h1 className="ntr-starter-title">Starter items</h1>
+          <h1 className="ntr-starter-title">Starter System</h1>
           <p className="ntr-starter-subtitle">
-            Persisted in PostgreSQL with atomic Transactional Outbox events over binary Connect-RPC.
-            {host.principal?.displayName ? ` Signed in as ${host.principal.displayName}.` : ""} Route:{" "}
-            <code className="ntr-starter-mono">{path || "/"}</code>
+            Clean NTR-OS System canvas ready for your domain schema, Connect-RPC services, and Arc views.
           </p>
         </div>
-      </header>
-
-      <form className="ntr-starter-form" onSubmit={(e) => void handleCreate(e)}>
-        <div className="ntr-starter-form-grow">
-          <NtrInput
-            label="New item"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Add a new item title..."
-          />
-        </div>
-        <NtrButton type="submit" variant="primary" disabled={submitting || !title.trim()}>
-          {submitting ? "Saving..." : "Create item"}
+        <NtrButton variant="secondary" size="sm" loading={loading} onClick={() => void loadInfo()}>
+          Refresh
         </NtrButton>
-      </form>
+      </div>
 
       {error && (
-        <NtrAlert tone="danger" title="Request failed">
+        <NtrAlert tone="danger" title="Backend connection error">
           {error}
         </NtrAlert>
       )}
 
-      <section className="ntr-starter-surface">
-        {loading && items.length === 0 ? (
-          <div style={{ padding: 20 }}>
-            <NtrSkeleton lines={4} label="Loading starter items" />
-          </div>
-        ) : items.length === 0 ? (
-          <div style={{ padding: 20 }}>
-            <NtrEmptyState
-              title="No items yet"
-              description="Create your first item above to test binary Connect-RPC persistence and Outbox events."
-            />
-          </div>
+      <NtrCard title="System status">
+        {loading && !info ? (
+          <NtrSkeleton lines={3} label="Checking System backend" />
         ) : (
-          <ul className="ntr-starter-list">
-            {items.map((item) => (
-              <li key={item.id} className="ntr-starter-row">
-                <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                  <span className="ntr-starter-row-title">{item.title}</span>
-                  <code className="ntr-starter-mono">{item.id}</code>
-                </div>
-                <NtrBadge size="sm" tone="neutral">
-                  {item.status}
+          <div className="ntr-starter-meta">
+            <div className="ntr-starter-kv">
+              <span className="ntr-starter-label">System ID</span>
+              <span className="ntr-starter-mono">{info?.systemId || "acme.internal/ntr/starter"}</span>
+            </div>
+            <div className="ntr-starter-kv">
+              <span className="ntr-starter-label">PostgreSQL</span>
+              <div>
+                <NtrBadge tone={info?.databaseConnected ? "success" : "neutral"} size="sm">
+                  {info?.databaseConnected ? "Connected" : "No DATABASE_URL"}
                 </NtrBadge>
-              </li>
-            ))}
-          </ul>
+              </div>
+            </div>
+            <div className="ntr-starter-kv">
+              <span className="ntr-starter-label">Next step</span>
+              <span className="ntr-starter-mono">migrations/0001_init.sql</span>
+            </div>
+          </div>
         )}
-      </section>
-
-      {nextCursor && (
-        <div>
-          <NtrButton
-            variant="secondary"
-            size="sm"
-            onClick={() => void loadItems(nextCursor, true)}
-            disabled={loading}
-          >
-            Load more
-          </NtrButton>
-        </div>
-      )}
+      </NtrCard>
     </div>
   );
-}
-
-import { useNtrWidget, useNtrWidgetQuery } from "@ntr-os/sdk";
-import { NtrWidgetSurface, NtrWidgetHeader, NtrWidgetAction, NtrWidgetEmpty, NtrWidgetError, NtrWidgetLoading } from "@ntr-os/ui";
-
-// Gallery previews must be static. Never read real data or invoke actions here.
-export function StarterOverviewPreview() {
-  return <NtrWidgetSurface><NtrWidgetHeader>Inventory</NtrWidgetHeader>Sample item</NtrWidgetSurface>;
-}
-
-export function StarterOverviewWidget() {
-  const { transport, navigate } = useNtrHost();
-  const { config, size, refresh, expanded, setExpanded } = useNtrWidget<{ limit?: number }>();
-  const pageSize = expanded ? 20 : Math.min(config.limit ?? 3, size.height * 4);
-  const { data, error, loading } = useNtrWidgetQuery(
-    "inventory:" + pageSize,
-    (signal) => createClient(ItemService, transport).listItems({ pageSize }, { signal }),
-    { refreshMs: 60_000 },
-  );
-  return <NtrWidgetSurface>
-    <NtrWidgetHeader>Inventory</NtrWidgetHeader>
-    {loading ? <NtrWidgetLoading>…</NtrWidgetLoading> :
-      error ? <NtrWidgetError><NtrWidgetAction onClick={refresh}>Retry</NtrWidgetAction></NtrWidgetError> :
-      !data?.items.length ? <NtrWidgetEmpty>No items yet</NtrWidgetEmpty> :
-      data.items.map(item => <NtrWidgetAction key={item.id} onClick={() => { setExpanded(false); navigate?.("/starter"); }}>{item.title}</NtrWidgetAction>)}
-  </NtrWidgetSurface>;
 }

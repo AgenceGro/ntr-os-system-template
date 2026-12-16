@@ -483,7 +483,7 @@ Running `./ntr lint .` (or `make lint`) enforces every check below and fails fas
    - Enforces `extensions.file_previewers[]` and `extensions.document_processors[]` unique `id`, required fields, valid `mode`/`trigger`, and leading `/` on `target_rpc`.
 2. **Seeding Advisory Warning:** Warns (non-fatal) if `seeding.supported` is false.
 3. **Custom SVG XSS Sanitization (`svgsanitize.Validate`):** If `system.branding.icon.custom_svg_path` is set, verifies the file exists, is `<= 32 KB`, has a `viewBox`, and contains zero `<script>`, `javascript:`, `<iframe>`, or `on*` event attributes.
-4. **Rolling DDL Safety (`manifest.ValidateRollingMigrationSQL`):** When `infrastructure.postgres.upgrade_strategy: rolling`, scans all `*.sql` files in `migrations_dir` (stripping SQL comments) and rejects `DROP COLUMN`, `DROP TABLE`, `ALTER TYPE`, and `RENAME COLUMN` / `RENAME TO`.
+4. **Rolling DDL Safety (`manifest.ValidateRollingMigrationSQL`):** When `infrastructure.postgres.upgrade_strategy: rolling`, scans all `*.sql` files in `migrations_dir` (stripping SQL comments) and rejects `DROP COLUMN`, `DROP TABLE`, `ALTER TYPE`, and `RENAME COLUMN` / `RENAME TO`. For **Phase 2 Expand-and-Contract** cleanup (only after a prior release has already removed every runtime Go, Proto, and Rego reference to an unused table or column), add a standalone `-- ntr:contract-drop` comment line to that migration file to permit `DROP TABLE` / `DROP COLUMN` under `rolling` (`ALTER TYPE` and `RENAME` remain forbidden).
 5. **OPA Policy Tests:** If `policies/` exists, automatically runs `opa test policies/`.
 
 ## Home dashboard widgets

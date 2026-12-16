@@ -542,10 +542,6 @@ declare module "@ntr-os/sdk" {
     title: string;
     subtitle?: string;
     shortcut?: string;
-    /** Search-only natural-language aliases (never displayed in Cmd+K; e.g. ["new ticket", "open issue"]). */
-    aliases?: string[];
-    /** Secondary search keywords (never displayed in Cmd+K). */
-    keywords?: string[];
     onSelect: () => void;
   }
 
@@ -905,8 +901,6 @@ declare module "@ntr-os/sdk" {
     priority?: number;
     slashTrigger?: string;
     slashAliases?: string[];
-    /** Search-only natural-language aliases for Cmd+K discovery (never displayed in UI). */
-    aliases?: string[];
     keywords?: string[];
     icon?: string;
     blockType?: string;
@@ -1979,6 +1973,15 @@ declare module "@ntr-os/ui" {
     storageKey?: string | null;
   }
 
+  export interface NtrSelectOption {
+    value: string;
+    label: string;
+    description?: string;
+    icon?: React.ReactNode;
+    tone?: "default" | "success" | "info" | "warning" | "danger" | "muted";
+    disabled?: boolean;
+  }
+
   export interface NtrSelectProps {
     label: string;
     hideLabel?: boolean;
@@ -1990,7 +1993,25 @@ declare module "@ntr-os/ui" {
     disabled?: boolean;
     className?: string;
     onValueChange?: (value: string) => void;
-    options: { value: string; label: string; disabled?: boolean }[];
+    options: NtrSelectOption[];
+  }
+
+  export interface NtrValueRollProps {
+    /** Stable key identifying the current displayed value; changing it triggers the directional roll. */
+    valueKey: string | number;
+    /** Optional numeric index in the option list (later rolls up +1, earlier drops down -1). */
+    index?: number;
+    /** Explicit direction override (`1` = roll up from below, `-1` = drop down from above). */
+    direction?: 1 | -1;
+    /** Vertical travel distance in pixels (default `5`). */
+    distance?: number;
+    /** Soft blur radius in pixels (default `2`). */
+    blur?: number;
+    /** `AnimatePresence` mode (default `"popLayout"`). */
+    mode?: "popLayout" | "wait" | "sync";
+    className?: string;
+    style?: React.CSSProperties;
+    children: React.ReactNode;
   }
 
   export interface NtrSkeletonProps {
@@ -2543,7 +2564,6 @@ declare module "@ntr-os/ui" {
     variant?: "document" | "composer";
     toolbarPosition?: "top" | "bottom";
     submitOnEnter?: boolean;
-    submitShortcut?: "enter" | "mod-enter";
     onSubmit?: (value: string) => void | Promise<void>;
     submitDisabled?: boolean;
     submitLabel?: string;
@@ -2552,8 +2572,6 @@ declare module "@ntr-os/ui" {
     composerTrailingActions?: React.ReactNode;
     enableEmojiShortcodes?: boolean;
     enableEmoticonAutoReplace?: boolean;
-    /** Removes the outer card border, radius, and background when embedded inside a custom composite card (NTR-120). */
-    borderless?: boolean;
     ariaLabel?: string;
     className?: string;
     style?: React.CSSProperties;
@@ -2613,6 +2631,7 @@ declare module "@ntr-os/ui" {
   export const NtrEmojiPicker: React.FC<NtrEmojiPickerProps>;
   export const NtrCustomEmoji: React.FC<NtrCustomEmojiProps>;
   export const NtrSelect: React.FC<NtrSelectProps>;
+  export const NtrValueRoll: React.FC<NtrValueRollProps>;
   export const NtrSkeleton: React.FC<NtrSkeletonProps>;
   export const NtrTextShimmer: React.FC<NtrTextShimmerProps>;
   export const NtrAvatarGroup: React.FC<NtrAvatarGroupProps>;
@@ -2975,15 +2994,6 @@ declare module "@ntr-os/ui" {
   export const NtrRichTextEditor: React.ForwardRefExoticComponent<
     NtrRichTextEditorProps & React.RefAttributes<NtrRichTextEditorHandle>
   >;
-  export interface NtrMarkdownProps {
-    content: string;
-    breaks?: boolean;
-    enableEmojiShortcodes?: boolean;
-    onLinkClick?: (href: string, event: React.MouseEvent<HTMLAnchorElement>) => void;
-    className?: string;
-    style?: React.CSSProperties;
-  }
-  export const NtrMarkdown: React.FC<NtrMarkdownProps>;
   export interface NtrEntityInspectorProps {
     urn: string;
     uiPath?: string;

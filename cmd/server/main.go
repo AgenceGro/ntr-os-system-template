@@ -12,7 +12,7 @@ import (
 	"time"
 
 	starter "github.com/acme/ntr-system-starter"
-	"github.com/acme/ntr-system-starter/internal/items"
+	"github.com/acme/ntr-system-starter/internal/app"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -30,25 +30,26 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	var svc *items.Service
+	var pool *pgxpool.Pool
 	if dbURL := strings.TrimSpace(os.Getenv("DATABASE_URL")); dbURL != "" {
-		pool, err := pgxpool.New(ctx, dbURL)
+		p, err := pgxpool.New(ctx, dbURL)
 		if err != nil {
 			log.Fatalf("connect postgres: %v", err)
 		}
-		defer pool.Close()
+		defer p.Close()
 		pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		if err := pool.Ping(pingCtx); err != nil {
+		if err := p.Ping(pingCtx); err != nil {
 			cancel()
 			log.Fatalf("ping postgres: %v", err)
 		}
 		cancel()
-		svc = items.NewServiceWithPool(pool)
-		log.Printf("starter system (%s): PostgreSQL + _ntr.outbox enabled", items.SystemID)
+		pool = p
+		log.Printf("starter system (%s): PostgreSQL connected", app.SystemID)
 	} else {
-		svc = items.NewService()
-		log.Printf("starter system (%s): DATABASE_URL unset, running in-memory mode", items.SystemID)
+		log.Printf("starter system (%s): DATABASE_URL unset, running without database", app.SystemID)
 	}
+
+	svc := app.NewService(pool)
 
 	mux := http.NewServeMux()
 	if uiFS := starter.UIDistFS(); uiFS != nil {
@@ -69,7 +70,7 @@ func main() {
 		_ = srv.Shutdown(shutdownCtx)
 	}()
 
-	log.Printf("starter system (%s) listening strictly on %s behind ntr-pdp", items.SystemID, addr)
+	log.Printf("starter system (%s) listening strictly on %s behind ntr-pdp", app.SystemID, addr)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("server exited: %v", err)
 	}

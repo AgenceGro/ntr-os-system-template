@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package acme.ntr.starter.items.v1;
+package acme.ntr.starter.v1;
 
 import "ntr/settings/v1/settings.proto";
 
@@ -13,7 +13,7 @@ message StarterSettings {
 
   string default_currency = 1 [(.ntr.settings.v1.setting) = {
     display_name: "Default Currency"
-    description: "ISO-4217 currency code used for new items"
+    description: "ISO-4217 currency code used as the workspace default"
     widget: SETTING_WIDGET_CURRENCY
     required: true
   }];
@@ -23,14 +23,5 @@ message StarterSettings {
     description: "Write-only secret stored with KMS envelope encryption"
     secret: true
     widget: SETTING_WIDGET_SECRET
-  }];
-}
-
-message InventoryWidgetConfig {
-  optional int32 limit = 1 [(.ntr.settings.v1.setting) = {
-    display_name: "Items"
-    display_name_i18n: {key: "fr" value: "Éléments"}
-    minimum: 1
-    maximum: 10
   }];
 }
