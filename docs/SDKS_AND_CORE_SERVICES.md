@@ -199,7 +199,7 @@ useNtrTopbar(
 - **`useNtrSelectionBar(config)`** — floating bottom bulk-action bar (auto-hides when `count <= 0`).
 - **`useNtrAppBadge(unreadCount)`** (Phase 51) — syncs unread counts to the installed PWA OS badge via `navigator.setAppBadge()` / `clearAppBadge()` and clears cleanly on unmount.
 - **`useNtrToast()`**, **`useNtrConfirm()`**, **`useNtrCommands([...])`**, **`useNtrBanners()`**, **`useNtrBackgroundTasks()`**, **`useNtrUnsavedChanges(isDirty)`**, **`useNtrBeforeHotSwap(flush)`**, **`useNtrSystemStyles(id, css)`**.
-- **`useNtrTheme()`** (4-axis `mode`, `skin`, `accent`, resolved `theme`), **`useNtrPreferences()`**, **`useNtrUserState<T>(systemId, key, defaultValue)`** (cross-device Postgres-persisted UI state), **`useNtrPins()`** (+ `<NtrPinButton />`), **`useNtrUserProfile()`**, **`useNtrFeatureGate(key)`**.
+- **`useNtrTheme()`** (4-axis `mode`, `skin`, `accent`, resolved `theme`), **`useNtrPreferences()`**, **`useNtrSystemUserPreferences<T>(systemId)`** (declarative per-user, per-system typed preferences auto-discovered from `option (.ntr.settings.v1.user_preferences_schema)`, rendered in Core Shell **Account Settings → Apps** with optional `user_preferences` custom slot, KMS per-user secrets, live cross-tab sync, and Go backend reads via `ntr.NewUserPreferencesClient(...).GetUserPreferences(...)`), **`useNtrUserState<T>(systemId, key, defaultValue)`** (ephemeral/arbitrary cross-device UI state), **`useNtrPins()`** (+ `<NtrPinButton />`), **`useNtrUserProfile()`**, **`useNtrFeatureGate(key)`**.
 
 ### Key Pre-Exposed `@ntr-os/ui` Primitives (Zero Bundle Cost)
 Always prefer `@ntr-os/ui` before adding npm packages (Arc Pro available at **[https://uiarc.dev/?ref=tiger](https://uiarc.dev/?ref=tiger)**):

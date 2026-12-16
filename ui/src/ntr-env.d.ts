@@ -695,6 +695,15 @@ declare module "@ntr-os/sdk" {
     refreshSettings: () => Promise<void>;
   }
 
+  export interface NtrUserPreferencesSlotContext {
+    targetSystemId: string;
+    principalId: string;
+    preferences: Record<string, string>;
+    overriddenKeys: string[];
+    revision: bigint;
+    refreshPreferences: () => Promise<void>;
+  }
+
   export interface NtrSlotComponentProps {
     urn?: string;
     installationId: string;
@@ -703,6 +712,7 @@ declare module "@ntr-os/sdk" {
     theme: NtrThemeMode;
     context?: Record<string, unknown>;
     settingsContext?: NtrAdminSettingsSlotContext;
+    userPreferencesContext?: NtrUserPreferencesSlotContext;
     quickCreateContext?: NtrQuickCreateContext;
     onClose?: () => void;
   }
@@ -849,7 +859,8 @@ declare module "@ntr-os/sdk" {
     | "activity_card"
     | "activity_action"
     | "url_unfurl_card"
-    | "entity_inspector";
+    | "entity_inspector"
+    | "user_preferences";
 
   export type NtrSlotPreferredSize = "sm" | "md" | "lg";
 
@@ -1531,6 +1542,32 @@ declare module "@ntr-os/sdk" {
     key: string,
     defaultValue: T,
   ): [T, (next: T | ((prev: T) => T)) => void];
+  export interface NtrUserSystemPreferencesOptions {
+    transport?: unknown;
+    enabled?: boolean;
+  }
+  export interface UseNtrSystemUserPreferencesResult<
+    T extends Record<string, unknown> = Record<string, unknown>,
+  > {
+    values: T;
+    rawValues: Record<string, string>;
+    defaults: Record<string, string>;
+    fields: unknown[];
+    overriddenKeys: string[];
+    revision: bigint;
+    loading: boolean;
+    saving: boolean;
+    error: string | null;
+    update: (patch: Partial<T>, secretPatch?: Record<string, string>) => Promise<void>;
+    reset: (keys?: string[]) => Promise<void>;
+    refresh: () => Promise<void>;
+  }
+  export function useNtrSystemUserPreferences<
+    T extends Record<string, unknown> = Record<string, unknown>,
+  >(
+    systemId: string,
+    options?: NtrUserSystemPreferencesOptions,
+  ): UseNtrSystemUserPreferencesResult<T>;
   export function useNtrPins(): {
     pins: NtrPinnedResource[];
     loading: boolean;
@@ -2506,6 +2543,7 @@ declare module "@ntr-os/ui" {
     variant?: "document" | "composer";
     toolbarPosition?: "top" | "bottom";
     submitOnEnter?: boolean;
+    submitShortcut?: "enter" | "mod-enter";
     onSubmit?: (value: string) => void | Promise<void>;
     submitDisabled?: boolean;
     submitLabel?: string;
@@ -2937,6 +2975,15 @@ declare module "@ntr-os/ui" {
   export const NtrRichTextEditor: React.ForwardRefExoticComponent<
     NtrRichTextEditorProps & React.RefAttributes<NtrRichTextEditorHandle>
   >;
+  export interface NtrMarkdownProps {
+    content: string;
+    breaks?: boolean;
+    enableEmojiShortcodes?: boolean;
+    onLinkClick?: (href: string, event: React.MouseEvent<HTMLAnchorElement>) => void;
+    className?: string;
+    style?: React.CSSProperties;
+  }
+  export const NtrMarkdown: React.FC<NtrMarkdownProps>;
   export interface NtrEntityInspectorProps {
     urn: string;
     uiPath?: string;
